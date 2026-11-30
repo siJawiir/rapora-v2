@@ -1,0 +1,123 @@
+enum EnrollmentStatus {
+  ACTIVE
+  MOVED
+  WITHDRAWN
+  COMPLETED
+}
+
+model ClassGroup {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  schoolId        String   @db.Uuid
+  academicYearId  String   @db.Uuid
+  gradeLevelId    String   @db.Uuid
+  name            String
+  program         String?
+  homeroomStaffId String?  @db.Uuid
+  roomId          String?  @db.Uuid
+  capacity        Int?
+  legacyV1Id      Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  school              School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear        AcademicYear         @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  gradeLevel          GradeLevel           @relation(fields: [gradeLevelId], references: [id], onDelete: Restrict)
+  homeroomStaff       Staff?               @relation("HomeroomStaff", fields: [homeroomStaffId], references: [id], onDelete: SetNull)
+  room                Room?                @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  enrollments         Enrollment[]
+  teachingAssignments TeachingAssignment[]
+  reportCards         ReportCard[]
+  targetPromotions    PromotionDecision[]  @relation("PromotionTargetClass")
+  aiInsights          AiInsight[]
+
+  @@unique([academicYearId, name])
+  @@index([schoolId, academicYearId])
+  @@map("class_groups")
+}
+
+model Enrollment {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  schoolId       String           @db.Uuid
+  studentId      String           @db.Uuid
+  classGroupId   String           @db.Uuid
+  academicYearId String           @db.Uuid
+  rollNumber     Int?
+  status         EnrollmentStatus @default(ACTIVE)
+  joinedAt       DateTime         @db.Date
+  leftAt         DateTime?        @db.Date
+  legacyV1Id     Int?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  school             School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student            Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classGroup         ClassGroup          @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  academicYear       AcademicYear        @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  studentSubjects    StudentSubject[]
+  attendances        Attendance[]
+  assessmentScores   AssessmentScore[]
+  reportCards        ReportCard[]
+  promotionDecisions PromotionDecision[]
+
+  @@unique([studentId, academicYearId, classGroupId])
+  @@index([classGroupId, status])
+  @@map("enrollments")
+}
+
+model StudentSubject {
+  enrollmentId   String @db.Uuid
+  gradeSubjectId String @db.Uuid
+
+  enrollment   Enrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  gradeSubject GradeSubject @relation(fields: [gradeSubjectId], references: [id], onDelete: Cascade)
+
+  @@id([enrollmentId, gradeSubjectId])
+  @@map("student_subjects")
+}
+
+model TeachingAssignment {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  schoolId       String   @db.Uuid
+  academicYearId String   @db.Uuid
+  termId         String?  @db.Uuid
+  staffId        String   @db.Uuid
+  classGroupId   String   @db.Uuid
+  subjectId      String   @db.Uuid
+  isPrimary      Boolean  @default(true)
+  legacyV1Id     Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  school             School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear       AcademicYear        @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  term               Term?               @relation(fields: [termId], references: [id], onDelete: SetNull)
+  staff              Staff               @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  classGroup         ClassGroup          @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  subject            Subject             @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  scheduleSlots      ScheduleSlot[]
+  assessments        Assessment[]
+  subjectSubmissions SubjectSubmission[]
+  reportCardSubjects ReportCardSubject[]
+
+  @@unique([academicYearId, termId, staffId, classGroupId, subjectId])
+  @@index([staffId])
+  @@index([classGroupId])
+  @@map("teaching_assignments")
+}
+
+model ScheduleSlot {
+  id                   String   @id @default(uuid(7)) @db.Uuid
+  teachingAssignmentId String   @db.Uuid
+  dayOfWeek            Int
+  startTime            String
+  endTime              String
+  roomId               String?  @db.Uuid
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  teachingAssignment TeachingAssignment @relation(fields: [teachingAssignmentId], references: [id], onDelete: Cascade)
+  room               Room?              @relation(fields: [roomId], references: [id], onDelete: SetNull)
+
+  @@index([teachingAssignmentId])
+  @@map("schedule_slots")
+}

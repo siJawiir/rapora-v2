@@ -1,0 +1,337 @@
+enum AttendanceStatus {
+  PRESENT
+  SICK
+  PERMIT
+  ABSENT
+  LATE
+  DISPENSATION
+}
+
+enum AttendanceSource {
+  MANUAL
+  LEAVE_REQUEST
+  QR
+  IMPORT
+}
+
+enum LeaveType {
+  SICK
+  PERMIT
+}
+
+enum CocurricularForm {
+  CROSS_DISCIPLINARY
+  SEVEN_HABITS
+  P5RA
+  OTHER
+}
+
+enum Habit {
+  WAKE_EARLY
+  WORSHIP
+  EXERCISE
+  HEALTHY_EATING
+  LOVE_LEARNING
+  SOCIALIZING
+  SLEEP_EARLY
+}
+
+enum BehaviorPolarity {
+  POSITIVE
+  NEEDS_ATTENTION
+}
+
+enum Confidentiality {
+  NORMAL
+  CONFIDENTIAL
+}
+
+enum AchievementCategory {
+  ACADEMIC
+  NON_ACADEMIC
+}
+
+enum AchievementLevel {
+  SCHOOL
+  DISTRICT
+  CITY
+  PROVINCE
+  NATIONAL
+  INTERNATIONAL
+}
+
+model Attendance {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  schoolId     String           @db.Uuid
+  studentId    String           @db.Uuid
+  enrollmentId String           @db.Uuid
+  date         DateTime         @db.Date
+  status       AttendanceStatus
+  note         String?
+  source       AttendanceSource @default(MANUAL)
+  recordedById String           @db.Uuid
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  school     School     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  recordedBy User       @relation("AttendanceRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, date])
+  @@index([enrollmentId, date])
+  @@map("attendances")
+}
+
+model LeaveRequest {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  schoolId         String         @db.Uuid
+  studentId        String         @db.Uuid
+  requestedById    String         @db.Uuid
+  type             LeaveType
+  dateFrom         DateTime       @db.Date
+  dateTo           DateTime       @db.Date
+  reason           String
+  attachmentFileId String?        @db.Uuid
+  status           ApprovalStatus @default(PENDING)
+  reviewedById     String?        @db.Uuid
+  reviewedAt       DateTime?
+  reviewNote       String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  school      School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student     Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  requestedBy User    @relation("LeaveRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy  User?   @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, status])
+  @@map("leave_requests")
+}
+
+model CocurricularActivity {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  schoolId      String           @db.Uuid
+  termId        String           @db.Uuid
+  title         String
+  theme         String?
+  form          CocurricularForm @default(CROSS_DISCIPLINARY)
+  description   String?
+  coordinatorId String?          @db.Uuid
+  classGroupIds String[]         @db.Uuid
+  startDate     DateTime?        @db.Date
+  endDate       DateTime?        @db.Date
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  school      School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  term        Term                     @relation(fields: [termId], references: [id], onDelete: Cascade)
+  coordinator Staff?                   @relation("CocurricularCoordinator", fields: [coordinatorId], references: [id], onDelete: SetNull)
+  dimensions  CocurricularDimension[]
+  assessments CocurricularAssessment[]
+
+  @@index([schoolId, termId])
+  @@map("cocurricular_activities")
+}
+
+model CocurricularDimension {
+  activityId    String  @db.Uuid
+  dimensionCode String
+  target        String?
+
+  activity  CocurricularActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  dimension ProfileDimension     @relation(fields: [dimensionCode], references: [code], onDelete: Restrict)
+
+  @@id([activityId, dimensionCode])
+  @@map("cocurricular_dimensions")
+}
+
+model CocurricularAssessment {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  activityId    String   @db.Uuid
+  studentId     String   @db.Uuid
+  dimensionCode String
+  rating        String
+  note          String?
+  assessedById  String   @db.Uuid
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  activity   CocurricularActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  student    Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  dimension  ProfileDimension     @relation(fields: [dimensionCode], references: [code], onDelete: Restrict)
+  assessedBy User                 @relation("CocurricularAssessor", fields: [assessedById], references: [id], onDelete: Restrict)
+
+  @@unique([activityId, studentId, dimensionCode])
+  @@map("cocurricular_assessments")
+}
+
+model Extracurricular {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  schoolId          String       @db.Uuid
+  name              String
+  description       String?
+  isMandatory       Boolean      @default(false)
+  coachStaffId      String?      @db.Uuid
+  externalCoachName String?
+  schedule          String?
+  status            RecordStatus @default(ACTIVE)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  school                    School                      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  coach                     Staff?                      @relation("ExtracurricularCoach", fields: [coachStaffId], references: [id], onDelete: SetNull)
+  members                   ExtracurricularMember[]
+  reportCardExtracurricular ReportCardExtracurricular[]
+
+  @@index([schoolId, status])
+  @@map("extracurriculars")
+}
+
+model ExtracurricularMember {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  extracurricularId String   @db.Uuid
+  studentId         String   @db.Uuid
+  academicYearId    String   @db.Uuid
+  createdAt         DateTime @default(now())
+
+  extracurricular Extracurricular             @relation(fields: [extracurricularId], references: [id], onDelete: Cascade)
+  student         Student                     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYear    AcademicYear                @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  assessments     ExtracurricularAssessment[]
+
+  @@unique([extracurricularId, studentId, academicYearId])
+  @@map("extracurricular_members")
+}
+
+model ExtracurricularAssessment {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  memberId    String   @db.Uuid
+  termId      String   @db.Uuid
+  predicate   String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  member ExtracurricularMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  term   Term                  @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, termId])
+  @@map("extracurricular_assessments")
+}
+
+model HabitLog {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  schoolId     String   @db.Uuid
+  studentId    String   @db.Uuid
+  date         DateTime @db.Date
+  habit        Habit
+  done         Boolean
+  value        String?
+  note         String?
+  loggedById   String   @db.Uuid
+  verifiedById String?  @db.Uuid
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  school     School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student    Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  loggedBy   User    @relation("HabitLogger", fields: [loggedById], references: [id], onDelete: Restrict)
+  verifiedBy User?   @relation("HabitVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@unique([studentId, date, habit])
+  @@index([schoolId, date])
+  @@map("habit_logs")
+}
+
+model BehaviorRecord {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  schoolId      String           @db.Uuid
+  studentId     String           @db.Uuid
+  date          DateTime         @db.Date
+  polarity      BehaviorPolarity
+  category      String
+  description   String
+  dimensionCode String?
+  visibility    Visibility       @default(GUARDIAN)
+  recordedById  String           @db.Uuid
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  school     School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student    Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  dimension  ProfileDimension? @relation(fields: [dimensionCode], references: [code], onDelete: SetNull)
+  recordedBy User              @relation("BehaviorRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([studentId, date])
+  @@map("behavior_records")
+}
+
+model CounselingNote {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  schoolId        String          @db.Uuid
+  studentId       String          @db.Uuid
+  counselorId     String          @db.Uuid
+  date            DateTime        @db.Date
+  topic           String
+  notesEncrypted  String
+  followUp        String?
+  confidentiality Confidentiality @default(CONFIDENTIAL)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  school    School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  counselor Staff   @relation("CounselorStaff", fields: [counselorId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, studentId])
+  @@map("counseling_notes")
+}
+
+model Achievement {
+  id                String              @id @default(uuid(7)) @db.Uuid
+  schoolId          String              @db.Uuid
+  studentId         String              @db.Uuid
+  title             String
+  category          AchievementCategory
+  level             AchievementLevel
+  rank              String?
+  organizer         String?
+  date              DateTime            @db.Date
+  certificateFileId String?             @db.Uuid
+  verifiedById      String?             @db.Uuid
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  school     School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student    Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  verifiedBy User?   @relation("AchievementVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([studentId])
+  @@map("achievements")
+}
+
+model HealthRecord {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  schoolId            String   @db.Uuid
+  studentId           String   @db.Uuid
+  termId              String   @db.Uuid
+  measuredAt          DateTime @db.Date
+  heightCm            Decimal? @db.Decimal(5, 1)
+  weightKg            Decimal? @db.Decimal(5, 1)
+  headCircumferenceCm Decimal? @db.Decimal(5, 1)
+  vision              String?
+  hearing             String?
+  dental              String?
+  notes               String?
+  legacyV1Id          Int?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  term    Term    @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, termId])
+  @@map("health_records")
+}

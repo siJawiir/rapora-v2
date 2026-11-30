@@ -1,0 +1,209 @@
+enum SchoolOwnership {
+  NEGERI
+  SWASTA
+}
+
+enum CalendarEventType {
+  HOLIDAY
+  EXAM
+  EVENT
+  REPORT_DAY
+  MEETING
+}
+
+model Foundation {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  address   String?
+  phone     String?
+  email     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  schools School[]
+
+  @@map("foundations")
+}
+
+model School {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  foundationId     String?         @db.Uuid
+  slug             String          @unique
+  name             String
+  level            EducationLevel
+  isMadrasah       Boolean         @default(false)
+  ownership        SchoolOwnership @default(SWASTA)
+  governingBody    String?
+  npsn             String?         @unique
+  nss              String?
+  accreditation    String?
+  address          String
+  village          String?
+  district         String?
+  city             String?
+  province         String?
+  postalCode       String?
+  latitude         Decimal?        @db.Decimal(9, 6)
+  longitude        Decimal?        @db.Decimal(9, 6)
+  phone            String?
+  email            String?
+  website          String?
+  logoFileId       String?         @db.Uuid
+  principalStaffId String?         @db.Uuid
+  timezone         String          @default("Asia/Jakarta")
+  settings         Json            @default("{}")
+  legacyV1Id       Int?            @unique
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  foundation              Foundation?            @relation(fields: [foundationId], references: [id], onDelete: SetNull)
+  roles                   Role[]
+  memberships             Membership[]
+  invitations             Invitation[]
+  rooms                   Room[]
+  academicYears           AcademicYear[]
+  terms                   Term[]
+  calendarEvents          CalendarEvent[]
+  staff                   Staff[]
+  students                Student[]
+  guardians               Guardian[]
+  gradeLevels             GradeLevel[]
+  subjects                Subject[]
+  gradeSubjects           GradeSubject[]
+  learningOutcomes        LearningOutcome[]
+  learningObjectives      LearningObjective[]
+  classGroups             ClassGroup[]
+  enrollments             Enrollment[]
+  teachingAssignments     TeachingAssignment[]
+  gradingPolicies         GradingPolicy[]
+  assessments             Assessment[]
+  observations            Observation[]
+  attendances             Attendance[]
+  leaveRequests           LeaveRequest[]
+  cocurricularActivities  CocurricularActivity[]
+  extracurriculars        Extracurricular[]
+  habitLogs               HabitLog[]
+  behaviorRecords         BehaviorRecord[]
+  counselingNotes         CounselingNote[]
+  achievements            Achievement[]
+  healthRecords           HealthRecord[]
+  reportTemplates         ReportTemplate[]
+  reportPeriods           ReportPeriod[]
+  reportCards             ReportCard[]
+  promotionDecisions      PromotionDecision[]
+  graduationBatches       GraduationBatch[]
+  studentTransfers        StudentTransfer[]
+  admissionPeriods        AdmissionPeriod[]
+  admissionApplications   AdmissionApplication[]
+  announcements           Announcement[]
+  notifications           Notification[]
+  messageThreads          MessageThread[]
+  aiPromptTemplates       AiPromptTemplate[]
+  aiGenerations           AiGeneration[]
+  aiInsights              AiInsight[]
+  files                   FileObject[]
+  auditLogs               AuditLog[]
+  importJobs              ImportJob[]
+
+  @@map("schools")
+}
+
+model Room {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  schoolId   String       @db.Uuid
+  code       String
+  name       String
+  location   String?
+  capacity   Int?
+  status     RecordStatus @default(ACTIVE)
+  legacyV1Id Int?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  school        School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classGroups   ClassGroup[]
+  scheduleSlots ScheduleSlot[]
+
+  @@unique([schoolId, code])
+  @@map("rooms")
+}
+
+model AcademicYear {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  schoolId       String         @db.Uuid
+  name           String
+  startYear      Int
+  endYear        Int
+  curriculumType CurriculumType @default(KURIKULUM_NASIONAL)
+  startDate      DateTime       @db.Date
+  endDate        DateTime       @db.Date
+  status         PeriodStatus   @default(PLANNING)
+  legacyV1Id     Int?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  school                 School                  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  terms                  Term[]
+  gradeSubjects          GradeSubject[]
+  classGroups            ClassGroup[]
+  enrollments            Enrollment[]
+  teachingAssignments    TeachingAssignment[]
+  extracurricularMembers ExtracurricularMember[]
+  promotionDecisions     PromotionDecision[]
+  graduationBatches      GraduationBatch[]
+  admissionPeriods       AdmissionPeriod[]
+
+  @@unique([schoolId, name])
+  @@map("academic_years")
+}
+
+model Term {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  schoolId       String       @db.Uuid
+  academicYearId String       @db.Uuid
+  type           TermType
+  name           String
+  startDate      DateTime     @db.Date
+  endDate        DateTime     @db.Date
+  status         PeriodStatus @default(PLANNING)
+  legacyV1Id     Int?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  school                     School                      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear               AcademicYear                @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  calendarEvents             CalendarEvent[]
+  teachingAssignments        TeachingAssignment[]
+  assessments                Assessment[]
+  observations               Observation[]
+  developmentRatings         DevelopmentRating[]
+  cocurricularActivities     CocurricularActivity[]
+  extracurricularAssessments ExtracurricularAssessment[]
+  healthRecords              HealthRecord[]
+  reportPeriods              ReportPeriod[]
+
+  @@unique([academicYearId, type])
+  @@index([schoolId, status])
+  @@map("terms")
+}
+
+model CalendarEvent {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  schoolId    String            @db.Uuid
+  termId      String?           @db.Uuid
+  title       String
+  description String?
+  type        CalendarEventType
+  startDate   DateTime          @db.Date
+  endDate     DateTime          @db.Date
+  isSchoolDay Boolean           @default(false)
+  audience    Json              @default("{}")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  term   Term?  @relation(fields: [termId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, startDate])
+  @@map("calendar_events")
+}

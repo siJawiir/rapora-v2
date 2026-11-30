@@ -1,0 +1,169 @@
+enum SubjectKind {
+  SUBJECT
+  PAUD_ELEMENT
+  PROGRAM
+}
+
+enum SubjectGroup {
+  GENERAL
+  GROUP_A
+  GROUP_B
+  GROUP_C_PEMINATAN
+  PAI_MADRASAH
+  ELECTIVE
+  LOCAL_CONTENT
+  VOCATIONAL
+  RELIGION
+}
+
+enum ObjectiveDomain {
+  GENERAL
+  KI3_KNOWLEDGE
+  KI4_SKILL
+}
+
+enum DimensionGroup {
+  PROFIL_LULUSAN
+  P5
+  P5RA
+}
+
+model GradeLevel {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  schoolId       String         @db.Uuid
+  name           String
+  numericLevel   Int
+  phase          PhaseCode
+  educationLevel EducationLevel
+  isFinal        Boolean        @default(false)
+  order          Int
+  legacyV1Id     Int?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  school               School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  gradeSubjects        GradeSubject[]
+  learningObjectives   LearningObjective[]
+  classGroups          ClassGroup[]
+  entryStudents        Student[]           @relation("StudentEntryGrade")
+  targetPromotions     PromotionDecision[] @relation("PromotionTargetGrade")
+  admissionPeriods     AdmissionPeriod[]
+
+  @@unique([schoolId, numericLevel, name])
+  @@map("grade_levels")
+}
+
+model Subject {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  schoolId          String       @db.Uuid
+  code              String
+  name              String
+  shortName         String?
+  description       String?
+  kind              SubjectKind  @default(SUBJECT)
+  group             SubjectGroup @default(GENERAL)
+  religion          Religion?
+  isHomeroomDefault Boolean      @default(false)
+  status            RecordStatus @default(ACTIVE)
+  legacyV1Id        Int?
+  deletedAt         DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  school              School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  gradeSubjects       GradeSubject[]
+  learningObjectives  LearningObjective[]
+  teachingAssignments TeachingAssignment[]
+  reportCardSubjects  ReportCardSubject[]
+
+  @@unique([schoolId, code])
+  @@map("subjects")
+}
+
+model GradeSubject {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  schoolId        String         @db.Uuid
+  academicYearId  String         @db.Uuid
+  gradeLevelId    String         @db.Uuid
+  subjectId       String         @db.Uuid
+  curriculumType  CurriculumType @default(KURIKULUM_NASIONAL)
+  gradingPolicyId String         @db.Uuid
+  kkm             Decimal?       @db.Decimal(5, 2)
+  weeklyHours     Int?
+  reportOrder     Int
+  isMandatory     Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  school          School           @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear    AcademicYear     @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  gradeLevel      GradeLevel       @relation(fields: [gradeLevelId], references: [id], onDelete: Cascade)
+  subject         Subject          @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  gradingPolicy   GradingPolicy    @relation(fields: [gradingPolicyId], references: [id], onDelete: Restrict)
+  studentSubjects StudentSubject[]
+
+  @@unique([academicYearId, gradeLevelId, subjectId])
+  @@map("grade_subjects")
+}
+
+model LearningOutcome {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  schoolId    String?   @db.Uuid
+  subjectCode String
+  phase       PhaseCode
+  element     String
+  description String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  school     School?             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  objectives LearningObjective[]
+
+  @@index([subjectCode, phase])
+  @@map("learning_outcomes")
+}
+
+model LearningObjective {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  schoolId          String          @db.Uuid
+  subjectId         String          @db.Uuid
+  gradeLevelId      String          @db.Uuid
+  termType          TermType?
+  learningOutcomeId String?         @db.Uuid
+  domain            ObjectiveDomain @default(GENERAL)
+  code              String
+  description       String
+  shortDescription  String?
+  kktp              Decimal?        @db.Decimal(5, 2)
+  order             Int
+  isActive          Boolean         @default(true)
+  source            ContentSource   @default(MANUAL)
+  legacyV1Id        Int?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  school               School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  subject              Subject                @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  gradeLevel           GradeLevel             @relation(fields: [gradeLevelId], references: [id], onDelete: Cascade)
+  learningOutcome      LearningOutcome?       @relation(fields: [learningOutcomeId], references: [id], onDelete: SetNull)
+  assessmentObjectives AssessmentObjective[]
+  observationLinks     ObservationObjective[]
+  developmentRatings   DevelopmentRating[]
+
+  @@unique([schoolId, subjectId, gradeLevelId, code])
+  @@map("learning_objectives")
+}
+
+model ProfileDimension {
+  code        String         @id
+  group       DimensionGroup @default(PROFIL_LULUSAN)
+  name        String
+  description String
+  order       Int
+
+  cocurricularDimensions  CocurricularDimension[]
+  cocurricularAssessments CocurricularAssessment[]
+  behaviorRecords         BehaviorRecord[]
+
+  @@map("profile_dimensions")
+}

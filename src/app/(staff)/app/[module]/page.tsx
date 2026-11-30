@@ -1,0 +1,132 @@
+import {
+  BarChart3,
+  BookOpenCheck,
+  CalendarCheck2,
+  ClipboardList,
+  FileCheck2,
+  GraduationCap,
+  MessageSquare,
+  Settings,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
+const MODULE_META = {
+  teaching: {
+    title: "Kelas Saya & Penugasan",
+    phase: "Fase 1 & 3",
+    icon: BookOpenCheck,
+    description:
+      "Daftar rombel dan mata pelajaran yang Anda ampu, lengkap dengan bank TP/KD, gradebook massal, dan submit nilai rapor.",
+  },
+  attendance: {
+    title: "Absensi Harian & Izin Online",
+    phase: "Fase 2",
+    icon: CalendarCheck2,
+    description:
+      "Input absensi harian 1-tap (default Hadir), persetujuan izin/sakit dari orang tua, dan rekap otomatis ke rapor.",
+  },
+  students: {
+    title: "Data Induk Siswa & Rombel",
+    phase: "Fase 1",
+    icon: Users,
+    description:
+      "Profil siswa 360°, penempatan rombel drag & drop, relasi kakak-adik ke wali murid, impor Excel/Dapodik, dan migrasi data v1.",
+  },
+  assessments: {
+    title: "Asesmen & Gradebook",
+    phase: "Fase 3",
+    icon: ClipboardList,
+    description:
+      "Gradebook spreadsheet untuk Kurikulum Nasional & K-13 (KI-3/KI-4), remedial otomatis, observasi PAUD, kokurikuler 8 dimensi/P5RA, dan ekskul.",
+  },
+  "report-cards": {
+    title: "Rapor Digital & Workflow Approval",
+    phase: "Fase 4",
+    icon: FileCheck2,
+    description:
+      "Papan progres kelas, draf deskripsi & catatan wali kelas berbasis DeepSeek AI, persetujuan kepala sekolah, snapshot QR, dan cetak PDF massal.",
+  },
+  graduation: {
+    title: "Kenaikan Kelas, Kelulusan & Mutasi",
+    phase: "Fase 6 & 7 (Paralel)",
+    icon: GraduationCap,
+    description:
+      "Usulan kenaikan kelas, rollover tahun ajaran baru, batch kelulusan, DKN, TKA, SKL ber-QR, surat pindah, dan arsip alumni.",
+  },
+  admissions: {
+    title: "SPMB (Penerimaan Murid Baru)",
+    phase: "Fase 6 & 7 (Paralel)",
+    icon: UserPlus,
+    description:
+      "Halaman pendaftaran publik, jalur & kuota Permendikdasmen 3/2025, verifikasi berkas berbantuan AI, seleksi otomatis, dan konversi ke Siswa.",
+  },
+  analytics: {
+    title: "Analitik Sekolah & AI Suite",
+    phase: "Fase 5 & 8",
+    icon: BarChart3,
+    description:
+      "Early warning siswa berisiko, distribusi nilai, ketercapaian TP/KD, QA check rapor, dan asisten analitik berbasis DeepSeek.",
+  },
+  messages: {
+    title: "Pengumuman & Pesan Guru–Wali",
+    phase: "Fase 2 & 5",
+    icon: MessageSquare,
+    description:
+      "Pengumuman bertarget, percakapan guru & orang tua per siswa, notifikasi in-app/email gratis, dan link share WhatsApp.",
+  },
+  settings: {
+    title: "Pengaturan Sekolah & Master Data",
+    phase: "Fase 1",
+    icon: Settings,
+    description:
+      "Profil sekolah, tahun ajaran, master mapel (flag default wali kelas), kebijakan penilaian (KM/K-13/PAUD), template rapor, peran, AI, dan Audit Log.",
+  },
+} as const;
+
+type ModuleKey = keyof typeof MODULE_META;
+
+export default async function StaffModulePlaceholderPage({
+  params,
+}: {
+  params: Promise<{ module: string }>;
+}) {
+  const { module } = await params;
+  if (!(module in MODULE_META)) {
+    notFound();
+  }
+
+  const meta = MODULE_META[module as ModuleKey];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={meta.title}
+        description={meta.description}
+        badge={<Badge variant="warning">Jadwal: {meta.phase}</Badge>}
+      />
+
+      <EmptyState
+        icon={meta.icon}
+        title={`Modul ${meta.title} siap dibangun`}
+        description="Schema database Prisma 7, hak akses RBAC, dan fondasi Server Action untuk modul ini sudah tersedia. Fitur interaktif lengkap akan dikerjakan pada fase terjadwal."
+        action={
+          <>
+            <Button asChild>
+              <Link href="/app">Kembali ke Beranda</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/app/setup">Buka Wizard Setup</Link>
+            </Button>
+          </>
+        }
+      />
+    </div>
+  );
+}

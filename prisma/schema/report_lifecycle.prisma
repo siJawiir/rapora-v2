@@ -1,0 +1,383 @@
+enum ReportType {
+  MID_TERM
+  END_TERM
+  END_YEAR
+}
+
+enum ReportPeriodStatus {
+  DRAFT
+  OPEN
+  LOCKED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SubmissionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SUBMITTED
+  REVISION_REQUESTED
+  LOCKED
+}
+
+enum ReportCardStatus {
+  DRAFT
+  IN_REVIEW
+  REVISION_REQUESTED
+  SUBMITTED
+  APPROVED
+  PUBLISHED
+}
+
+enum DescriptionSource {
+  AUTO
+  AI
+  MANUAL
+  AI_EDITED
+}
+
+enum PromotionResult {
+  PROMOTED
+  RETAINED
+  GRADUATED
+  NOT_GRADUATED
+  TRANSFERRED
+}
+
+enum DecisionStatus {
+  PROPOSED
+  REVIEWED
+  FINALIZED
+}
+
+enum BatchStatus {
+  DRAFT
+  FINALIZED
+  ANNOUNCED
+  CLOSED
+}
+
+enum GraduationResult {
+  GRADUATED
+  NOT_GRADUATED
+  DEFERRED
+}
+
+enum TransferDirection {
+  IN
+  OUT
+}
+
+model ReportTemplate {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  schoolId       String         @db.Uuid
+  name           String
+  educationLevel EducationLevel
+  curriculumType CurriculumType @default(KURIKULUM_NASIONAL)
+  config         Json
+  isDefault      Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  school        School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  reportPeriods ReportPeriod[]
+
+  @@index([schoolId])
+  @@map("report_templates")
+}
+
+model ReportPeriod {
+  id         String             @id @default(uuid(7)) @db.Uuid
+  schoolId   String             @db.Uuid
+  termId     String             @db.Uuid
+  type       ReportType
+  name       String
+  inputStart DateTime
+  inputEnd   DateTime
+  issueDate  DateTime           @db.Date
+  issuePlace String
+  templateId String             @db.Uuid
+  status     ReportPeriodStatus @default(DRAFT)
+  publishAt  DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  school             School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  term               Term                @relation(fields: [termId], references: [id], onDelete: Cascade)
+  template           ReportTemplate      @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  subjectSubmissions SubjectSubmission[]
+  reportCards        ReportCard[]
+
+  @@unique([termId, type])
+  @@map("report_periods")
+}
+
+model SubjectSubmission {
+  id                   String           @id @default(uuid(7)) @db.Uuid
+  reportPeriodId       String           @db.Uuid
+  teachingAssignmentId String           @db.Uuid
+  status               SubmissionStatus @default(NOT_STARTED)
+  submittedAt          DateTime?
+  revisionNote         String?
+  updatedAt            DateTime         @updatedAt
+
+  reportPeriod       ReportPeriod       @relation(fields: [reportPeriodId], references: [id], onDelete: Cascade)
+  teachingAssignment TeachingAssignment @relation(fields: [teachingAssignmentId], references: [id], onDelete: Cascade)
+
+  @@unique([reportPeriodId, teachingAssignmentId])
+  @@map("subject_submissions")
+}
+
+model ReportCard {
+  id                   String           @id @default(uuid(7)) @db.Uuid
+  schoolId             String           @db.Uuid
+  reportPeriodId       String           @db.Uuid
+  studentId            String           @db.Uuid
+  enrollmentId         String           @db.Uuid
+  classGroupId         String           @db.Uuid
+  curriculumType       CurriculumType   @default(KURIKULUM_NASIONAL)
+  status               ReportCardStatus @default(DRAFT)
+  homeroomNote         String?
+  spiritualPredicate   String?
+  spiritualDescription String?
+  socialPredicate      String?
+  socialDescription    String?
+  sickDays             Int?
+  permitDays           Int?
+  absentDays           Int?
+  promotion            PromotionResult?
+  snapshot             Json?
+  pdfFileId            String?          @db.Uuid
+  verificationCode     String?          @unique
+  version              Int              @default(1)
+  approvedById         String?          @db.Uuid
+  approvedAt           DateTime?
+  publishedAt          DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  school           School                      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  reportPeriod     ReportPeriod                @relation(fields: [reportPeriodId], references: [id], onDelete: Cascade)
+  student          Student                     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  enrollment       Enrollment                  @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  classGroup       ClassGroup                  @relation(fields: [classGroupId], references: [id], onDelete: Cascade)
+  approvedBy       User?                       @relation("ReportCardApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  subjects         ReportCardSubject[]
+  cocurricular     ReportCardCocurricular?
+  extracurriculars ReportCardExtracurricular[]
+  events           ReportCardEvent[]
+  acknowledgements ReportAcknowledgement[]
+
+  @@unique([reportPeriodId, studentId])
+  @@index([classGroupId, status])
+  @@map("report_cards")
+}
+
+model ReportCardSubject {
+  id                   String            @id @default(uuid(7)) @db.Uuid
+  reportCardId         String            @db.Uuid
+  subjectId            String            @db.Uuid
+  teachingAssignmentId String?           @db.Uuid
+  reportOrder          Int
+  finalScore           Decimal?          @db.Decimal(5, 2)
+  predicate            String?
+  description          String?
+  kkm                  Decimal?          @db.Decimal(5, 2)
+  knowledgeScore       Decimal?          @db.Decimal(5, 2)
+  knowledgePredicate   String?
+  knowledgeDescription String?
+  skillScore           Decimal?          @db.Decimal(5, 2)
+  skillPredicate       String?
+  skillDescription     String?
+  descriptionSource    DescriptionSource @default(AUTO)
+  calcDetails          Json?
+  isOverridden         Boolean           @default(false)
+  overrideReason       String?
+  legacyV1Id           Int?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  reportCard         ReportCard          @relation(fields: [reportCardId], references: [id], onDelete: Cascade)
+  subject            Subject             @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  teachingAssignment TeachingAssignment? @relation(fields: [teachingAssignmentId], references: [id], onDelete: SetNull)
+
+  @@unique([reportCardId, subjectId])
+  @@map("report_card_subjects")
+}
+
+model ReportCardCocurricular {
+  reportCardId String   @id @db.Uuid
+  description  String
+  ratings      Json
+  updatedAt    DateTime @updatedAt
+
+  reportCard ReportCard @relation(fields: [reportCardId], references: [id], onDelete: Cascade)
+
+  @@map("report_card_cocurriculars")
+}
+
+model ReportCardExtracurricular {
+  id                String  @id @default(uuid(7)) @db.Uuid
+  reportCardId      String  @db.Uuid
+  extracurricularId String  @db.Uuid
+  predicate         String
+  description       String?
+
+  reportCard      ReportCard      @relation(fields: [reportCardId], references: [id], onDelete: Cascade)
+  extracurricular Extracurricular @relation(fields: [extracurricularId], references: [id], onDelete: Restrict)
+
+  @@map("report_card_extracurriculars")
+}
+
+model ReportCardEvent {
+  id           String            @id @default(uuid(7)) @db.Uuid
+  reportCardId String            @db.Uuid
+  fromStatus   ReportCardStatus?
+  toStatus     ReportCardStatus
+  actorId      String            @db.Uuid
+  note         String?
+  createdAt    DateTime          @default(now())
+
+  reportCard ReportCard @relation(fields: [reportCardId], references: [id], onDelete: Cascade)
+  actor      User       @relation("ReportEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([reportCardId])
+  @@map("report_card_events")
+}
+
+model ReportAcknowledgement {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  reportCardId    String   @db.Uuid
+  guardianId      String   @db.Uuid
+  acknowledgedAt  DateTime @default(now())
+  comment         String?
+  signatureFileId String?  @db.Uuid
+
+  reportCard ReportCard @relation(fields: [reportCardId], references: [id], onDelete: Cascade)
+  guardian   Guardian   @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@unique([reportCardId, guardianId])
+  @@map("report_acknowledgements")
+}
+
+model PromotionDecision {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  schoolId       String           @db.Uuid
+  academicYearId String           @db.Uuid
+  studentId      String           @db.Uuid
+  enrollmentId   String           @db.Uuid
+  proposed       PromotionResult
+  decision       PromotionResult?
+  toGradeLevelId String?          @db.Uuid
+  toClassGroupId String?          @db.Uuid
+  reasons        Json?
+  note           String?
+  status         DecisionStatus   @default(PROPOSED)
+  finalizedById  String?          @db.Uuid
+  finalizedAt    DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  enrollment   Enrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  toGradeLevel GradeLevel?  @relation("PromotionTargetGrade", fields: [toGradeLevelId], references: [id], onDelete: SetNull)
+  toClassGroup ClassGroup?  @relation("PromotionTargetClass", fields: [toClassGroupId], references: [id], onDelete: SetNull)
+  finalizedBy  User?        @relation("PromotionFinalizer", fields: [finalizedById], references: [id], onDelete: SetNull)
+
+  @@unique([academicYearId, studentId])
+  @@map("promotion_decisions")
+}
+
+model GraduationBatch {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  schoolId       String      @db.Uuid
+  academicYearId String      @db.Uuid
+  name           String
+  criteria       Json
+  meetingDate    DateTime?   @db.Date
+  announcementAt DateTime?
+  graduationDate DateTime?   @db.Date
+  status         BatchStatus @default(DRAFT)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  graduates    Graduate[]
+
+  @@index([schoolId, academicYearId])
+  @@map("graduation_batches")
+}
+
+model Graduate {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  batchId          String           @db.Uuid
+  studentId        String           @db.Uuid
+  result           GraduationResult
+  finalAverage     Decimal?         @db.Decimal(5, 2)
+  diplomaNumber    String?
+  sklNumber        String?
+  sklFileId        String?          @db.Uuid
+  transcriptFileId String?          @db.Uuid
+  nextSchool       String?
+  notes            String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  batch   GraduationBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  student Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, studentId])
+  @@map("graduates")
+}
+
+model TkaResult {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  studentId     String   @db.Uuid
+  year          Int
+  subjectName   String
+  score         Decimal  @db.Decimal(6, 2)
+  category      String?
+  certificateNo String?
+  createdAt     DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@map("tka_results")
+}
+
+model StudentTransfer {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  schoolId        String            @db.Uuid
+  studentId       String            @db.Uuid
+  direction       TransferDirection
+  date            DateTime          @db.Date
+  otherSchool     String
+  reason          String?
+  letterNumber    String?
+  documentFileIds String[]          @db.Uuid
+  status          ApprovalStatus    @default(PENDING)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, studentId])
+  @@map("student_transfers")
+}
+
+model AlumniProfile {
+  studentId   String   @id @db.Uuid
+  activity    String?
+  institution String?
+  contact     String?
+  updatedAt   DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("alumni_profiles")
+}

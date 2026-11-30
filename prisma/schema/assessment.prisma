@@ -1,0 +1,204 @@
+enum ScaleType {
+  NUMERIC_100
+  QUALITATIVE
+  K13_DUAL
+}
+
+enum AggregationMethod {
+  WEIGHTED_AVERAGE
+  AVERAGE
+  LATEST
+  HIGHEST
+}
+
+enum RemedialRule {
+  REPLACE
+  CAP_AT_KKTP
+  MAX
+}
+
+enum DescriptionMode {
+  TP_HIGH_LOW
+  ALL_TP
+  MANUAL
+}
+
+enum AssessmentPurpose {
+  FORMATIVE
+  SUMMATIVE
+}
+
+enum AssessmentTechnique {
+  WRITTEN_TEST
+  ORAL
+  OBSERVATION
+  PERFORMANCE
+  PRODUCT
+  PROJECT
+  PORTFOLIO
+}
+
+enum ObservationType {
+  ANECDOTE
+  ARTWORK
+  PHOTO_SERIES
+  CHECKLIST
+  GENERAL
+}
+
+model GradingPolicy {
+  id                  String            @id @default(uuid(7)) @db.Uuid
+  schoolId            String            @db.Uuid
+  name                String
+  curriculumType      CurriculumType    @default(KURIKULUM_NASIONAL)
+  scaleType           ScaleType         @default(NUMERIC_100)
+  components          Json
+  aggregation         AggregationMethod @default(WEIGHTED_AVERAGE)
+  remedialRule        RemedialRule      @default(CAP_AT_KKTP)
+  defaultKktp         Decimal?          @db.Decimal(5, 2)
+  roundingDecimals    Int               @default(0)
+  predicateRanges     Json?
+  qualitativeScale    Json?
+  descriptionMode     DescriptionMode   @default(TP_HIGH_LOW)
+  descriptionTemplate Json?
+  isPreset            Boolean           @default(false)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  school        School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  gradeSubjects GradeSubject[]
+
+  @@index([schoolId])
+  @@map("grading_policies")
+}
+
+model Assessment {
+  id                   String              @id @default(uuid(7)) @db.Uuid
+  schoolId             String              @db.Uuid
+  teachingAssignmentId String              @db.Uuid
+  termId               String              @db.Uuid
+  title                String
+  purpose              AssessmentPurpose   @default(SUMMATIVE)
+  domain               ObjectiveDomain     @default(GENERAL)
+  componentKey         String?
+  technique            AssessmentTechnique @default(WRITTEN_TEST)
+  date                 DateTime            @db.Date
+  maxScore             Decimal             @default(100) @db.Decimal(6, 2)
+  weight               Decimal             @default(1) @db.Decimal(5, 2)
+  rubric               Json?
+  description          String?
+  isPublishedToPortal  Boolean             @default(true)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  school             School                @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teachingAssignment TeachingAssignment    @relation(fields: [teachingAssignmentId], references: [id], onDelete: Cascade)
+  term               Term                  @relation(fields: [termId], references: [id], onDelete: Cascade)
+  objectives         AssessmentObjective[]
+  scores             AssessmentScore[]
+
+  @@index([teachingAssignmentId, termId])
+  @@map("assessments")
+}
+
+model AssessmentObjective {
+  assessmentId        String @db.Uuid
+  learningObjectiveId String @db.Uuid
+
+  assessment        Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  learningObjective LearningObjective @relation(fields: [learningObjectiveId], references: [id], onDelete: Cascade)
+
+  @@id([assessmentId, learningObjectiveId])
+  @@map("assessment_objectives")
+}
+
+model AssessmentScore {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  assessmentId  String   @db.Uuid
+  studentId     String   @db.Uuid
+  enrollmentId  String   @db.Uuid
+  score         Decimal? @db.Decimal(6, 2)
+  qualitative   String?
+  feedback      String?
+  remedialScore Decimal? @db.Decimal(6, 2)
+  isExcused     Boolean  @default(false)
+  gradedById    String   @db.Uuid
+  legacyV1Id    Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  gradedBy   User       @relation("ScoreGrader", fields: [gradedById], references: [id], onDelete: Restrict)
+
+  @@unique([assessmentId, studentId])
+  @@index([studentId])
+  @@map("assessment_scores")
+}
+
+model Observation {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  schoolId     String          @db.Uuid
+  termId       String          @db.Uuid
+  authorId     String          @db.Uuid
+  date         DateTime        @db.Date
+  type         ObservationType @default(ANECDOTE)
+  title        String?
+  description  String
+  mediaFileIds String[]        @db.Uuid
+  visibility   Visibility      @default(GUARDIAN)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  school     School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  term       Term                   @relation(fields: [termId], references: [id], onDelete: Cascade)
+  author     Staff                  @relation("ObservationAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  students   ObservationStudent[]
+  objectives ObservationObjective[]
+
+  @@index([schoolId, termId, date])
+  @@map("observations")
+}
+
+model ObservationStudent {
+  observationId String @db.Uuid
+  studentId     String @db.Uuid
+
+  observation Observation @relation(fields: [observationId], references: [id], onDelete: Cascade)
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([observationId, studentId])
+  @@map("observation_students")
+}
+
+model ObservationObjective {
+  observationId       String @db.Uuid
+  learningObjectiveId String @db.Uuid
+
+  observation       Observation       @relation(fields: [observationId], references: [id], onDelete: Cascade)
+  learningObjective LearningObjective @relation(fields: [learningObjectiveId], references: [id], onDelete: Cascade)
+
+  @@id([observationId, learningObjectiveId])
+  @@map("observation_objectives")
+}
+
+model DevelopmentRating {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  studentId           String   @db.Uuid
+  termId              String   @db.Uuid
+  learningObjectiveId String   @db.Uuid
+  rating              String
+  note                String?
+  ratedById           String   @db.Uuid
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  student           Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  term              Term              @relation(fields: [termId], references: [id], onDelete: Cascade)
+  learningObjective LearningObjective @relation(fields: [learningObjectiveId], references: [id], onDelete: Cascade)
+  ratedBy           User              @relation("DevelopmentRater", fields: [ratedById], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, termId, learningObjectiveId])
+  @@map("development_ratings")
+}

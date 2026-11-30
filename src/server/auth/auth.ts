@@ -1,0 +1,43 @@
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
+import { admin, username } from "better-auth/plugins";
+import { prisma } from "@/server/db/prisma";
+
+export const auth = betterAuth({
+  database: prismaAdapter(prisma, {
+    provider: "postgresql",
+  }),
+  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  secret: process.env.BETTER_AUTH_SECRET,
+  emailAndPassword: {
+    enabled: true,
+    autoSignIn: true,
+    minPasswordLength: 8,
+  },
+  session: {
+    expiresIn: 60 * 60 * 24 * 7, // 7 hari
+    updateAge: 60 * 60 * 24, // refresh per 24 jam
+    cookieCache: {
+      enabled: true,
+      maxAge: 60 * 5,
+    },
+  },
+  user: {
+    additionalFields: {
+      phone: { type: "string", required: false },
+      mustChangePassword: { type: "boolean", required: false, defaultValue: false },
+      locale: { type: "string", required: false, defaultValue: "id" },
+    },
+  },
+  plugins: [
+    username(),
+    admin({
+      defaultRole: "user",
+      adminRoles: ["admin"],
+    }),
+    nextCookies(),
+  ],
+});
+
+export type BetterAuthSession = typeof auth.$Infer.Session;

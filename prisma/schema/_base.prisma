@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EducationLevel {
+  PAUD_TPA
+  PAUD_KB
+  PAUD_TK
+  RA
+  SD
+  MI
+  SMP
+  MTS
+  SMA
+  MA
+  SMK
+  MAK
+  PAKET_A
+  PAKET_B
+  PAKET_C
+}
+
+enum CurriculumType {
+  KURIKULUM_NASIONAL
+  KURIKULUM_2013
+  CUSTOM
+}
+
+enum Gender {
+  L
+  P
+}
+
+enum Religion {
+  ISLAM
+  KRISTEN
+  KATOLIK
+  HINDU
+  BUDDHA
+  KONGHUCU
+  KEPERCAYAAN
+}
+
+enum RecordStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum PhaseCode {
+  FONDASI
+  A
+  B
+  C
+  D
+  E
+  F
+}
+
+enum TermType {
+  GANJIL
+  GENAP
+}
+
+enum PeriodStatus {
+  PLANNING
+  ACTIVE
+  CLOSED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Visibility {
+  INTERNAL
+  GUARDIAN
+}
+
+enum ContentSource {
+  MANUAL
+  PRESET
+  AI_SUGGESTED
+}

@@ -1,0 +1,177 @@
+enum InviteChannel {
+  EMAIL
+  WHATSAPP
+  CODE
+}
+
+model User {
+  id                 String       @id @default(uuid(7)) @db.Uuid
+  name               String
+  email              String       @unique
+  emailVerified      Boolean      @default(false)
+  image              String?
+  username           String?      @unique
+  displayUsername    String?
+  phone              String?      @unique
+  role               String       @default("user")
+  banned             Boolean      @default(false)
+  banReason          String?
+  banExpires         DateTime?
+  mustChangePassword Boolean      @default(false)
+  locale             String       @default("id")
+  lastLoginAt        DateTime?
+  status             RecordStatus @default(ACTIVE)
+  legacyV1Id         Int?         @unique
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  sessions              Session[]
+  accounts              Account[]
+  memberships           Membership[]
+  staff                 Staff?
+  student               Student?
+  guardians             Guardian[]
+  createdInvitations    Invitation[]          @relation("InvitationCreator")
+  admissionApplications AdmissionApplication[] @relation("ApplicantUser")
+  announcements         Announcement[]        @relation("AnnouncementAuthor")
+  announcementReads     AnnouncementRead[]
+  notifications         Notification[]
+  createdThreads        MessageThread[]       @relation("ThreadCreator")
+  threadParticipations  ThreadParticipant[]
+  sentMessages          Message[]             @relation("MessageSender")
+  aiGenerations         AiGeneration[]
+  uploadedFiles         FileObject[]          @relation("FileUploader")
+  auditLogs             AuditLog[]            @relation("AuditActor")
+  importJobs            ImportJob[]           @relation("ImportCreator")
+  leaveRequests         LeaveRequest[]        @relation("LeaveRequester")
+  reviewedLeaveRequests LeaveRequest[]        @relation("LeaveReviewer")
+  recordedAttendances   Attendance[]          @relation("AttendanceRecorder")
+  gradedScores          AssessmentScore[]     @relation("ScoreGrader")
+  ratedDevelopments     DevelopmentRating[]   @relation("DevelopmentRater")
+  cocurricularRatings   CocurricularAssessment[] @relation("CocurricularAssessor")
+  habitLogs             HabitLog[]            @relation("HabitLogger")
+  verifiedHabitLogs     HabitLog[]            @relation("HabitVerifier")
+  behaviorRecords       BehaviorRecord[]      @relation("BehaviorRecorder")
+  verifiedAchievements  Achievement[]         @relation("AchievementVerifier")
+  approvedReportCards   ReportCard[]          @relation("ReportCardApprover")
+  reportCardEvents      ReportCardEvent[]     @relation("ReportEventActor")
+  finalizedPromotions   PromotionDecision[]   @relation("PromotionFinalizer")
+  verifiedAdmissions    AdmissionApplication[] @relation("AdmissionVerifier")
+  admissionStatusLogs   AdmissionStatusLog[]  @relation("AdmissionLogActor")
+
+  @@map("users")
+}
+
+model Session {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  expiresAt      DateTime
+  token          String   @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  userId         String   @db.Uuid
+  impersonatedBy String?
+  activeSchoolId String?  @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  accountId             String
+  providerId            String
+  userId                String    @db.Uuid
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+model Role {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  schoolId    String?  @db.Uuid
+  key         String
+  name        String
+  description String?
+  permissions String[]
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  school      School?      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  memberships Membership[]
+  invitations Invitation[]
+
+  @@unique([schoolId, key])
+  @@map("roles")
+}
+
+model Membership {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  userId    String       @db.Uuid
+  schoolId  String       @db.Uuid
+  roleId    String       @db.Uuid
+  status    RecordStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, schoolId, roleId])
+  @@index([schoolId])
+  @@map("memberships")
+}
+
+model Invitation {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  schoolId    String        @db.Uuid
+  roleId      String        @db.Uuid
+  channel     InviteChannel
+  target      String
+  token       String        @unique
+  staffId     String?       @db.Uuid
+  studentId   String?       @db.Uuid
+  guardianId  String?       @db.Uuid
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdById String        @db.Uuid
+  createdAt   DateTime      @default(now())
+
+  school    School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  role      Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  staff     Staff?    @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  student   Student?  @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  guardian  Guardian? @relation(fields: [guardianId], references: [id], onDelete: SetNull)
+  createdBy User      @relation("InvitationCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, target])
+  @@map("invitations")
+}

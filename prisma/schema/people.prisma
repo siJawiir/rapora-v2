@@ -1,0 +1,194 @@
+enum EmploymentStatus {
+  PNS
+  PPPK
+  GTY
+  GTT
+  HONORER
+  LAINNYA
+}
+
+enum StaffStatus {
+  ACTIVE
+  INACTIVE
+  RESIGNED
+  RETIRED
+}
+
+enum EntryType {
+  NEW
+  TRANSFER_IN
+}
+
+enum StudentStatus {
+  ACTIVE
+  ON_LEAVE
+  GRADUATED
+  TRANSFERRED_OUT
+  DROPPED_OUT
+  DECEASED
+}
+
+enum GuardianRelation {
+  AYAH
+  IBU
+  WALI
+}
+
+model Staff {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  schoolId         String            @db.Uuid
+  userId           String?           @unique @db.Uuid
+  fullName         String
+  frontTitle       String?
+  backTitle        String?
+  nip              String?
+  nuptk            String?
+  nikEncrypted     String?
+  nikHash          String?
+  gender           Gender
+  birthPlace       String?
+  birthDate        DateTime?         @db.Date
+  phone            String?
+  email            String?
+  address          String?
+  employmentStatus EmploymentStatus?
+  position         String?
+  lastEducation    String?
+  joinDate         DateTime?         @db.Date
+  photoFileId      String?           @db.Uuid
+  signatureFileId  String?           @db.Uuid
+  status           StaffStatus       @default(ACTIVE)
+  legacyV1Id       Int?
+  deletedAt        DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  school                   School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user                     User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  invitations              Invitation[]
+  homeroomClasses          ClassGroup[]           @relation("HomeroomStaff")
+  teachingAssignments      TeachingAssignment[]
+  observations             Observation[]          @relation("ObservationAuthor")
+  coordinatedCocurriculars CocurricularActivity[] @relation("CocurricularCoordinator")
+  coachedExtracurriculars  Extracurricular[]      @relation("ExtracurricularCoach")
+  counselingNotes          CounselingNote[]       @relation("CounselorStaff")
+
+  @@unique([schoolId, nip])
+  @@index([schoolId, fullName])
+  @@map("staff")
+}
+
+model Student {
+  id                     String        @id @default(uuid(7)) @db.Uuid
+  schoolId               String        @db.Uuid
+  userId                 String?       @unique @db.Uuid
+  nis                    String?
+  nisn                   String?
+  nikEncrypted           String?
+  nikHash                String?
+  fullName               String
+  nickname               String?
+  gender                 Gender
+  birthPlace             String?
+  birthDate              DateTime      @db.Date
+  religion               Religion?
+  citizenship            String        @default("WNI")
+  childOrder             Int?
+  siblingsCount          Int?
+  address                String?
+  village                String?
+  district               String?
+  city                   String?
+  province               String?
+  phone                  String?
+  livingWith             String?
+  specialNeeds           String?
+  bloodType              String?
+  photoFileId            String?       @db.Uuid
+  entryDate              DateTime?     @db.Date
+  entryGradeLevelId      String?       @db.Uuid
+  entryType              EntryType     @default(NEW)
+  previousSchool         String?
+  status                 StudentStatus @default(ACTIVE)
+  admissionApplicationId String?       @unique @db.Uuid
+  legacyV1Id             Int?
+  deletedAt              DateTime?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  school                  School                   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user                    User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  entryGradeLevel         GradeLevel?              @relation("StudentEntryGrade", fields: [entryGradeLevelId], references: [id], onDelete: SetNull)
+  admissionApplication    AdmissionApplication?    @relation("ConvertedStudent", fields: [admissionApplicationId], references: [id], onDelete: SetNull)
+  guardians               StudentGuardian[]
+  invitations             Invitation[]
+  enrollments             Enrollment[]
+  assessmentScores        AssessmentScore[]
+  observationLinks        ObservationStudent[]
+  developmentRatings      DevelopmentRating[]
+  attendances             Attendance[]
+  leaveRequests           LeaveRequest[]
+  cocurricularAssessments CocurricularAssessment[]
+  extracurricularMembers  ExtracurricularMember[]
+  habitLogs               HabitLog[]
+  behaviorRecords         BehaviorRecord[]
+  counselingNotes         CounselingNote[]
+  achievements            Achievement[]
+  healthRecords           HealthRecord[]
+  reportCards             ReportCard[]
+  promotionDecisions      PromotionDecision[]
+  graduates               Graduate[]
+  tkaResults              TkaResult[]
+  transfers               StudentTransfer[]
+  alumniProfile           AlumniProfile?
+  messageThreads          MessageThread[]
+  aiInsights              AiInsight[]
+
+  @@unique([schoolId, nis])
+  @@unique([schoolId, nisn])
+  @@index([schoolId, status])
+  @@index([schoolId, fullName])
+  @@map("students")
+}
+
+model Guardian {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  schoolId     String   @db.Uuid
+  userId       String?  @db.Uuid
+  fullName     String
+  nikEncrypted String?
+  nikHash      String?
+  phone        String?
+  email        String?
+  occupation   String?
+  education    String?
+  incomeRange  String?
+  address      String?
+  birthYear    Int?
+  legacyV1Id   Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  school           School                  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user             User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  students         StudentGuardian[]
+  invitations      Invitation[]
+  acknowledgements ReportAcknowledgement[]
+
+  @@index([schoolId, phone])
+  @@map("guardians")
+}
+
+model StudentGuardian {
+  studentId            String           @db.Uuid
+  guardianId           String           @db.Uuid
+  relationship         GuardianRelation
+  isPrimary            Boolean          @default(false)
+  receivesNotification Boolean          @default(true)
+
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@id([studentId, guardianId])
+  @@map("student_guardians")
+}
