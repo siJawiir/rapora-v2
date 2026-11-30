@@ -66,6 +66,10 @@
       },
     },
   },
+  "trustedDependencies": [
+    "@prisma/engines",
+    "prisma",
+  ],
   "packages": {
     "@ai-sdk/deepseek": ["@ai-sdk/deepseek@2.0.84", "", { "dependencies": { "@ai-sdk/provider": "3.0.19", "@ai-sdk/provider-utils": "4.0.69" }, "peerDependencies": { "zod": "^3.25.76 || ^4.1.8" } }, "sha512-qxBe81wV/S9eVZi1At8ihI1TKoEsvZT3HsaGCQh15Oh0VjggoZvExnYl95NxJXM9h1L1uk0xd6U9RJCIoQEhhw=="],
 

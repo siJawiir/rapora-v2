@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./load-env";
 import { prisma } from "../../src/server/db/prisma";
 import {
   DEFAULT_ROLE_PERMISSIONS,
