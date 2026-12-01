@@ -12,8 +12,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EmptyState } from "@/components/shared/empty-state";
-import { PageHeader } from "@/components/shared/page-header";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { PortalPageHeader } from "@/components/portal/portal-page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -37,7 +37,7 @@ const MODULE_META = {
     phase: "Fase 1",
     icon: Users,
     description:
-      "Profil siswa 360°, penempatan rombel drag & drop, relasi kakak-adik ke wali murid, impor Excel/Dapodik, dan migrasi data v1.",
+      "Profil siswa 360°, penempatan rombel, relasi kakak-adik ke wali murid, impor Excel/Dapodik, dan migrasi data v1.",
   },
   assessments: {
     title: "Asesmen & Gradebook",
@@ -96,33 +96,32 @@ export default async function StaffModulePlaceholderPage({
   params,
 }: {
   params: Promise<{ module: string }>;
-}) {
+}): Promise<React.JSX.Element> {
   const { module } = await params;
   if (!(module in MODULE_META)) {
     notFound();
   }
 
   const meta = MODULE_META[module as ModuleKey];
+  const Icon = meta.icon;
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PortalPageHeader
         title={meta.title}
         description={meta.description}
         badge={<Badge variant="warning">Jadwal: {meta.phase}</Badge>}
       />
 
       <EmptyState
-        icon={meta.icon}
+        icon={<Icon className="size-6" />}
         title={`Modul ${meta.title} siap dibangun`}
         description="Schema database Prisma 7, hak akses RBAC, dan fondasi Server Action untuk modul ini sudah tersedia. Fitur interaktif lengkap akan dikerjakan pada fase terjadwal."
         action={
           <>
-            <Button asChild>
-              <Link href="/app">Kembali ke Beranda</Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href="/app/setup">Buka Wizard Setup</Link>
+            <Button render={<Link href="/app" />}>Kembali ke Beranda</Button>
+            <Button variant="outline" render={<Link href="/app/setup" />}>
+              Buka Wizard Setup
             </Button>
           </>
         }

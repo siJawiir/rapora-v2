@@ -1,6 +1,6 @@
 import { createDeepSeek } from "@ai-sdk/deepseek";
 import { generateText, Output } from "ai";
-import { z } from "zod";
+import { type z } from "zod";
 import { depseudonymizeText, pseudonymizeNames } from "./pseudonymizer";
 
 export type SchoolAiTone = "NETRAL" | "ISLAMI" | "KRISTIANI" | "HANGAT_PAUD";
@@ -16,7 +16,7 @@ export const TONE_INSTRUCTIONS: Record<SchoolAiTone, string> = {
     "Gunakan Bahasa Indonesia yang hangat, ramah orang tua, deskriptif, individual (tidak membandingkan dengan anak lain), dan fokus pada kemajuan serta potensi anak tanpa format markdown.",
 };
 
-function getDeepSeekProvider() {
+function getDeepSeekProvider(): ReturnType<typeof createDeepSeek> {
   const apiKey = process.env.DEEPSEEK_API_KEY;
   if (!apiKey) {
     throw new Error(
@@ -26,9 +26,13 @@ function getDeepSeekProvider() {
   return createDeepSeek({ apiKey });
 }
 
-export function getDefaultAiModel() {
+export function getDefaultAiModel(): {
+  provider: string;
+  modelId: string;
+  model: ReturnType<ReturnType<typeof createDeepSeek>>;
+} {
   const deepseek = getDeepSeekProvider();
-  const modelId = process.env.AI_DEFAULT_MODEL || "deepseek-chat";
+  const modelId = process.env.AI_DEFAULT_MODEL ?? "deepseek-chat";
   return {
     provider: "deepseek",
     modelId,
@@ -36,11 +40,11 @@ export function getDefaultAiModel() {
   };
 }
 
-export async function generateStructuredAi<TSchema extends z.ZodTypeAny>(args: {
+export async function generateStructuredAi<TSchema extends z.ZodType>(args: {
   system: string;
   prompt: string;
   schema: TSchema;
-  piiEntities?: Array<{ role: "SISWA" | "GURU" | "WALI"; name: string }>;
+  piiEntities?: { role: "SISWA" | "GURU" | "WALI"; name: string }[];
 }): Promise<{
   output: z.infer<TSchema>;
   provider: string;
@@ -71,8 +75,8 @@ export async function generateStructuredAi<TSchema extends z.ZodTypeAny>(args: {
     output: parsed,
     provider,
     modelId,
-    tokensIn: result.usage?.inputTokens ?? 0,
-    tokensOut: result.usage?.outputTokens ?? 0,
+    tokensIn: result.usage.inputTokens ?? 0,
+    tokensOut: result.usage.outputTokens ?? 0,
     latencyMs: Date.now() - startedAt,
   };
 }

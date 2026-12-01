@@ -20,7 +20,9 @@ export interface ServerAuthContext extends AuthzContext {
   roleKeys: string[];
 }
 
-export async function getServerSession() {
+export async function getServerSession(): Promise<
+  Awaited<ReturnType<typeof auth.api.getSession>>
+> {
   const hdrs = await headers();
   return auth.api.getSession({ headers: hdrs });
 }

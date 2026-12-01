@@ -9,7 +9,7 @@ export interface PseudonymMap {
  */
 export function pseudonymizeNames(
   text: string,
-  entities: Array<{ role: "SISWA" | "GURU" | "WALI"; name: string }>
+  entities: { role: "SISWA" | "GURU" | "WALI"; name: string }[]
 ): { sanitized: string; map: PseudonymMap } {
   const tokenToReal = new Map<string, string>();
   const realToToken = new Map<string, string>();

@@ -3,11 +3,11 @@ import {
   canAccessStudent,
   canCompileClassReport,
   canWriteTeachingAssignment,
-  DEFAULT_ROLE_PERMISSIONS,
   hasPermission,
   PERMISSIONS,
   type AuthzContext,
 } from "./permissions";
+import { DEFAULT_ROLE_PERMISSIONS } from "./role-presets";
 
 describe("Authorization & RBAC Engine", () => {
   const adminCtx: AuthzContext = {

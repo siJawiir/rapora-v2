@@ -1,0 +1,174 @@
+import type { EducationLevel } from "@/generated/prisma/client";
+import { prisma } from "@/server/db/prisma";
+import type { ReadinessStep } from "@/types/school.types";
+
+export type { ReadinessStep };
+
+export interface DashboardAuditItem {
+  id: string;
+  action: string;
+  entityType: string;
+  createdAt: Date;
+  actor: { name: string } | null;
+}
+
+export interface StaffDashboardData {
+  school: {
+    id: string;
+    name: string;
+    level: EducationLevel;
+    isMadrasah: boolean;
+    npsn: string | null;
+    address: string | null;
+    city: string | null;
+    principalStaffId: string | null;
+  } | null;
+  stats: {
+    studentsCount: number;
+    staffCount: number;
+    classGroupsCount: number;
+    subjectsCount: number;
+    objectivesCount: number;
+    teachingAssignmentsCount: number;
+    pendingInvitationsCount: number;
+  };
+  checklist: ReadinessStep[];
+  completedSteps: number;
+  totalSteps: number;
+  recentAudits: DashboardAuditItem[];
+}
+
+export async function getStaffDashboardData(
+  schoolId: string,
+  activeAcademicYearId?: string | null
+): Promise<StaffDashboardData> {
+  const yearFilter = activeAcademicYearId
+    ? { academicYearId: activeAcademicYearId }
+    : {};
+
+  const [
+    school,
+    studentsCount,
+    staffCount,
+    classGroupsCount,
+    subjectsCount,
+    gradeLevelsCount,
+    objectivesCount,
+    gradingPoliciesCount,
+    enrollmentsCount,
+    teachingAssignmentsCount,
+    pendingInvitationsCount,
+    recentAudits,
+  ] = await Promise.all([
+    prisma.school.findUnique({
+      where: { id: schoolId },
+      select: {
+        id: true,
+        name: true,
+        level: true,
+        isMadrasah: true,
+        npsn: true,
+        address: true,
+        city: true,
+        principalStaffId: true,
+      },
+    }),
+    prisma.student.count({
+      where: { schoolId, deletedAt: null, status: "ACTIVE" },
+    }),
+    prisma.staff.count({
+      where: { schoolId, deletedAt: null, status: "ACTIVE" },
+    }),
+    prisma.classGroup.count({ where: { schoolId, ...yearFilter } }),
+    prisma.subject.count({
+      where: { schoolId, deletedAt: null, status: "ACTIVE" },
+    }),
+    prisma.gradeLevel.count({ where: { schoolId } }),
+    prisma.learningObjective.count({ where: { schoolId, isActive: true } }),
+    prisma.gradingPolicy.count({ where: { schoolId } }),
+    prisma.enrollment.count({
+      where: { schoolId, status: "ACTIVE", ...yearFilter },
+    }),
+    prisma.teachingAssignment.count({ where: { schoolId, ...yearFilter } }),
+    prisma.invitation.count({
+      where: { schoolId, acceptedAt: null, expiresAt: { gt: new Date() } },
+    }),
+    prisma.auditLog.findMany({
+      where: { schoolId },
+      orderBy: { createdAt: "desc" },
+      take: 6,
+      select: {
+        id: true,
+        action: true,
+        entityType: true,
+        createdAt: true,
+        actor: { select: { name: true } },
+      },
+    }),
+  ]);
+
+  const checklist: ReadinessStep[] = [
+    {
+      key: "profile",
+      label: "Profil sekolah, jenjang & alamat lengkap",
+      done: Boolean(school?.name && school.address),
+      href: "/app/settings/school",
+      detail: school ? `${school.name} (${school.level})` : "Belum diisi",
+    },
+    {
+      key: "curriculum",
+      label: "Tingkat kelas, Master Mapel & Kebijakan Nilai",
+      done:
+        gradeLevelsCount > 0 && subjectsCount > 0 && gradingPoliciesCount > 0,
+      href: "/app/settings/curriculum",
+      detail: `${gradeLevelsCount} tingkat · ${subjectsCount} mapel · ${objectivesCount} TP/KD`,
+    },
+    {
+      key: "staff",
+      label: "Data Guru & Staf sekolah",
+      done: staffCount > 0,
+      href: "/app/staff",
+      detail: `${staffCount} guru/staf aktif`,
+    },
+    {
+      key: "students",
+      label: "Data Siswa & Wali Murid",
+      done: studentsCount > 0,
+      href: "/app/students",
+      detail: `${studentsCount} siswa aktif`,
+    },
+    {
+      key: "classes",
+      label: "Rombel & Penempatan Siswa",
+      done: classGroupsCount > 0 && enrollmentsCount > 0,
+      href: "/app/classes",
+      detail: `${classGroupsCount} rombel · ${enrollmentsCount} penempatan`,
+    },
+    {
+      key: "assignments",
+      label: "Penugasan Guru Mengajar per Rombel",
+      done: teachingAssignmentsCount > 0,
+      href: "/app/classes",
+      detail: `${teachingAssignmentsCount} penugasan mengajar`,
+    },
+  ];
+
+  const completedSteps = checklist.filter((s) => s.done).length;
+
+  return {
+    school,
+    stats: {
+      studentsCount,
+      staffCount,
+      classGroupsCount,
+      subjectsCount,
+      objectivesCount,
+      teachingAssignmentsCount,
+      pendingInvitationsCount,
+    },
+    checklist,
+    completedSteps,
+    totalSteps: checklist.length,
+    recentAudits,
+  };
+}

@@ -34,7 +34,7 @@ export function calculateDistanceMeters(
   lon2: number
 ): number {
   const R = 6_371_000;
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const toRad = (deg: number): number => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);
   const dLon = toRad(lon2 - lon1);
 

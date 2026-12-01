@@ -15,14 +15,12 @@ export default function NotFound() {
         Tautan yang Anda buka tidak tersedia atau sudah dipindahkan.
       </p>
       <div className="mt-6 flex gap-2">
-        <Button asChild>
-          <Link href="/">
-            <ArrowLeft className="h-4 w-4" />
-            Ke Beranda
-          </Link>
+        <Button render={<Link href="/" />}>
+          <ArrowLeft className="size-4" />
+          <span>Ke Beranda</span>
         </Button>
-        <Button variant="outline" asChild>
-          <Link href="/app">Area Staf</Link>
+        <Button variant="outline" render={<Link href="/app" />}>
+          Area Staf
         </Button>
       </div>
     </div>

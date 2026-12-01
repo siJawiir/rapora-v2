@@ -44,7 +44,7 @@ const K13_POLICY: GradingPolicyConfig = {
   ],
 };
 
-describe("Grading Engine", () => {
+describe("Grading Engine - Kurikulum Nasional", () => {
   it("menghitung nilai Kurikulum Nasional sesuai bobot, remedial CAP_AT_KKTP, dan mengabaikan formatif", () => {
     const result = calculateStudentSubjectGrade({
       studentCallName: "Ananda Bima",
@@ -123,7 +123,9 @@ describe("Grading Engine", () => {
     expect(result.general?.autoDescription).toContain("Ananda Bima");
     expect(result.general?.autoDescription).toContain("menentukan pecahan senilai");
   });
+});
 
+describe("Grading Engine - K-13 & PAUD", () => {
   it("menghitung Kurikulum 2013 KI-3 (Pengetahuan) dan KI-4 (Keterampilan) secara terpisah", () => {
     const result = calculateStudentSubjectGrade({
       studentCallName: "Ananda Siti",

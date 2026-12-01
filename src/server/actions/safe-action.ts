@@ -1,4 +1,5 @@
 import { createSafeActionClient } from "next-safe-action";
+import { logServerError } from "@/lib/logger";
 import { getServerAuthContext } from "@/server/auth/session";
 import { hasPermission, type Permission } from "@/server/authz/permissions";
 
@@ -14,7 +15,7 @@ export const actionClient = createSafeActionClient({
     if (error instanceof ActionError) {
       return error.message;
     }
-    console.error("[ServerAction Error]", error);
+    logServerError("ServerAction", error);
     return "Terjadi kesalahan pada server. Silakan coba lagi.";
   },
 });
@@ -27,7 +28,9 @@ export const authedActionClient = actionClient.use(async ({ next }) => {
   return next({ ctx });
 });
 
-export function createPermissionAction(required: Permission) {
+export function createPermissionAction(
+  required: Permission
+): typeof authedActionClient {
   return authedActionClient.use(async ({ ctx, next }) => {
     if (!hasPermission(ctx, required)) {
       throw new ActionError("Anda tidak memiliki hak akses untuk tindakan ini.");

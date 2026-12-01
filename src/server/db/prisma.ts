@@ -1,6 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
-import { PrismaClient } from "@/generated/prisma/client";
+import { PrismaClient, type Prisma } from "@/generated/prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -40,7 +40,7 @@ export async function recordAuditLog(args: {
   after?: unknown;
   ip?: string | null;
   userAgent?: string | null;
-}) {
+}): Promise<Prisma.AuditLogGetPayload<Record<string, never>>> {
   return prisma.auditLog.create({
     data: {
       schoolId: args.schoolId ?? null,

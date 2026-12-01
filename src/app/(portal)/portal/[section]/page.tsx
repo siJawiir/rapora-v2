@@ -1,8 +1,13 @@
-import { CalendarCheck2, FileText, MessageCircle, Sparkles } from "lucide-react";
+import {
+  CalendarCheck2,
+  FileText,
+  MessageCircle,
+  Sparkles,
+} from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EmptyState } from "@/components/shared/empty-state";
-import { PageHeader } from "@/components/shared/page-header";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { PortalPageHeader } from "@/components/portal/portal-page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -39,29 +44,28 @@ export default async function PortalSectionPage({
   params,
 }: {
   params: Promise<{ section: string }>;
-}) {
+}): Promise<React.JSX.Element> {
   const { section } = await params;
   if (!(section in PORTAL_SECTIONS)) {
     notFound();
   }
 
   const meta = PORTAL_SECTIONS[section as PortalSectionKey];
+  const Icon = meta.icon;
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PortalPageHeader
         title={meta.title}
         description={meta.description}
         badge={<Badge variant="default">Portal Monitoring</Badge>}
       />
       <EmptyState
-        icon={meta.icon}
+        icon={<Icon className="size-6" />}
         title={`${meta.title} siap digunakan pada Fase 2–5`}
         description="Struktur database dan keamanan akses khusus orang tua/siswa sudah siap di Fase 0."
         action={
-          <Button asChild>
-            <Link href="/portal">Kembali ke Ringkasan</Link>
-          </Button>
+          <Button render={<Link href="/portal" />}>Kembali ke Ringkasan</Button>
         }
       />
     </div>

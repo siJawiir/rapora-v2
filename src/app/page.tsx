@@ -68,17 +68,17 @@ export default function HomePage() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/verify/DEMO-2026">
-                <QrCode className="h-4 w-4" />
-                <span className="hidden sm:inline">Verifikasi QR</span>
-              </Link>
+            <Button
+              variant="ghost"
+              size="sm"
+              render={<Link href="/verify/DEMO-2026" />}
+            >
+              <QrCode className="size-4" />
+              <span className="hidden sm:inline">Verifikasi QR</span>
             </Button>
-            <Button size="sm" asChild>
-              <Link href="/login">
-                Masuk
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+            <Button size="sm" render={<Link href="/login" />}>
+              <span>Masuk</span>
+              <ArrowRight className="size-4" />
             </Button>
           </div>
         </div>
@@ -102,14 +102,16 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Button size="lg" asChild>
-              <Link href="/login">
-                Masuk ke Aplikasi
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+            <Button size="lg" render={<Link href="/login" />}>
+              <span>Masuk ke Aplikasi</span>
+              <ArrowRight className="size-4" />
             </Button>
-            <Button size="lg" variant="outline" asChild>
-              <Link href="/verify/DEMO-2026">Cek Verifikasi Rapor QR</Link>
+            <Button
+              size="lg"
+              variant="outline"
+              render={<Link href="/verify/DEMO-2026" />}
+            >
+              Cek Verifikasi Rapor QR
             </Button>
           </div>
 

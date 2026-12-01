@@ -1,9 +1,37 @@
-import { PortalShell } from "@/components/layout/portal-shell";
+import { redirect } from "next/navigation";
+import { GuardianPortalShell } from "@/components/portal/guardian-portal-shell";
+import { getServerAuthContext } from "@/server/auth/session";
+import { getActivePeriodContext } from "@/server/context/active-period";
 
-export default function PortalLayout({
+export const dynamic = "force-dynamic";
+
+export default async function PortalLayout({
   children,
 }: {
   children: React.ReactNode;
-}) {
-  return <PortalShell>{children}</PortalShell>;
+}): Promise<React.JSX.Element> {
+  const ctx = await getServerAuthContext();
+  if (!ctx) {
+    redirect("/login");
+  }
+
+  const periodCtx = await getActivePeriodContext(ctx.schoolId);
+  const activePeriodLabel =
+    periodCtx.activeTerm && periodCtx.activeAcademicYear
+      ? `${periodCtx.activeAcademicYear.name} · ${periodCtx.activeTerm.name}`
+      : "Periode Belum Diatur";
+
+  const isStaffUser = ctx.roleKeys.some(
+    (k) => k !== "GUARDIAN" && k !== "STUDENT"
+  );
+
+  return (
+    <GuardianPortalShell
+      schoolName={ctx.school.name}
+      activePeriodLabel={activePeriodLabel}
+      isStaffUser={isStaffUser}
+    >
+      {children}
+    </GuardianPortalShell>
+  );
 }

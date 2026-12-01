@@ -1,9 +1,7 @@
 import "./load-env";
 import { prisma } from "../../src/server/db/prisma";
-import {
-  DEFAULT_ROLE_PERMISSIONS,
-  type SystemRoleKey,
-} from "../../src/server/authz/permissions";
+import { type SystemRoleKey } from "../../src/server/authz/permissions";
+import { DEFAULT_ROLE_PERMISSIONS } from "../../src/server/authz/role-presets";
 import { PROFILE_DIMENSIONS_SEED } from "./presets";
 
 async function seedSystemData() {

@@ -11,7 +11,7 @@ const SESSION_COOKIES = [
  * Verifikasi sesi & otorisasi yang sebenarnya selalu ditegakkan di Data Access Layer
  * dan Server Actions (defense-in-depth).
  */
-export function proxy(request: NextRequest) {
+export function proxy(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
@@ -21,13 +21,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Izinkan preview demo saat mode development jika cookie demo aktif
   const hasSessionCookie = SESSION_COOKIES.some((name) =>
     Boolean(request.cookies.get(name)?.value)
   );
-  const isDemoMode = request.cookies.get("raport_demo_preview")?.value === "1";
 
-  if (!hasSessionCookie && !isDemoMode) {
+  if (!hasSessionCookie) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);

@@ -5,9 +5,9 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
-import { EmptyState } from "@/components/shared/empty-state";
-import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
+import { EmptyState } from "@/components/feedback/empty-state";
+import { PortalPageHeader } from "@/components/portal/portal-page-header";
+import { StatsCard } from "@/components/shared/stats-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -21,31 +21,31 @@ const SEVEN_HABITS = [
   "Tidur Cepat",
 ];
 
-export default function PortalHomePage() {
+export default function PortalHomePage(): React.JSX.Element {
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PortalPageHeader
         title="Ringkasan Perkembangan"
         description="Pantau kehadiran, capaian belajar, jurnal kebiasaan, dan rapor resmi anak secara transparan."
         badge={<Badge variant="success">Portal Aktif</Badge>}
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
+        <StatsCard
           label="Kehadiran Bulan Ini"
           value="—"
           hint="Rekap otomatis dari absensi harian"
           icon={CalendarCheck2}
           tone="success"
         />
-        <StatCard
+        <StatsCard
           label="Capaian TP / KD"
           value="—"
           hint="Terbarui saat asesmen dipublikasikan"
           icon={TrendingUp}
           tone="primary"
         />
-        <StatCard
+        <StatsCard
           label="Rapor Tersedia"
           value={0}
           hint="Dilengkapi QR verifikasi & AI explainer"
@@ -57,7 +57,7 @@ export default function PortalHomePage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="h-4 w-4 text-primary" />
+            <Sparkles className="size-4 text-primary" />
             Gerakan 7 Kebiasaan Anak Indonesia Hebat
           </CardTitle>
         </CardHeader>
@@ -66,7 +66,7 @@ export default function PortalHomePage() {
             {SEVEN_HABITS.map((habit) => (
               <div
                 key={habit}
-                className="rounded-lg border bg-background px-3 py-2 text-xs font-medium"
+                className="rounded-xl border border-border/70 bg-muted/25 px-3 py-2 text-xs font-medium"
               >
                 {habit}
               </div>
@@ -76,7 +76,7 @@ export default function PortalHomePage() {
       </Card>
 
       <EmptyState
-        icon={HeartHandshake}
+        icon={<HeartHandshake className="size-6" />}
         title="Belum ada data siswa yang tertaut"
         description="Setelah Admin Sekolah menautkan akun Anda dengan profil siswa, seluruh perkembangan harian, izin online, dan rapor digital akan tampil otomatis di sini."
       />
