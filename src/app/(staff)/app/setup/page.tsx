@@ -1,17 +1,19 @@
-import { redirect } from "next/navigation";
 import { PortalPageHeader } from "@/components/portal/portal-page-header";
 import { Badge } from "@/components/ui/badge";
 import type { EducationLevelValue } from "@/config/education-levels";
 import { getStaffDashboardData } from "@/features/dashboard/repositories/dashboard.repository";
 import { SetupWizardClient } from "@/features/onboarding/components/setup-wizard-client";
-import { getServerAuthContext } from "@/server/auth/session";
+import { requirePagePermission } from "@/server/authz/guards";
+import { PERMISSIONS } from "@/server/authz/permissions";
 import { getActivePeriodContext } from "@/server/context/active-period";
 
 export const dynamic = "force-dynamic";
 
 export default async function SetupWizardPage(): Promise<React.JSX.Element> {
-  const ctx = await getServerAuthContext();
-  if (!ctx) redirect("/login");
+  const ctx = await requirePagePermission([
+    PERMISSIONS.SCHOOL_MANAGE,
+    PERMISSIONS.SETTINGS_MANAGE,
+  ]);
 
   const periodCtx = await getActivePeriodContext(ctx.schoolId);
   const dashboard = await getStaffDashboardData(

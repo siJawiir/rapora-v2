@@ -10,7 +10,7 @@ function Table({
   return (
     <table
       data-slot="table"
-      className={cn("w-full caption-bottom border-collapse text-xs", className)}
+      className={cn("w-full caption-bottom border-collapse text-sm", className)}
       {...props}
     />
   );
@@ -23,7 +23,7 @@ function TableHeader({
   return (
     <thead
       data-slot="table-header"
-      className={cn("border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/70", className)}
+      className={cn("border-b border-border bg-muted/40", className)}
       {...props}
     />
   );
@@ -36,7 +36,7 @@ function TableBody({
   return (
     <tbody
       data-slot="table-body"
-      className={cn("divide-y divide-slate-100 dark:divide-slate-800/80 bg-white dark:bg-card [&_tr:last-child]:border-0", className)}
+      className={cn("divide-y divide-border bg-card [&_tr:last-child]:border-0", className)}
       {...props}
     />
   );
@@ -66,7 +66,7 @@ function TableRow({
     <tr
       data-slot="table-row"
       className={cn(
-        "transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/80 data-[state=selected]:bg-primary/5",
+        "transition-colors hover:bg-muted/40 data-[state=selected]:bg-primary/5",
         className
       )}
       {...props}
@@ -82,7 +82,7 @@ function TableHead({
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-4 text-left align-middle text-[11px] font-bold tracking-wider whitespace-nowrap text-slate-500 dark:text-slate-400 uppercase",
+        "h-10 px-4 text-left align-middle text-xs font-medium tracking-[0.04em] whitespace-nowrap text-muted-foreground uppercase",
         className
       )}
       {...props}
@@ -97,7 +97,7 @@ function TableCell({
   return (
     <td
       data-slot="table-cell"
-      className={cn("px-4 py-3 align-middle text-xs text-slate-700 dark:text-slate-300", className)}
+      className={cn("px-4 py-3 align-middle text-sm text-foreground", className)}
       {...props}
     />
   );

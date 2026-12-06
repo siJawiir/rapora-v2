@@ -1,6 +1,7 @@
 "use client";
 
 import type * as React from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import {
   Tooltip,
@@ -34,7 +35,8 @@ const VARIANT_CLASSES: Record<DataTableActionVariant, string> = {
 export interface DataTableActionButtonProps {
   icon: React.ReactNode;
   label: string;
-  onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  href?: string;
+  onClick?: (e: React.MouseEvent<HTMLElement>) => void;
   variant?: DataTableActionVariant;
   disabled?: boolean;
   className?: string;
@@ -43,33 +45,46 @@ export interface DataTableActionButtonProps {
 export function DataTableActionButton({
   icon,
   label,
+  href,
   onClick,
   variant = "neutral",
   disabled = false,
   className,
 }: DataTableActionButtonProps): React.JSX.Element {
+  const triggerClassName = cn(
+    "inline-flex size-9 items-center justify-center rounded-lg transition-colors outline-none sm:size-8",
+    "focus-visible:ring-2 focus-visible:ring-primary/30 disabled:pointer-events-none disabled:opacity-40",
+    VARIANT_CLASSES[variant],
+    className
+  );
+
+  const renderElement =
+    href && !disabled ? (
+      <Link
+        href={href}
+        aria-label={label}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick?.(e);
+        }}
+        className={triggerClassName}
+      />
+    ) : (
+      <button
+        type="button"
+        disabled={disabled}
+        aria-label={label}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick?.(e);
+        }}
+        className={triggerClassName}
+      />
+    );
+
   return (
     <Tooltip>
-      <TooltipTrigger
-        disabled={disabled}
-        render={
-          <button
-            type="button"
-            disabled={disabled}
-            aria-label={label}
-            onClick={(e) => {
-              e.stopPropagation();
-              onClick(e);
-            }}
-            className={cn(
-              "inline-flex size-9 items-center justify-center rounded-lg transition-colors outline-none sm:size-8",
-              "focus-visible:ring-2 focus-visible:ring-primary/30 disabled:pointer-events-none disabled:opacity-40",
-              VARIANT_CLASSES[variant],
-              className
-            )}
-          />
-        }
-      >
+      <TooltipTrigger disabled={disabled} render={renderElement}>
         {icon}
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>

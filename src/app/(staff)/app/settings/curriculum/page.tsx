@@ -1,19 +1,18 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { PortalPageHeader } from "@/components/portal/portal-page-header";
 import { Button } from "@/components/ui/button";
 import type { EducationLevelValue } from "@/config/education-levels";
 import { CurriculumTabs } from "@/features/settings/components/curriculum-tabs";
 import { getCurriculumData } from "@/features/settings/repositories/settings.repository";
-import { getServerAuthContext } from "@/server/auth/session";
+import { requirePagePermission } from "@/server/authz/guards";
+import { PERMISSIONS } from "@/server/authz/permissions";
 import { getActivePeriodContext } from "@/server/context/active-period";
 
 export const dynamic = "force-dynamic";
 
 export default async function CurriculumSettingsPage(): Promise<React.JSX.Element> {
-  const ctx = await getServerAuthContext();
-  if (!ctx) redirect("/login");
+  const ctx = await requirePagePermission([PERMISSIONS.CURRICULUM_MANAGE]);
 
   const [data, periodCtx] = await Promise.all([
     getCurriculumData(ctx.schoolId),

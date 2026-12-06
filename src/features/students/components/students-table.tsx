@@ -2,7 +2,6 @@
 
 import { Eye, Plus, UserPlus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -16,8 +15,6 @@ interface StudentsTableProps {
 }
 
 export function StudentsTable({ rows }: StudentsTableProps): React.JSX.Element {
-  const router = useRouter();
-  const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<StudentTableRow | null>(null);
 
@@ -39,8 +36,7 @@ export function StudentsTable({ rows }: StudentsTableProps): React.JSX.Element {
         columns={columns}
         data={rows}
         getRowId={(r) => r.id}
-        searchValue={search}
-        onSearchChange={setSearch}
+        enableSearch
         searchPlaceholder="Cari nama siswa, NIS, NISN, atau wali..."
         onEdit={openEdit}
         renderActions={(row) => (
@@ -48,7 +44,7 @@ export function StudentsTable({ rows }: StudentsTableProps): React.JSX.Element {
             icon={<Eye className="size-4" />}
             label="Lihat detail & wali"
             variant="view"
-            onClick={() => { router.push(`/app/students/${row.id}`); }}
+            href={`/app/students/${row.id}`}
           />
         )}
         toolbarRight={

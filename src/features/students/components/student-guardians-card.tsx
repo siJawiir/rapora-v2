@@ -1,7 +1,6 @@
 import { MessageCircle, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AddGuardianDialog } from "@/features/students/components/add-guardian-dialog";
 import { buildWhatsAppShareLink } from "@/server/notifications/channels";
 
@@ -23,6 +22,12 @@ interface StudentGuardiansCardProps {
   guardians: GuardianItem[];
 }
 
+const RELATION_LABELS: Record<string, string> = {
+  AYAH: "Ayah",
+  IBU: "Ibu",
+  WALI: "Wali",
+};
+
 export function StudentGuardiansCard({
   studentId,
   studentName,
@@ -30,39 +35,47 @@ export function StudentGuardiansCard({
   guardians,
 }: StudentGuardiansCardProps): React.JSX.Element {
   return (
-    <Card className="lg:col-span-2">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Users className="size-4 text-primary" />
-          <span>Orang Tua / Wali Murid ({guardians.length})</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-2">
+      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="flex items-center gap-2">
+          <Users className="size-4 text-muted-foreground" />
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">
+            Orang Tua / Wali Murid ({guardians.length})
+          </h2>
+        </div>
+        <AddGuardianDialog studentId={studentId} />
+      </div>
+
+      <div className="divide-y divide-border">
         {guardians.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="px-5 py-4 text-sm text-muted-foreground">
             Belum ada wali murid tertaut.
           </p>
         ) : (
           guardians.map((sg) => (
             <div
               key={sg.guardianId}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 p-3 text-sm"
+              className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
             >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold">{sg.guardian.fullName}</span>
-                  <Badge variant="outline">{sg.relationship}</Badge>
-                  {sg.isPrimary && <Badge variant="default">Utama</Badge>}
-                </div>
-                <p className="text-xs text-muted-foreground">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="text-sm font-medium text-foreground">
+                  {sg.guardian.fullName}
+                </span>
+                <Badge variant="secondary">
+                  {RELATION_LABELS[sg.relationship] ?? sg.relationship}
+                </Badge>
+                {sg.isPrimary && <Badge variant="info">Utama</Badge>}
+                <span className="basis-full text-xs tabular-nums text-muted-foreground">
                   {sg.guardian.phone ?? "Tanpa No. HP"} ·{" "}
                   {sg.guardian.occupation ?? "-"}
-                </p>
+                </span>
               </div>
+
               {sg.guardian.phone && (
                 <Button
                   size="sm"
                   variant="outline"
+                  className="rounded-lg"
                   render={
                     <a
                       href={buildWhatsAppShareLink(
@@ -81,9 +94,7 @@ export function StudentGuardiansCard({
             </div>
           ))
         )}
-
-        <AddGuardianDialog studentId={studentId} />
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

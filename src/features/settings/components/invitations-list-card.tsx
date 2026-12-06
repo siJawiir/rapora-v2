@@ -1,8 +1,5 @@
 "use client";
 
-import { CheckCircle2, Copy, MessageCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -10,8 +7,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  ListSearchInput,
+  PaginationBar,
+} from "@/components/ui/pagination-bar";
+import { InvitationRowItem } from "@/features/settings/components/invitation-row-item";
 import type { InvitationWithRelations } from "@/features/settings/repositories/settings.repository";
-import { buildWhatsAppShareLink } from "@/server/notifications/channels";
+import { useClientPagination } from "@/hooks/use-client-pagination";
 
 interface InvitationsListCardProps {
   schoolName: string;
@@ -26,82 +28,79 @@ export function InvitationsListCard({
   buildInviteUrl,
   onCopyLink,
 }: InvitationsListCardProps): React.JSX.Element {
+  const {
+    search,
+    setSearch,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    paginatedItems,
+    totalItems,
+    totalPages,
+  } = useClientPagination(invitations, {
+    searchFilter: (inv, q) => {
+      const linkedName =
+        inv.staff?.fullName ??
+        inv.guardian?.fullName ??
+        inv.student?.fullName ??
+        "";
+      return (
+        inv.target.toLowerCase().includes(q) ||
+        inv.role.name.toLowerCase().includes(q) ||
+        linkedName.toLowerCase().includes(q)
+      );
+    },
+  });
+
+  const emptyMessage =
+    invitations.length === 0
+      ? "Belum ada undangan akun yang dikirim."
+      : "Tidak ada undangan yang cocok dengan pencarian.";
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">
-          Riwayat Undangan ({invitations.length})
-        </CardTitle>
-        <CardDescription>
-          Klik Bagikan WA untuk mengirim tautan aktivasi secara gratis.
-        </CardDescription>
+    <Card className="overflow-hidden">
+      <CardHeader className="space-y-3 border-b border-border pb-4">
+        <div className="space-y-1">
+          <CardTitle>Riwayat Undangan ({invitations.length})</CardTitle>
+          <CardDescription>
+            Klik Bagikan WA untuk mengirim tautan aktivasi secara gratis.
+          </CardDescription>
+        </div>
+        {invitations.length > 0 && (
+          <ListSearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Cari target, peran, atau nama..."
+            totalCount={totalItems}
+          />
+        )}
       </CardHeader>
-      <CardContent className="space-y-2.5">
-        {invitations.map((inv) => {
-          const linkedName =
-            inv.staff?.fullName ??
-            inv.guardian?.fullName ??
-            inv.student?.fullName;
-          return (
-            <div
+      <CardContent className="space-y-2.5 pt-4">
+        {paginatedItems.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {emptyMessage}
+          </p>
+        ) : (
+          paginatedItems.map((inv) => (
+            <InvitationRowItem
               key={inv.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 p-3 text-xs"
-            >
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5">
-                  <Badge variant="outline">{inv.role.name}</Badge>
-                  <span className="font-semibold text-foreground">
-                    {inv.target}
-                  </span>
-                </div>
-                {linkedName && (
-                  <p className="text-muted-foreground">
-                    Tertaut: {linkedName}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5">
-                {inv.acceptedAt ? (
-                  <Badge variant="success" className="gap-1">
-                    <CheckCircle2 className="size-3" />
-                    <span>Diterima</span>
-                  </Badge>
-                ) : (
-                  <>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label="Salin tautan undangan"
-                      onClick={() => { onCopyLink(inv.token); }}
-                    >
-                      <Copy className="size-3.5" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      render={
-                        <a
-                          href={buildWhatsAppShareLink(
-                            inv.target,
-                            `Undangan aktivasi akun Raport Digital ${schoolName}: ${buildInviteUrl(
-                              inv.token
-                            )}`
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        />
-                      }
-                    >
-                      <MessageCircle className="size-3.5 text-emerald-600" />
-                      <span>WA</span>
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          );
-        })}
+              invitation={inv}
+              schoolName={schoolName}
+              buildInviteUrl={buildInviteUrl}
+              onCopyLink={onCopyLink}
+            />
+          ))
+        )}
       </CardContent>
+      <PaginationBar
+        currentPage={page}
+        pageSize={pageSize}
+        totalItems={totalItems}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </Card>
   );
 }

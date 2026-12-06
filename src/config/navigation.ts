@@ -6,7 +6,6 @@ import {
   FileCheck2,
   GraduationCap,
   Home,
-  MessageCircle,
   MessageSquare,
   School,
   Settings,
@@ -14,20 +13,33 @@ import {
   UserCheck,
   UserPlus,
   Users,
-  type LucideIcon,
 } from "lucide-react";
+import {
+  PORTAL_MOBILE_NAV,
+  hasAnyPermission,
+  isNavItemActive,
+  type NavGroup,
+  type NavItem,
+} from "@/config/navigation-helpers";
+import {
+  SETTINGS_HUB_PERMISSIONS,
+  SETTINGS_NAV_ITEMS,
+  filterSettingsNav,
+  type SettingsNavItem,
+} from "@/config/settings-navigation";
+import { PERMISSIONS } from "@/server/authz/permissions";
 
-export interface NavItem {
-  label: string;
-  href: string;
-  icon: LucideIcon;
-}
-
-export interface NavGroup {
-  id: string;
-  label: string;
-  items: NavItem[];
-}
+export {
+  PORTAL_MOBILE_NAV,
+  SETTINGS_HUB_PERMISSIONS,
+  SETTINGS_NAV_ITEMS,
+  filterSettingsNav,
+  hasAnyPermission,
+  isNavItemActive,
+  type NavGroup,
+  type NavItem,
+  type SettingsNavItem,
+};
 
 export const STAFF_NAV_GROUPS: NavGroup[] = [
   {
@@ -35,18 +47,67 @@ export const STAFF_NAV_GROUPS: NavGroup[] = [
     label: "Utama",
     items: [
       { label: "Beranda", href: "/app", icon: Home },
-      { label: "Wizard Setup", href: "/app/setup", icon: Sparkles },
+      {
+        label: "Wizard Setup",
+        href: "/app/setup",
+        icon: Sparkles,
+        requiredPermissions: [
+          PERMISSIONS.SCHOOL_MANAGE,
+          PERMISSIONS.SETTINGS_MANAGE,
+        ],
+      },
     ],
   },
   {
     id: "master",
     label: "Data Induk & Harian",
     items: [
-      { label: "Siswa", href: "/app/students", icon: Users },
-      { label: "Guru & Staf", href: "/app/staff", icon: UserCheck },
-      { label: "Rombel & Penugasan", href: "/app/classes", icon: School },
-      { label: "Kelas Saya", href: "/app/teaching", icon: BookOpenCheck },
-      { label: "Absensi Harian", href: "/app/attendance", icon: CalendarCheck2 },
+      {
+        label: "Siswa",
+        href: "/app/students",
+        icon: Users,
+        requiredPermissions: [
+          PERMISSIONS.STUDENT_READ,
+          PERMISSIONS.STUDENT_MANAGE,
+        ],
+      },
+      {
+        label: "Guru & Staf",
+        href: "/app/staff",
+        icon: UserCheck,
+        requiredPermissions: [
+          PERMISSIONS.STAFF_READ,
+          PERMISSIONS.STAFF_MANAGE,
+        ],
+      },
+      {
+        label: "Rombel & Penugasan",
+        href: "/app/classes",
+        icon: School,
+        requiredPermissions: [
+          PERMISSIONS.CLASS_READ,
+          PERMISSIONS.CLASS_MANAGE,
+        ],
+      },
+      {
+        label: "Kelas Saya",
+        href: "/app/teaching",
+        icon: BookOpenCheck,
+        requiredPermissions: [
+          PERMISSIONS.ASSESSMENT_WRITE_OWN,
+          PERMISSIONS.REPORT_COMPILE_OWN,
+        ],
+      },
+      {
+        label: "Absensi Harian",
+        href: "/app/attendance",
+        icon: CalendarCheck2,
+        requiredPermissions: [
+          PERMISSIONS.ATTENDANCE_READ,
+          PERMISSIONS.ATTENDANCE_WRITE_OWN,
+          PERMISSIONS.ATTENDANCE_MANAGE,
+        ],
+      },
     ],
   },
   {
@@ -57,8 +118,23 @@ export const STAFF_NAV_GROUPS: NavGroup[] = [
         label: "Asesmen & Gradebook",
         href: "/app/assessments",
         icon: ClipboardList,
+        requiredPermissions: [
+          PERMISSIONS.ASSESSMENT_READ,
+          PERMISSIONS.ASSESSMENT_WRITE_OWN,
+          PERMISSIONS.ASSESSMENT_MANAGE,
+        ],
       },
-      { label: "Rapor Digital", href: "/app/report-cards", icon: FileCheck2 },
+      {
+        label: "Rapor Digital",
+        href: "/app/report-cards",
+        icon: FileCheck2,
+        requiredPermissions: [
+          PERMISSIONS.REPORT_READ,
+          PERMISSIONS.REPORT_COMPILE_OWN,
+          PERMISSIONS.REPORT_APPROVE,
+          PERMISSIONS.REPORT_PUBLISH,
+        ],
+      },
     ],
   },
   {
@@ -69,40 +145,103 @@ export const STAFF_NAV_GROUPS: NavGroup[] = [
         label: "Kenaikan & Kelulusan",
         href: "/app/graduation",
         icon: GraduationCap,
+        requiredPermissions: [
+          PERMISSIONS.PROMOTION_PROPOSE,
+          PERMISSIONS.PROMOTION_FINALIZE,
+          PERMISSIONS.GRADUATION_MANAGE,
+        ],
       },
-      { label: "SPMB (Siswa Baru)", href: "/app/admissions", icon: UserPlus },
+      {
+        label: "SPMB (Siswa Baru)",
+        href: "/app/admissions",
+        icon: UserPlus,
+        requiredPermissions: [
+          PERMISSIONS.ADMISSION_MANAGE,
+          PERMISSIONS.ADMISSION_VERIFY,
+        ],
+      },
     ],
   },
   {
     id: "system",
     label: "Monitoring & Sistem",
     items: [
-      { label: "Analitik & AI", href: "/app/analytics", icon: BarChart3 },
-      { label: "Komunikasi", href: "/app/messages", icon: MessageSquare },
-      { label: "Pengaturan", href: "/app/settings", icon: Settings },
+      {
+        label: "Analitik & AI",
+        href: "/app/analytics",
+        icon: BarChart3,
+        requiredPermissions: [
+          PERMISSIONS.ANALYTICS_SCHOOL,
+          PERMISSIONS.ANALYTICS_OWN,
+        ],
+      },
+      {
+        label: "Komunikasi",
+        href: "/app/messages",
+        icon: MessageSquare,
+        requiredPermissions: [
+          PERMISSIONS.ANNOUNCEMENT_MANAGE,
+          PERMISSIONS.MESSAGE_USE,
+        ],
+      },
+      {
+        label: "Pengaturan",
+        href: "/app/settings",
+        icon: Settings,
+        requiredPermissions: SETTINGS_HUB_PERMISSIONS,
+      },
     ],
   },
 ];
 
 export const STAFF_MOBILE_BOTTOM_NAV: NavItem[] = [
   { label: "Beranda", href: "/app", icon: Home },
-  { label: "Rombel", href: "/app/classes", icon: School },
-  { label: "Siswa", href: "/app/students", icon: Users },
-  { label: "Rapor", href: "/app/report-cards", icon: FileCheck2 },
-  { label: "Pengaturan", href: "/app/settings", icon: Settings },
+  {
+    label: "Rombel",
+    href: "/app/classes",
+    icon: School,
+    requiredPermissions: [PERMISSIONS.CLASS_READ, PERMISSIONS.CLASS_MANAGE],
+  },
+  {
+    label: "Siswa",
+    href: "/app/students",
+    icon: Users,
+    requiredPermissions: [PERMISSIONS.STUDENT_READ, PERMISSIONS.STUDENT_MANAGE],
+  },
+  {
+    label: "Rapor",
+    href: "/app/report-cards",
+    icon: FileCheck2,
+    requiredPermissions: [
+      PERMISSIONS.REPORT_READ,
+      PERMISSIONS.REPORT_COMPILE_OWN,
+      PERMISSIONS.REPORT_APPROVE,
+      PERMISSIONS.REPORT_PUBLISH,
+    ],
+  },
+  {
+    label: "Pengaturan",
+    href: "/app/settings",
+    icon: Settings,
+    requiredPermissions: SETTINGS_HUB_PERMISSIONS,
+  },
 ];
 
-export const PORTAL_MOBILE_NAV: NavItem[] = [
-  { label: "Beranda", href: "/portal", icon: Home },
-  { label: "Rapor", href: "/portal/report-cards", icon: FileCheck2 },
-  { label: "Kehadiran", href: "/portal/attendance", icon: CalendarCheck2 },
-  { label: "Kebiasaan", href: "/portal/habits", icon: Sparkles },
-  { label: "Pesan", href: "/portal/messages", icon: MessageCircle },
-];
+export function filterNavGroups(
+  userPermissions: readonly string[]
+): NavGroup[] {
+  return STAFF_NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) =>
+      hasAnyPermission(userPermissions, item.requiredPermissions)
+    ),
+  })).filter((group) => group.items.length > 0);
+}
 
-export function isNavItemActive(pathname: string, href: string): boolean {
-  if (href === "/app" || href === "/portal") {
-    return pathname === href;
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
+export function filterBottomNav(userPermissions: readonly string[]): NavItem[] {
+  const filtered = STAFF_MOBILE_BOTTOM_NAV.filter((item) =>
+    hasAnyPermission(userPermissions, item.requiredPermissions)
+  );
+  if (filtered.length > 0) return filtered;
+  return STAFF_MOBILE_BOTTOM_NAV.slice(0, 1);
 }

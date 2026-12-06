@@ -23,7 +23,7 @@ export function PortalSidebar(): React.JSX.Element {
     <Link
       href="/portal"
       className={cn(
-        "flex items-center rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-800",
+        "flex items-center rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted/70",
         isCollapsed ? "justify-center px-0" : "justify-between"
       )}
     >
@@ -36,7 +36,7 @@ export function PortalSidebar(): React.JSX.Element {
     <>
       <aside
         className={cn(
-          "sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-slate-200 bg-white text-slate-700 transition-all duration-200 lg:flex dark:border-slate-800 dark:bg-card dark:text-slate-300",
+          "sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-border bg-card text-foreground transition-all duration-200 lg:flex",
           isCollapsed ? "w-16" : "w-60"
         )}
       >
@@ -45,18 +45,18 @@ export function PortalSidebar(): React.JSX.Element {
           onClick={toggle}
           aria-label={isCollapsed ? "Perluas Sidebar" : "Ciutkan Sidebar"}
           title={isCollapsed ? "Perluas Menu" : "Sembunyikan Menu"}
-          className="absolute top-2 -right-4 z-40 hidden h-12 w-4 cursor-pointer items-center justify-center rounded-r-lg border border-l-0 border-slate-200 bg-white text-slate-500 shadow-xs transition-all outline-none hover:bg-slate-50 hover:text-primary lg:flex dark:border-slate-800 dark:bg-card dark:text-slate-400 dark:hover:bg-slate-800/80"
+          className="absolute top-2 -right-4 z-40 hidden h-12 w-4 cursor-pointer items-center justify-center rounded-r-lg border border-l-0 border-border bg-card text-muted-foreground shadow-2xs transition-colors outline-none hover:bg-muted/60 hover:text-foreground lg:flex"
         >
           {isCollapsed ? (
-            <ChevronsRight className="size-3 stroke-[2.75]" />
+            <ChevronsRight className="size-3 stroke-[2.5]" />
           ) : (
-            <ChevronsLeft className="size-3 stroke-[2.75]" />
+            <ChevronsLeft className="size-3 stroke-[2.5]" />
           )}
         </button>
 
         <div
           className={cn(
-            "flex h-14 shrink-0 items-center border-b border-slate-100 dark:border-slate-800/80",
+            "flex h-14 shrink-0 items-center border-b border-border",
             isCollapsed ? "justify-center px-2" : "px-4"
           )}
         >
@@ -67,15 +67,15 @@ export function PortalSidebar(): React.JSX.Element {
               isCollapsed && "justify-center"
             )}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-solid text-xs font-extrabold text-white shadow-2xs">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-solid text-xs font-bold text-white">
               {getInitials(schoolName) || "R2"}
             </span>
             {isCollapsed ? null : (
               <span className="min-w-0">
-                <span className="block truncate text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                <span className="block truncate text-sm font-semibold tracking-tight text-foreground">
                   {schoolName}
                 </span>
-                <span className="block truncate text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span className="block truncate text-xs text-muted-foreground">
                   {userRole}
                 </span>
               </span>
@@ -87,7 +87,7 @@ export function PortalSidebar(): React.JSX.Element {
           <PortalNavList collapsed={isCollapsed} />
         </Scrollable>
 
-        <div className="shrink-0 border-t border-slate-100 p-2.5 dark:border-slate-800/80">
+        <div className="shrink-0 border-t border-border p-2.5">
           {isCollapsed ? (
             <Tooltip>
               <TooltipTrigger render={portalLink} />

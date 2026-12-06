@@ -22,6 +22,8 @@ export interface ActiveSchoolInfo {
   userEmail: string;
   userRole: string;
   userAvatarUrl?: string | null;
+  permissions: string[];
+  roleKeys: string[];
   periods: PeriodOption[];
   activeTermId: string | null;
 }

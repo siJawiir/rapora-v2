@@ -1,5 +1,3 @@
-import { Activity } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DashboardAuditItem } from "@/features/dashboard/repositories/dashboard.repository";
 import { formatIndonesianDate } from "@/lib/utils";
 
@@ -11,33 +9,36 @@ export function RecentAuditsCard({
   audits,
 }: RecentAuditsCardProps): React.JSX.Element {
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Activity className="size-4 text-primary" />
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="border-b border-border px-5 py-4">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           Aktivitas Terbaru
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2.5">
+        </h2>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Catatan perubahan terbaru di sekolah.
+        </p>
+      </div>
+
+      <div className="divide-y divide-border">
         {audits.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
+          <p className="px-5 py-4 text-xs text-muted-foreground">
             Belum ada catatan aktivitas.
           </p>
         ) : (
           audits.map((log) => (
             <div
               key={log.id}
-              className="flex items-start justify-between gap-2 border-b border-border/60 pb-2 text-xs last:border-0 last:pb-0"
+              className="flex items-start justify-between gap-3 px-5 py-3 text-xs"
             >
               <div className="min-w-0">
-                <p className="truncate font-semibold text-foreground">
+                <p className="truncate font-medium text-foreground">
                   {log.action}
                 </p>
                 <p className="truncate text-muted-foreground">
                   {log.actor?.name ?? "Sistem"} · {log.entityType}
                 </p>
               </div>
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <span className="shrink-0 tabular-nums text-muted-foreground">
                 {formatIndonesianDate(log.createdAt, {
                   day: "2-digit",
                   month: "short",
@@ -46,7 +47,7 @@ export function RecentAuditsCard({
             </div>
           ))
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

@@ -1,12 +1,13 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { PortalPageHeader } from "@/components/portal/portal-page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ClassDetailTabs } from "@/features/classes/components/class-detail-tabs";
 import { getClassDetailData } from "@/features/classes/repositories/class.repository";
-import { getServerAuthContext } from "@/server/auth/session";
+import { requirePagePermission } from "@/server/authz/guards";
+import { PERMISSIONS } from "@/server/authz/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +16,10 @@ export default async function ClassDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<React.JSX.Element> {
-  const ctx = await getServerAuthContext();
-  if (!ctx) redirect("/login");
+  const ctx = await requirePagePermission([
+    PERMISSIONS.CLASS_READ,
+    PERMISSIONS.CLASS_MANAGE,
+  ]);
 
   const { id } = await params;
   const data = await getClassDetailData(ctx.schoolId, id);

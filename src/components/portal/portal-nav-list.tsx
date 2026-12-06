@@ -4,8 +4,9 @@ import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { PortalNavLink } from "@/components/portal/portal-nav-link";
-import { STAFF_NAV_GROUPS, isNavItemActive } from "@/config/navigation";
+import { filterNavGroups, isNavItemActive } from "@/config/navigation";
 import { cn } from "@/lib/utils";
+import { useSchoolContext } from "@/providers/school-provider";
 
 interface PortalNavListProps {
   collapsed?: boolean;
@@ -17,7 +18,9 @@ export function PortalNavList({
   onNavigate,
 }: PortalNavListProps): React.JSX.Element {
   const pathname = usePathname();
+  const { permissions } = useSchoolContext();
   const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
+  const groups = filterNavGroups(permissions);
 
   function toggleGroup(id: string): void {
     setClosedGroups((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -25,7 +28,7 @@ export function PortalNavList({
 
   return (
     <nav className="space-y-4 px-2.5 py-3" aria-label="Navigasi Portal Staf">
-      {STAFF_NAV_GROUPS.map((group) => {
+      {groups.map((group) => {
         const isClosed = closedGroups[group.id] && !collapsed;
 
         return (
@@ -33,8 +36,10 @@ export function PortalNavList({
             {!collapsed && (
               <button
                 type="button"
-                onClick={() => { toggleGroup(group.id); }}
-                className="flex w-full items-center justify-between rounded-lg px-2.5 py-1 text-xs font-bold tracking-wide text-muted-foreground/80 uppercase transition-colors hover:text-foreground"
+                onClick={() => {
+                  toggleGroup(group.id);
+                }}
+                className="flex w-full items-center justify-between rounded-md px-2.5 py-1 text-xs font-medium tracking-[0.06em] text-muted-foreground uppercase transition-colors hover:text-foreground"
               >
                 <span className="truncate">{group.label}</span>
                 <ChevronDown

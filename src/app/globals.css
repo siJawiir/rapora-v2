@@ -79,7 +79,7 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 1rem;
+  --radius: 0.625rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #0f172a;
   --sidebar-primary: var(--primary);
@@ -156,6 +156,12 @@
   }
   body {
     @apply bg-background font-sans text-foreground;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
   }
   html {
     @apply font-sans;

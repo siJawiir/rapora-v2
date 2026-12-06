@@ -1,19 +1,23 @@
 "use client";
 
-import { Archive, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/portal/confirm-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  ListSearchInput,
+  PaginationBar,
+} from "@/components/ui/pagination-bar";
 import { toggleSubjectStatusAction } from "@/features/settings/actions/curriculum.actions";
 import {
   SubjectDialog,
   type SubjectRowItem,
 } from "@/features/settings/components/subject-dialog";
+import { SubjectRowCard } from "@/features/settings/components/subject-row-card";
+import { useClientPagination } from "@/hooks/use-client-pagination";
 
 interface SubjectsTabProps {
   subjects: SubjectRowItem[];
@@ -27,6 +31,24 @@ export function SubjectsTab({ subjects }: SubjectsTabProps): React.JSX.Element {
     null
   );
   const [isPending, startTransition] = useTransition();
+
+  const {
+    search,
+    setSearch,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    paginatedItems,
+    totalItems,
+    totalPages,
+  } = useClientPagination(subjects, {
+    searchFilter: (sub, q) =>
+      sub.code.toLowerCase().includes(q) ||
+      sub.name.toLowerCase().includes(q) ||
+      sub.kind.toLowerCase().includes(q) ||
+      sub.group.toLowerCase().includes(q),
+  });
 
   function openNew(): void {
     setEditing(null);
@@ -61,64 +83,44 @@ export function SubjectsTab({ subjects }: SubjectsTabProps): React.JSX.Element {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <ListSearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Cari kode, nama mapel, atau kelompok..."
+          totalCount={totalItems}
+        />
         <Button size="sm" onClick={openNew}>
           <Plus className="size-4" />
           <span>Tambah Mapel Master</span>
         </Button>
       </div>
 
-      <Card>
-        <CardContent className="divide-y divide-border/60 p-0">
-          {subjects.map((sub) => (
-            <div
-              key={sub.id}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
-            >
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">{sub.code}</Badge>
-                  <span className="font-semibold text-foreground">
-                    {sub.name}
-                  </span>
-                  {sub.isHomeroomDefault && (
-                    <Badge variant="default">Default Wali Kelas</Badge>
-                  )}
-                  {sub.status !== "ACTIVE" && (
-                    <StatusBadge status="archived" label="Arsip" />
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Jenis: {sub.kind} · Kelompok: {sub.group}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Edit mapel"
-                  onClick={() => { openEdit(sub); }}
-                >
-                  <Pencil className="size-4" />
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={
-                    sub.status === "ACTIVE" ? "Arsipkan mapel" : "Aktifkan mapel"
-                  }
-                  onClick={() => { setArchiveTarget(sub); }}
-                >
-                  {sub.status === "ACTIVE" ? (
-                    <Archive className="size-4 text-muted-foreground" />
-                  ) : (
-                    <RotateCcw className="size-4 text-emerald-600" />
-                  )}
-                </Button>
-              </div>
-            </div>
-          ))}
+      <Card className="overflow-hidden">
+        <CardContent className="divide-y divide-border p-0">
+          {paginatedItems.length === 0 ? (
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+              Tidak ada mata pelajaran yang ditemukan.
+            </p>
+          ) : (
+            paginatedItems.map((sub) => (
+              <SubjectRowCard
+                key={sub.id}
+                subject={sub}
+                onEdit={openEdit}
+                onToggleArchive={setArchiveTarget}
+              />
+            ))
+          )}
         </CardContent>
+        <PaginationBar
+          currentPage={page}
+          pageSize={pageSize}
+          totalItems={totalItems}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </Card>
 
       <SubjectDialog

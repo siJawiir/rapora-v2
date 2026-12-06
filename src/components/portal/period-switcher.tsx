@@ -76,7 +76,7 @@ export function PeriodSwitcher({
         placeholder="Pilih Tahun Ajaran..."
         leftIcon={<CalendarRange className="size-3.5 text-primary" />}
         size="sm"
-        className="rounded-lg border-slate-200 bg-white text-xs font-semibold shadow-2xs dark:border-slate-800 dark:bg-card"
+        className="rounded-lg border-border bg-background text-xs font-medium shadow-2xs"
       />
     </div>
   );

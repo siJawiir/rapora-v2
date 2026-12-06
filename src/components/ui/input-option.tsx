@@ -36,9 +36,9 @@ export interface InputOptionProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<InputOptionProps["size"]>, string> = {
-  sm: "h-9 px-3 text-base sm:text-xs",
-  md: "h-10 px-3.5 text-base sm:text-xs",
-  lg: "h-11 px-4 text-base sm:text-sm",
+  sm: "h-8 px-3 text-xs",
+  md: "h-9 px-3 text-sm",
+  lg: "h-10 px-3.5 text-sm",
 };
 
 interface InputOptionDropdownProps {
@@ -238,7 +238,7 @@ export function InputOption({
                 "data-[open]:border-primary data-[open]:ring-3 data-[open]:ring-primary/20",
                 "data-[invalid=true]:border-rose-500 data-[invalid=true]:ring-3 data-[invalid=true]:ring-rose-500/20",
                 "disabled:cursor-not-allowed disabled:bg-slate-50 dark:disabled:bg-slate-800/50 disabled:opacity-60",
-                variant === "pill" ? "rounded-full" : "rounded-xl",
+                variant === "pill" ? "rounded-full" : "rounded-lg",
                 SIZE_CLASSES[size],
                 className
               )}

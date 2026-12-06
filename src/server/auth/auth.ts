@@ -1,7 +1,9 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { nextCookies } from "better-auth/next-js";
 import { admin, username } from "better-auth/plugins";
+import bcrypt from "bcryptjs";
 import { prisma } from "@/server/db/prisma";
 import { sendPasswordResetEmail } from "@/server/notifications/email";
 
@@ -40,6 +42,19 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     resetPasswordTokenExpiresIn: 60 * 60,
     revokeSessionsOnPasswordReset: true,
+    password: {
+      hash: (password) => hashPassword(password),
+      verify: async ({ hash, password }) => {
+        if (
+          hash.startsWith("$2a$") ||
+          hash.startsWith("$2b$") ||
+          hash.startsWith("$2y$")
+        ) {
+          return bcrypt.compare(password, hash);
+        }
+        return verifyPassword({ hash, password });
+      },
+    },
     sendResetPassword: async ({ user, url }) => {
       await sendPasswordResetEmail({
         to: user.email,

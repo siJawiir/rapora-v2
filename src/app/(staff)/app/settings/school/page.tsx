@@ -1,17 +1,19 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { PortalPageHeader } from "@/components/portal/portal-page-header";
 import { Button } from "@/components/ui/button";
 import { SchoolSettingsForm } from "@/features/settings/components/school-settings-form";
 import { getSchoolSettingsData } from "@/features/settings/repositories/settings.repository";
-import { getServerAuthContext } from "@/server/auth/session";
+import { requirePagePermission } from "@/server/authz/guards";
+import { PERMISSIONS } from "@/server/authz/permissions";
 
 export const dynamic = "force-dynamic";
 
 export default async function SchoolSettingsPage(): Promise<React.JSX.Element> {
-  const ctx = await getServerAuthContext();
-  if (!ctx) redirect("/login");
+  const ctx = await requirePagePermission([
+    PERMISSIONS.SCHOOL_MANAGE,
+    PERMISSIONS.SETTINGS_MANAGE,
+  ]);
 
   const { school, staffList } = await getSchoolSettingsData(ctx.schoolId);
   const settings =

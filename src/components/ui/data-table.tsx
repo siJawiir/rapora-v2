@@ -24,8 +24,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   Inbox,
   Pencil,
@@ -34,7 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { InputOption, type OptionItem } from "@/components/ui/input-option";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 import { Scrollable } from "@/components/ui/scrollable";
 import {
   Table,
@@ -112,24 +110,7 @@ export interface DataTableProps<TData extends RowData> {
   className?: string;
 }
 
-const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
-
-function buildPageNumbers(
-  currentPage: number,
-  totalPages: number
-): (number | "ellipsis")[] {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  }
-  const pages: (number | "ellipsis")[] = [1];
-  const start = Math.max(2, currentPage - 1);
-  const end = Math.min(totalPages - 1, currentPage + 1);
-  if (start > 2) pages.push("ellipsis");
-  for (let p = start; p <= end; p++) pages.push(p);
-  if (end < totalPages - 1) pages.push("ellipsis");
-  pages.push(totalPages);
-  return pages;
-}
+import { DEFAULT_PAGE_SIZE_OPTIONS } from "@/lib/pagination";
 
 function rowMatchesLocalSearch(row: unknown, query: string): boolean {
   const q = query.trim().toLowerCase();
@@ -195,11 +176,11 @@ function DataTableToolbar({
   }
 
   return (
-    <div className="flex flex-col gap-3 border-b border-slate-100 bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-card">
+    <div className="flex flex-col gap-3 border-b border-border bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-1 flex-wrap items-center gap-2.5">
         {showSearch && (
           <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={search}
@@ -207,7 +188,7 @@ function DataTableToolbar({
                 onSearchChange(e.target.value);
               }}
               placeholder={searchPlaceholder}
-              className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-8 pl-9 text-base text-slate-800 transition-all outline-none placeholder:text-slate-400 focus:border-primary focus:bg-white focus:ring-3 focus:ring-primary/20 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-950"
+              className="h-9 w-full rounded-lg border border-border bg-background pr-8 pl-9 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-3 focus:ring-primary/20"
             />
             {search.length > 0 && (
               <button
@@ -216,7 +197,7 @@ function DataTableToolbar({
                 onClick={() => {
                   onSearchChange("");
                 }}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-700 hover:text-slate-600"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -228,7 +209,7 @@ function DataTableToolbar({
 
       <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
         {toolbarRight}
-        <span className="inline-flex h-7 items-center rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 px-2.5 text-[11px] font-semibold text-slate-600 dark:text-slate-400 tabular-nums">
+        <span className="inline-flex h-8 items-center rounded-lg border border-border bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground tabular-nums">
           Total: {totalItems}
         </span>
       </div>
@@ -255,7 +236,7 @@ function SortableHeaderContent<TData extends RowData>({
     <button
       type="button"
       onClick={header.column.getToggleSortingHandler()}
-      className="group inline-flex cursor-pointer items-center gap-1.5 text-left font-bold tracking-wider uppercase transition-colors hover:text-slate-900 dark:hover:text-slate-100"
+      className="group inline-flex cursor-pointer items-center gap-1.5 text-left font-semibold tracking-wider uppercase transition-colors hover:text-foreground"
     >
       <span>{renderHeader(header)}</span>
       {getSortDirectionIcon(sorted)}
@@ -315,128 +296,6 @@ function DataTableRowActions<TData extends RowData>({
   );
 }
 
-interface DataTablePaginationFooterProps {
-  currentPage: number;
-  pageSize: number;
-  totalItems: number;
-  totalPages: number;
-  pageSizeOptions: number[];
-  onPageChange: (page: number) => void;
-  onPageSizeChange?: (size: number) => void;
-}
-
-function DataTablePaginationFooter({
-  currentPage,
-  pageSize,
-  totalItems,
-  totalPages,
-  pageSizeOptions,
-  onPageChange,
-  onPageSizeChange,
-}: DataTablePaginationFooterProps): React.JSX.Element | null {
-  if (totalItems === 0 && totalPages <= 1) {
-    return null;
-  }
-
-  const safeTotalPages = Math.max(1, totalPages);
-  const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const endItem = Math.min(currentPage * pageSize, totalItems);
-  const pages = buildPageNumbers(currentPage, safeTotalPages);
-  const sizeOptions: OptionItem[] = pageSizeOptions.map((opt) => ({
-    value: String(opt),
-    label: `${opt} baris`,
-  }));
-
-  return (
-    <div className="flex flex-col gap-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-900/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-        <span className="tabular-nums">
-          Menampilkan{" "}
-          <strong className="font-semibold text-slate-800 dark:text-slate-200">
-            {startItem}–{endItem}
-          </strong>{" "}
-          dari <strong className="font-semibold text-slate-800 dark:text-slate-200">{totalItems}</strong> data
-        </span>
-        {onPageSizeChange && (
-          <div className="w-28">
-            <InputOption
-              size="sm"
-              searchable={false}
-              value={String(pageSize)}
-              options={sizeOptions}
-              onValueChange={(val) => {
-                const parsed = Number.parseInt(val, 10);
-                if (!Number.isNaN(parsed)) onPageSizeChange(parsed);
-              }}
-            />
-          </div>
-        )}
-      </div>
-
-      {safeTotalPages > 1 && (
-        <div className="flex items-center justify-between gap-2 sm:justify-end">
-          <button
-            type="button"
-            disabled={currentPage <= 1}
-            onClick={() => {
-              onPageChange(currentPage - 1);
-            }}
-            aria-label="Halaman sebelumnya"
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:size-8 dark:border-slate-700 dark:bg-card dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-
-          <span className="px-2 text-xs font-semibold text-slate-600 tabular-nums sm:hidden dark:text-slate-300">
-            Hal {currentPage} / {safeTotalPages}
-          </span>
-
-          <div className="hidden items-center gap-1 sm:flex">
-            {pages.map((p, idx) =>
-              p === "ellipsis" ? (
-                <span
-                  key={`ellipsis-${idx}`}
-                  className="inline-flex size-8 items-center justify-center text-xs text-slate-400"
-                >
-                  …
-                </span>
-              ) : (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => {
-                    onPageChange(p);
-                  }}
-                  className={cn(
-                    "inline-flex size-8 items-center justify-center rounded-lg text-xs font-semibold tabular-nums transition-colors",
-                    p === currentPage
-                      ? "bg-primary-solid text-white shadow-xs"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-card dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-                  )}
-                >
-                  {p}
-                </button>
-              )
-            )}
-          </div>
-
-          <button
-            type="button"
-            disabled={currentPage >= safeTotalPages}
-            onClick={() => {
-              onPageChange(currentPage + 1);
-            }}
-            aria-label="Halaman berikutnya"
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:size-8 dark:border-slate-700 dark:bg-card dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function DataTable<TData extends RowData>({
   columns,
   data,
@@ -483,12 +342,23 @@ export function DataTable<TData extends RowData>({
   }, [data, isControlledSearch, showSearch, activeSearch]);
 
   const isManualPagination = serverPagination !== undefined;
+  const maxClientPageIndex = Math.max(
+    0,
+    Math.ceil(filteredData.length / clientPagination.pageSize) - 1
+  );
+  const safeClientPageIndex = Math.min(
+    clientPagination.pageIndex,
+    maxClientPageIndex
+  );
   const effectivePagination: PaginationState = isManualPagination
     ? {
         pageIndex: Math.max(0, serverPagination.page - 1),
         pageSize: serverPagination.pageSize,
       }
-    : clientPagination;
+    : {
+        pageIndex: safeClientPageIndex,
+        pageSize: clientPagination.pageSize,
+      };
 
   const table = useTable({
     features: dataTableFeatures,
@@ -543,7 +413,7 @@ export function DataTable<TData extends RowData>({
     : Math.max(1, table.getPageCount());
   const currentPage = isManualPagination
     ? serverPagination.page
-    : clientPagination.pageIndex + 1;
+    : safeClientPageIndex + 1;
   const activePageSize = effectivePagination.pageSize;
 
   let tableBodyContent: React.ReactNode;
@@ -593,7 +463,7 @@ export function DataTable<TData extends RowData>({
           );
         })}
         {hasActions && (
-          <TableCell className="sticky right-0 z-10 bg-white shadow-[-6px_0_12px_-6px_rgba(15,23,42,0.08)] transition-colors group-hover:bg-slate-50 dark:bg-card dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.45)] dark:group-hover:bg-slate-800/70">
+          <TableCell className="sticky right-0 z-10 bg-card shadow-[-6px_0_12px_-6px_rgba(15,23,42,0.08)] transition-colors group-hover:bg-muted/30 dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.45)]">
             <DataTableRowActions
               row={row.original}
               onView={onView}
@@ -610,7 +480,7 @@ export function DataTable<TData extends RowData>({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-card shadow-xs",
+        "overflow-hidden rounded-xl border border-border bg-card shadow-2xs",
         className
       )}
     >
@@ -641,7 +511,7 @@ export function DataTable<TData extends RowData>({
                   );
                 })}
                 {hasActions && (
-                  <TableHead className="sticky right-0 z-10 w-28 bg-slate-50/95 text-right shadow-[-6px_0_12px_-6px_rgba(15,23,42,0.08)] dark:bg-slate-900/95 dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.45)]">
+                  <TableHead className="sticky right-0 z-10 w-28 bg-muted/40 text-right shadow-[-6px_0_12px_-6px_rgba(15,23,42,0.08)] dark:shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.45)]">
                     {actionColumnHeader}
                   </TableHead>
                 )}
@@ -653,7 +523,7 @@ export function DataTable<TData extends RowData>({
         </Table>
       </Scrollable>
 
-      <DataTablePaginationFooter
+      <PaginationBar
         currentPage={currentPage}
         pageSize={activePageSize}
         totalItems={totalItems}

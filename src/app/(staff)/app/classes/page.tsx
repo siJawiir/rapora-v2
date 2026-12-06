@@ -3,14 +3,17 @@ import { PortalPageHeader } from "@/components/portal/portal-page-header";
 import { Badge } from "@/components/ui/badge";
 import { ClassesGrid } from "@/features/classes/components/classes-grid";
 import { getClassesPageData } from "@/features/classes/repositories/class.repository";
-import { getServerAuthContext } from "@/server/auth/session";
+import { requirePagePermission } from "@/server/authz/guards";
+import { PERMISSIONS } from "@/server/authz/permissions";
 import { getActivePeriodContext } from "@/server/context/active-period";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClassesPage(): Promise<React.JSX.Element> {
-  const ctx = await getServerAuthContext();
-  if (!ctx) redirect("/login");
+  const ctx = await requirePagePermission([
+    PERMISSIONS.CLASS_READ,
+    PERMISSIONS.CLASS_MANAGE,
+  ]);
 
   const periodCtx = await getActivePeriodContext(ctx.schoolId);
   if (!periodCtx.activeAcademicYear) {

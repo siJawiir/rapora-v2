@@ -50,6 +50,8 @@ export default async function StaffLayout({
     userEmail: ctx.user.email,
     userRole: roleLabel,
     userAvatarUrl: ctx.user.image,
+    permissions: [...ctx.permissions],
+    roleKeys: ctx.roleKeys,
     periods: periodCtx.periods.map((p) => ({
       id: p.id,
       label: p.label,

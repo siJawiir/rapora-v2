@@ -1,65 +1,132 @@
-import { ArrowRight, School, Settings, UserCheck, Users } from "lucide-react";
-import Link from "next/link";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  ArrowRight,
+  BookOpen,
+  BookOpenCheck,
+  ClipboardList,
+  FileCheck2,
+  School,
+  UserCheck,
+  UserPlus,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { hasAnyPermission } from "@/config/navigation";
+import { PERMISSIONS, type Permission } from "@/server/authz/permissions";
 
-const QUICK_LINKS = [
+interface QuickLinkItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  requiredPermissions: readonly Permission[];
+}
+
+const QUICK_LINKS: readonly QuickLinkItem[] = [
   {
-    href: "/app/staff",
-    label: "Kelola Guru & Staf",
-    icon: UserCheck,
-    tone: "text-primary",
+    href: "/app/teaching",
+    label: "Kelas Saya & Mengajar",
+    icon: BookOpenCheck,
+    requiredPermissions: [
+      PERMISSIONS.ASSESSMENT_WRITE_OWN,
+      PERMISSIONS.REPORT_COMPILE_OWN,
+    ],
+  },
+  {
+    href: "/app/assessments",
+    label: "Asesmen & Gradebook",
+    icon: ClipboardList,
+    requiredPermissions: [
+      PERMISSIONS.ASSESSMENT_READ,
+      PERMISSIONS.ASSESSMENT_WRITE_OWN,
+      PERMISSIONS.ASSESSMENT_MANAGE,
+    ],
+  },
+  {
+    href: "/app/report-cards",
+    label: "Rapor Digital",
+    icon: FileCheck2,
+    requiredPermissions: [
+      PERMISSIONS.REPORT_READ,
+      PERMISSIONS.REPORT_COMPILE_OWN,
+      PERMISSIONS.REPORT_APPROVE,
+      PERMISSIONS.REPORT_PUBLISH,
+    ],
   },
   {
     href: "/app/students",
-    label: "Kelola Siswa & Wali",
+    label: "Siswa & Wali Murid",
     icon: Users,
-    tone: "text-emerald-600 dark:text-emerald-400",
+    requiredPermissions: [PERMISSIONS.STUDENT_READ, PERMISSIONS.STUDENT_MANAGE],
   },
   {
     href: "/app/classes",
     label: "Rombel & Penugasan",
     icon: School,
-    tone: "text-amber-600 dark:text-amber-400",
+    requiredPermissions: [PERMISSIONS.CLASS_READ, PERMISSIONS.CLASS_MANAGE],
+  },
+  {
+    href: "/app/staff",
+    label: "Guru & Staf",
+    icon: UserCheck,
+    requiredPermissions: [PERMISSIONS.STAFF_READ, PERMISSIONS.STAFF_MANAGE],
+  },
+  {
+    href: "/app/admissions",
+    label: "SPMB (Siswa Baru)",
+    icon: UserPlus,
+    requiredPermissions: [
+      PERMISSIONS.ADMISSION_MANAGE,
+      PERMISSIONS.ADMISSION_VERIFY,
+    ],
   },
   {
     href: "/app/settings/curriculum",
     label: "Mapel & Bank TP/KD",
-    icon: Settings,
-    tone: "text-primary",
+    icon: BookOpen,
+    requiredPermissions: [PERMISSIONS.CURRICULUM_MANAGE],
   },
 ];
 
-export function QuickLinksCard(): React.JSX.Element {
+interface QuickLinksCardProps {
+  permissions: readonly string[];
+}
+
+export function QuickLinksCard({
+  permissions,
+}: QuickLinksCardProps): React.JSX.Element {
+  const visibleLinks = QUICK_LINKS.filter((item) =>
+    hasAnyPermission(permissions, item.requiredPermissions)
+  ).slice(0, 6);
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Akses Cepat</CardTitle>
-        <CardDescription>Navigasi cepat pengelolaan sekolah.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        {QUICK_LINKS.map((item) => {
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="border-b border-border px-5 py-4">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
+          Akses Cepat
+        </h2>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Modul yang tersedia sesuai peran Anda.
+        </p>
+      </div>
+
+      <div className="divide-y divide-border">
+        {visibleLinks.map((item) => {
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className="flex items-center justify-between rounded-xl border border-border/70 px-3 py-2.5 transition-colors hover:bg-muted/60"
+              className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/40"
             >
-              <span className="flex items-center gap-2.5 text-sm font-medium">
-                <Icon className={`size-4 ${item.tone}`} />
-                {item.label}
+              <span className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+                <Icon className="size-4 text-muted-foreground" />
+                <span>{item.label}</span>
               </span>
               <ArrowRight className="size-4 text-muted-foreground" />
             </Link>
           );
         })}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

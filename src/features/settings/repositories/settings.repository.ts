@@ -193,6 +193,6 @@ export async function getAuditLogsData(
       actor: { select: { name: true, email: true } },
     },
     orderBy: { createdAt: "desc" },
-    take: 50,
+    take: 200,
   });
 }

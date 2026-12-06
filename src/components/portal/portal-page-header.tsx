@@ -19,19 +19,19 @@ export function PortalPageHeader({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800",
+        "flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between",
         className
       )}
     >
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100">
+          <h1 className="text-xl font-semibold tracking-[-0.02em] text-foreground">
             {title}
           </h1>
           {badge}
         </div>
         {description && (
-          <p className="max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+          <p className="max-w-2xl text-sm text-muted-foreground">
             {description}
           </p>
         )}

@@ -20,7 +20,6 @@ interface StaffTableProps {
 
 export function StaffTable({ rows }: StaffTableProps): React.JSX.Element {
   const router = useRouter();
-  const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<StaffTableRow | null>(null);
   const [statusTarget, setStatusTarget] = useState<StaffTableRow | null>(null);
@@ -66,8 +65,7 @@ export function StaffTable({ rows }: StaffTableProps): React.JSX.Element {
         columns={columns}
         data={rows}
         getRowId={(r) => r.id}
-        searchValue={search}
-        onSearchChange={setSearch}
+        enableSearch
         searchPlaceholder="Cari nama, NIP, atau jabatan..."
         onEdit={openEdit}
         renderActions={(row) => (

@@ -1,13 +1,6 @@
 import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import type { ReadinessStep } from "@/features/dashboard/repositories/dashboard.repository";
 
 interface ReadinessChecklistCardProps {
@@ -24,26 +17,27 @@ export function ReadinessChecklistCard({
   const isReady = completedSteps === totalSteps;
 
   return (
-    <Card className="lg:col-span-2">
-      <CardHeader className="flex flex-row items-center justify-between gap-3">
-        <div className="space-y-1">
-          <CardTitle className="text-base">Checklist Kesiapan Sekolah</CardTitle>
-          <CardDescription>
-            Ikuti langkah terpandu ini agar sekolah siap melakukan penilaian dan
-            penerbitan rapor.
-          </CardDescription>
+    <div className="overflow-hidden rounded-xl border border-border bg-card lg:col-span-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="space-y-0.5">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Kesiapan Sekolah
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Langkah konfigurasi awal sebelum penilaian dan penerbitan rapor.
+          </p>
         </div>
-        <Badge variant={isReady ? "success" : "warning"}>
-          {completedSteps} / {totalSteps} Selesai
+        <Badge variant={isReady ? "success" : "warning"} className="tabular-nums">
+          {completedSteps}/{totalSteps} Selesai
         </Badge>
-      </CardHeader>
+      </div>
 
-      <CardContent className="space-y-2.5">
+      <div className="divide-y divide-border">
         {checklist.map((step, index) => (
           <Link
             key={step.key}
             href={step.href}
-            className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5 transition-colors hover:bg-muted/60"
+            className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-muted/40"
           >
             <div className="flex min-w-0 items-center gap-3">
               {step.done ? (
@@ -52,8 +46,11 @@ export function ReadinessChecklistCard({
                 <Circle className="size-4 shrink-0 text-muted-foreground" />
               )}
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-foreground">
-                  {index + 1}. {step.label}
+                <p className="truncate text-sm font-medium text-foreground">
+                  <span className="mr-1.5 tabular-nums text-muted-foreground">
+                    {index + 1}.
+                  </span>
+                  {step.label}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
                   {step.detail}
@@ -63,7 +60,7 @@ export function ReadinessChecklistCard({
             <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
           </Link>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

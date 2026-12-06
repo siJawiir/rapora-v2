@@ -8,10 +8,15 @@ import { ConfirmDialog } from "@/components/portal/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ListSearchInput,
+  PaginationBar,
+} from "@/components/ui/pagination-bar";
 import { deleteTeachingAssignmentAction } from "@/features/classes/actions/class-assignment.actions";
 import { AssignTeacherCard } from "@/features/classes/components/assign-teacher-card";
 import { HomeroomBulkCard } from "@/features/classes/components/homeroom-bulk-card";
 import type { MasterSubjectOption } from "@/features/classes/utils/homeroom-helper";
+import { useClientPagination } from "@/hooks/use-client-pagination";
 
 interface AssignmentRow {
   id: string;
@@ -38,6 +43,23 @@ export function ClassAssignmentsTab({
   const [isPending, startTransition] = useTransition();
   const [deleteTarget, setDeleteTarget] = useState<AssignmentRow | null>(null);
 
+  const {
+    search,
+    setSearch,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    paginatedItems,
+    totalItems,
+    totalPages,
+  } = useClientPagination(assignments, {
+    searchFilter: (a, q) =>
+      a.subject.name.toLowerCase().includes(q) ||
+      a.subject.code.toLowerCase().includes(q) ||
+      a.staff.fullName.toLowerCase().includes(q),
+  });
+
   function confirmDelete(): void {
     if (!deleteTarget) return;
     startTransition(async () => {
@@ -55,6 +77,11 @@ export function ClassAssignmentsTab({
     });
   }
 
+  const emptyMessage =
+    assignments.length === 0
+      ? "Belum ada guru mapel yang ditugaskan."
+      : "Tidak ada penugasan yang cocok dengan pencarian.";
+
   return (
     <div className="space-y-4">
       <HomeroomBulkCard
@@ -69,28 +96,36 @@ export function ClassAssignmentsTab({
         staffList={staffList}
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            Penugasan Aktif ({assignments.length})
-          </CardTitle>
+      <Card className="overflow-hidden">
+        <CardHeader className="space-y-3 border-b border-border pb-4">
+          <CardTitle>Penugasan Aktif ({assignments.length})</CardTitle>
+          {assignments.length > 0 && (
+            <ListSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Cari mapel atau nama guru..."
+              totalCount={totalItems}
+            />
+          )}
         </CardHeader>
-        <CardContent className="space-y-2">
-          {assignments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Belum ada guru mapel yang ditugaskan.
+        <CardContent className="space-y-2 pt-4">
+          {paginatedItems.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {emptyMessage}
             </p>
           ) : (
-            assignments.map((a) => (
+            paginatedItems.map((a) => (
               <div
                 key={a.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-border/70 px-3.5 py-2.5 text-sm"
+                className="flex items-center justify-between gap-2 rounded-lg border border-border px-3.5 py-2.5 text-sm"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">{a.subject.code}</Badge>
-                  <span className="font-semibold">{a.subject.name}</span>
+                  <span className="font-medium text-foreground">
+                    {a.subject.name}
+                  </span>
                   <span className="text-muted-foreground">→</span>
-                  <span className="font-semibold text-primary">
+                  <span className="font-medium text-primary">
                     {a.staff.fullName}
                   </span>
                 </div>
@@ -107,6 +142,14 @@ export function ClassAssignmentsTab({
             ))
           )}
         </CardContent>
+        <PaginationBar
+          currentPage={page}
+          pageSize={pageSize}
+          totalItems={totalItems}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </Card>
 
       <ConfirmDialog

@@ -1,17 +1,16 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { PortalPageHeader } from "@/components/portal/portal-page-header";
 import { Button } from "@/components/ui/button";
 import { AuditTableCard } from "@/features/settings/components/audit-table-card";
 import { getAuditLogsData } from "@/features/settings/repositories/settings.repository";
-import { getServerAuthContext } from "@/server/auth/session";
+import { requirePagePermission } from "@/server/authz/guards";
+import { PERMISSIONS } from "@/server/authz/permissions";
 
 export const dynamic = "force-dynamic";
 
 export default async function AuditLogsPage(): Promise<React.JSX.Element> {
-  const ctx = await getServerAuthContext();
-  if (!ctx) redirect("/login");
+  const ctx = await requirePagePermission([PERMISSIONS.AUDIT_READ]);
 
   const logs = await getAuditLogsData(ctx.schoolId);
 
@@ -19,7 +18,7 @@ export default async function AuditLogsPage(): Promise<React.JSX.Element> {
     <div className="space-y-6">
       <PortalPageHeader
         title="Audit Log Aktivitas"
-        description="50 catatan perubahan terbaru di sekolah Anda."
+        description="Riwayat aktivitas dan perubahan terbaru di sekolah Anda (maksimal 200 catatan terbaru)."
         action={
           <Button
             variant="outline"
