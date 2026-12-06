@@ -3,6 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { admin, username } from "better-auth/plugins";
 import { prisma } from "@/server/db/prisma";
+import { sendPasswordResetEmail } from "@/server/notifications/email";
 
 const baseURL =
   process.env.BETTER_AUTH_URL ??
@@ -37,6 +38,15 @@ export const auth = betterAuth({
     enabled: true,
     autoSignIn: true,
     minPasswordLength: 8,
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      await sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        resetUrl: url,
+      });
+    },
   },
   session: {
     expiresIn: 60 * 60 * 24 * 7, // 7 hari

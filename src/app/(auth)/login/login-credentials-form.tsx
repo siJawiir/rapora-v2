@@ -62,34 +62,36 @@ export function LoginCredentialsForm(): React.JSX.Element {
     <FormProvider {...methods}>
       <form
         onSubmit={(e) => void methods.handleSubmit(onSubmit)(e)}
-        className="space-y-4"
+        className="space-y-3.5"
       >
         <FormInput<LoginInput>
           name="identifier"
-          label="Email atau Username / NISN"
+          label="Email / Username"
           placeholder="nama@sekolah.sch.id atau NISN"
           autoComplete="username"
           leftIcon={<User className="size-4" />}
+          className="h-10 rounded-lg bg-background text-sm"
           required
         />
         <FormInput<LoginInput>
           name="password"
           type="password"
           label="Kata Sandi"
-          placeholder="Minimal 8 karakter"
+          placeholder="Masukkan kata sandi"
           autoComplete="current-password"
           leftIcon={<Lock className="size-4" />}
+          className="h-10 rounded-lg bg-background text-sm"
           required
         />
         <div className="flex justify-end">
           <Link
             href="/forgot-password"
-            className="text-xs font-medium text-primary hover:underline"
+            className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             Lupa kata sandi?
           </Link>
         </div>
-        <Button type="submit" className="w-full" disabled={isPending}>
+        <Button type="submit" className="w-full rounded-lg" disabled={isPending}>
           <span>{isPending ? "Memverifikasi..." : "Masuk"}</span>
           <ArrowRight className="size-4" />
         </Button>

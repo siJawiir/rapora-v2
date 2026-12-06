@@ -1,16 +1,8 @@
 "use client";
 
-import { ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { LoginCredentialsForm } from "./login-credentials-form";
 
 export function LoginForm({
@@ -19,59 +11,70 @@ export function LoginForm({
   needsBootstrap: boolean;
 }): React.JSX.Element {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background px-4 py-10">
-      <div className="w-full max-w-md space-y-2 text-center">
-        <Link href="/" className="inline-flex items-center gap-2.5">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary-solid font-bold text-white shadow-xs">
-            R2
-          </span>
-          <span className="text-xl font-bold tracking-tight">Rapora v2</span>
-        </Link>
-        <p className="text-sm text-muted-foreground">
-          Masuk sebagai Admin, Guru, Orang Tua, atau Siswa
-        </p>
-      </div>
-
-      {needsBootstrap && (
-        <Card className="w-full max-w-md border-primary/40 bg-primary/5">
-          <CardContent className="flex items-center justify-between gap-3 p-4">
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold">
-                Belum ada sekolah terdaftar
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Buat sekolah &amp; akun Admin pertama dalam 1 menit.
-              </p>
-            </div>
-            <Button size="sm" render={<Link href="/setup-awal" />}>
-              <Sparkles className="size-3.5" />
-              <span>Setup Awal</span>
-            </Button>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-lg">Masuk ke Akun</CardTitle>
-          <CardDescription>
-            Gunakan email atau username (NIP/NISN) yang terdaftar dari undangan
-            sekolah.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <LoginCredentialsForm />
-        </CardContent>
-        <CardFooter className="border-t border-border/70 pt-4">
-          <div className="flex items-start gap-2 rounded-xl bg-muted/70 p-3 text-xs text-muted-foreground">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
-            <span>
-              Untuk keamanan data siswa, akun guru, orang tua, dan siswa dibuat
-              melalui undangan resmi Admin Sekolah.
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <header className="border-b border-border/70">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="flex size-7 items-center justify-center rounded-md bg-primary-solid text-xs font-bold text-white">
+              R
             </span>
+            <span className="text-sm font-bold tracking-tight text-foreground">
+              Rapora
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <ThemeToggle variant="icon" />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="rounded-lg"
+              render={<Link href="/" />}
+            >
+              Beranda
+            </Button>
           </div>
-        </CardFooter>
-      </Card>
-    </main>
+        </div>
+      </header>
+
+      <main className="flex flex-1 items-center justify-center px-4 py-8">
+        <div className="w-full max-w-[380px]">
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            Portal Akademik
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-foreground">
+            Masuk ke Rapora
+          </h1>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            Gunakan email sekolah atau NISN/NIP terdaftar.
+          </p>
+
+          {needsBootstrap && (
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3.5 py-2.5 text-xs">
+              <span className="font-medium text-foreground">
+                Belum ada sekolah terdaftar
+              </span>
+              <Button
+                size="xs"
+                className="rounded-md"
+                render={<Link href="/setup-awal" />}
+              >
+                Setup Awal
+              </Button>
+            </div>
+          )}
+
+          <div className="mt-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+            <LoginCredentialsForm />
+          </div>
+        </div>
+      </main>
+
+      <footer className="border-t border-border/70">
+        <div className="mx-auto flex max-w-5xl items-center justify-center px-4 py-4 text-center text-xs text-muted-foreground sm:px-6">
+          <span>&copy; 2026 Rapora v2 by Zatzet</span>
+        </div>
+      </footer>
+    </div>
   );
 }
