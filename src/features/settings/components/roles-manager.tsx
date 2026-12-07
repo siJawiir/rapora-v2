@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CreateRoleDialog } from "@/features/settings/components/create-role-dialog";
 import { RolePermissionsEditor } from "@/features/settings/components/role-permissions-editor";
 import { RolesListPanel } from "@/features/settings/components/roles-list-panel";
+import { RolesMobileBar } from "@/features/settings/components/roles-mobile-bar";
 import type { EffectiveSchoolRole } from "@/features/settings/repositories/roles.repository";
 
 interface RolesManagerProps {
@@ -23,6 +24,13 @@ export function RolesManager({ roles }: RolesManagerProps): React.JSX.Element {
   const activeRole =
     roles.find((r) => r.id === selectedRoleId) ?? roles.at(0) ?? null;
 
+  function handleSelectRole(roleId: string): void {
+    setSelectedRoleId(roleId);
+    if (typeof window !== "undefined" && window.scrollY > 140) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
   function openCreateBlank(): void {
     setDuplicateFrom(null);
     setCreateOpen(true);
@@ -39,25 +47,34 @@ export function RolesManager({ roles }: RolesManagerProps): React.JSX.Element {
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-12">
-      <div className="lg:col-span-4">
-        <RolesListPanel
-          roles={roles}
-          selectedRoleId={activeRole?.id ?? ""}
-          onSelectRole={setSelectedRoleId}
-          onOpenCreate={openCreateBlank}
-        />
-      </div>
+    <div className="space-y-4">
+      <RolesMobileBar
+        roles={roles}
+        selectedRoleId={activeRole?.id ?? ""}
+        onSelectRole={handleSelectRole}
+        onOpenCreate={openCreateBlank}
+      />
 
-      <div className="lg:col-span-8">
-        {activeRole ? (
-          <RolePermissionsEditor
-            key={`${activeRole.id}:${activeRole.name}:${activeRole.description ?? ""}:${activeRole.permissions.join(",")}`}
-            role={activeRole}
-            onDuplicate={openDuplicate}
-            onRoleIdChange={setSelectedRoleId}
+      <div className="grid items-start gap-4 lg:grid-cols-12">
+        <div className="hidden lg:sticky lg:top-[4.5rem] lg:col-span-4 lg:block">
+          <RolesListPanel
+            roles={roles}
+            selectedRoleId={activeRole?.id ?? ""}
+            onSelectRole={handleSelectRole}
+            onOpenCreate={openCreateBlank}
           />
-        ) : null}
+        </div>
+
+        <div className="lg:col-span-8">
+          {activeRole ? (
+            <RolePermissionsEditor
+              key={`${activeRole.id}:${activeRole.name}:${activeRole.description ?? ""}:${activeRole.permissions.join(",")}`}
+              role={activeRole}
+              onDuplicate={openDuplicate}
+              onRoleIdChange={setSelectedRoleId}
+            />
+          ) : null}
+        </div>
       </div>
 
       <CreateRoleDialog

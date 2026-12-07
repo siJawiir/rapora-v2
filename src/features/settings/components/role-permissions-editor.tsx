@@ -11,6 +11,7 @@ import {
 } from "@/features/settings/actions/role.actions";
 import { RoleEditorHeaderCard } from "@/features/settings/components/role-editor-header-card";
 import { RolePermissionGroupCard } from "@/features/settings/components/role-permission-group-card";
+import { RoleStickySaveBar } from "@/features/settings/components/role-sticky-save-bar";
 import type { EffectiveSchoolRole } from "@/features/settings/repositories/roles.repository";
 import { PERMISSION_CATALOG } from "@/server/authz/permission-catalog";
 import {
@@ -37,9 +38,7 @@ export function RolePermissionsEditor({
   const [permissions, setPermissions] = useState<string[]>(() =>
     expandImpliedPermissions(role.permissions)
   );
-  const [confirmMode, setConfirmMode] = useState<"reset" | "delete" | null>(
-    null
-  );
+  const [confirmMode, setConfirmMode] = useState<"reset" | "delete" | null>(null);
 
   const initialNormalized = useMemo(
     () => expandImpliedPermissions(role.permissions),
@@ -55,14 +54,17 @@ export function RolePermissionsEditor({
     return permissions.some((p) => !initSet.has(p));
   }, [name, description, permissions, initialNormalized, role]);
 
+  function handleDiscard(): void {
+    setName(role.name);
+    setDescription(role.description ?? "");
+    setPermissions(initialNormalized);
+  }
+
   function handleTogglePermission(perm: Permission, checked: boolean): void {
     setPermissions((prev) => togglePermissionWithImplies(prev, perm, checked));
   }
 
-  function handleToggleGroup(
-    groupPermissions: readonly Permission[],
-    checked: boolean
-  ): void {
+  function handleToggleGroup(groupPermissions: readonly Permission[], checked: boolean): void {
     setPermissions((prev) =>
       groupPermissions.reduce(
         (acc, perm) => togglePermissionWithImplies(acc, perm, checked),
@@ -80,9 +82,7 @@ export function RolePermissionsEditor({
         permissions,
       });
       if (res.serverError || res.validationErrors) {
-        toast.error(
-          res.serverError ?? "Periksa kembali nama peran atau izin yang dipilih."
-        );
+        toast.error(res.serverError ?? "Periksa kembali nama peran atau izin yang dipilih.");
         return;
       }
       toast.success("Perubahan peran & hak akses disimpan.");
@@ -101,11 +101,7 @@ export function RolePermissionsEditor({
         toast.error(res.serverError);
         return;
       }
-      toast.success(
-        isReset
-          ? "Peran dikembalikan ke setelan bawaan."
-          : "Peran khusus berhasil dihapus."
-      );
+      toast.success(isReset ? "Peran dikembalikan ke setelan bawaan." : "Peran khusus berhasil dihapus.");
       setConfirmMode(null);
       onRoleIdChange(isReset ? (res.data?.id ?? "") : "");
       router.refresh();
@@ -143,6 +139,15 @@ export function RolePermissionsEditor({
           ))}
         </div>
       )}
+
+      <RoleStickySaveBar
+        visible={!role.isLocked && isDirty}
+        activeCount={permissions.length}
+        isPending={isPending}
+        canSave={name.trim().length >= 2}
+        onDiscard={handleDiscard}
+        onSave={handleSave}
+      />
 
       <ConfirmDialog
         open={confirmMode !== null}

@@ -75,7 +75,10 @@ export function PortalSidebar(): React.JSX.Element {
                 <span className="block truncate text-sm font-semibold tracking-tight text-foreground">
                   {schoolName}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">
+                <span
+                  title={userRole}
+                  className="block truncate text-xs text-muted-foreground"
+                >
                   {userRole}
                 </span>
               </span>

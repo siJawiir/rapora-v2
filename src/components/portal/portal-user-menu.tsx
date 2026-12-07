@@ -33,6 +33,11 @@ export function PortalUserMenu(): React.JSX.Element {
     SETTINGS_HUB_PERMISSIONS
   );
 
+  const roleLabels = userRole
+    .split(" · ")
+    .map((r) => r.trim())
+    .filter(Boolean);
+
   async function handleSignOut(): Promise<void> {
     setSigningOut(true);
     try {
@@ -70,8 +75,8 @@ export function PortalUserMenu(): React.JSX.Element {
         }
       />
 
-      <PopoverContent align="end" className="w-72 p-3">
-        <div className="flex items-start gap-3 pb-2.5">
+      <PopoverContent align="end" className="w-72 overflow-hidden p-3">
+        <div className="flex items-center gap-3">
           <Avatar>
             <AvatarFallback className="bg-primary-solid text-xs font-semibold text-white">
               {getInitials(userName) || "U"}
@@ -84,14 +89,25 @@ export function PortalUserMenu(): React.JSX.Element {
             <p className="truncate text-xs text-muted-foreground">
               {userEmail}
             </p>
-            <Badge variant="secondary" className="mt-1 gap-1 text-xs">
-              <ShieldCheck className="size-3" />
-              {userRole}
-            </Badge>
           </div>
         </div>
 
-        <Separator className="my-2" />
+        {roleLabels.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {roleLabels.map((role) => (
+              <Badge
+                key={role}
+                variant="secondary"
+                className="max-w-full gap-1"
+              >
+                <ShieldCheck className="size-3 shrink-0" />
+                <span className="truncate">{role}</span>
+              </Badge>
+            ))}
+          </div>
+        )}
+
+        <Separator className="my-2.5" />
 
         <div className="space-y-1.5 py-1">
           <p className="text-xs font-medium text-muted-foreground">
