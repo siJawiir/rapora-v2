@@ -3,30 +3,17 @@
 import { BookOpenCheck, Users } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClassAssignmentsTab } from "@/features/classes/components/class-assignments-tab";
+import type { ClassEnrollmentRow } from "@/features/classes/components/class-student-row";
 import { ClassStudentsTab } from "@/features/classes/components/class-students-tab";
+import type { AvailableStudentOption } from "@/features/classes/components/enroll-students-dialog";
 import type { MasterSubjectOption } from "@/features/classes/utils/homeroom-helper";
 
 interface ClassDetailTabsProps {
   classGroupId: string;
   canManage: boolean;
   homeroomStaffName: string | null;
-  enrollments: {
-    id: string;
-    rollNumber: number | null;
-    student: {
-      id: string;
-      fullName: string;
-      nis: string | null;
-      nisn: string | null;
-      gender: "L" | "P";
-    };
-  }[];
-  availableStudents: {
-    id: string;
-    fullName: string;
-    nisn: string | null;
-    gender: "L" | "P";
-  }[];
+  enrollments: ClassEnrollmentRow[];
+  availableStudents: AvailableStudentOption[];
   assignments: {
     id: string;
     subject: { id: string; code: string; name: string };
@@ -51,11 +38,13 @@ export function ClassDetailTabs({
       <TabsList>
         <TabsTrigger value="students" className="gap-1.5">
           <Users className="size-4" />
-          <span>Siswa Rombel ({enrollments.length})</span>
+          <span>Anggota Rombel ({enrollments.length})</span>
         </TabsTrigger>
         <TabsTrigger value="assignments" className="gap-1.5">
           <BookOpenCheck className="size-4" />
-          <span>Guru &amp; Mapel ({assignments.length})</span>
+          <span>
+            Guru &amp; Mapel ({assignments.length}/{subjects.length})
+          </span>
         </TabsTrigger>
       </TabsList>
 

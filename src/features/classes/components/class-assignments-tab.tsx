@@ -1,34 +1,33 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/portal/confirm-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import type { OptionItem } from "@/components/ui/input-option";
+import { PaginationBar } from "@/components/ui/pagination-bar";
+import { assignHomeroomSubjectsAction } from "@/features/classes/actions/class-assignment.actions";
 import {
-  ListSearchInput,
-  PaginationBar,
-} from "@/components/ui/pagination-bar";
-import { deleteTeachingAssignmentAction } from "@/features/classes/actions/class-assignment.actions";
-import { AssignTeacherCard } from "@/features/classes/components/assign-teacher-card";
-import { HomeroomBulkCard } from "@/features/classes/components/homeroom-bulk-card";
-import type { MasterSubjectOption } from "@/features/classes/utils/homeroom-helper";
+  ClassAssignmentsToolbar,
+  type AssignmentStatusFilter,
+} from "@/features/classes/components/class-assignments-toolbar";
+import { SubjectAssignmentRow } from "@/features/classes/components/subject-assignment-row";
+import {
+  getDefaultHomeroomSubjectIds,
+  type MasterSubjectOption,
+} from "@/features/classes/utils/homeroom-helper";
+import {
+  buildMappedSubjectRows,
+  type AssignmentInput,
+} from "@/features/classes/utils/subject-mapping";
 import { useClientPagination } from "@/hooks/use-client-pagination";
-
-interface AssignmentRow {
-  id: string;
-  subject: { id: string; code: string; name: string };
-  staff: { id: string; fullName: string };
-}
 
 interface ClassAssignmentsTabProps {
   classGroupId: string;
   canManage: boolean;
   homeroomStaffName: string | null;
-  assignments: AssignmentRow[];
+  assignments: AssignmentInput[];
   subjects: MasterSubjectOption[];
   staffList: { id: string; fullName: string }[];
 }
@@ -43,7 +42,29 @@ export function ClassAssignmentsTab({
 }: ClassAssignmentsTabProps): React.JSX.Element {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [deleteTarget, setDeleteTarget] = useState<AssignmentRow | null>(null);
+  const [statusFilter, setStatusFilter] =
+    useState<AssignmentStatusFilter>("ALL");
+  const [homeroomConfirmOpen, setHomeroomConfirmOpen] = useState(false);
+
+  const staffOptions: OptionItem[] = useMemo(
+    () => staffList.map((st) => ({ value: st.id, label: st.fullName })),
+    [staffList]
+  );
+
+  const mappedRows = useMemo(
+    () => buildMappedSubjectRows(subjects, assignments),
+    [subjects, assignments]
+  );
+
+  const statusFiltered = useMemo(() => {
+    if (statusFilter === "ASSIGNED") {
+      return mappedRows.filter((r) => r.assignmentId !== null);
+    }
+    if (statusFilter === "UNASSIGNED") {
+      return mappedRows.filter((r) => r.assignmentId === null);
+    }
+    return mappedRows;
+  }, [mappedRows, statusFilter]);
 
   const {
     search,
@@ -55,101 +76,75 @@ export function ClassAssignmentsTab({
     paginatedItems,
     totalItems,
     totalPages,
-  } = useClientPagination(assignments, {
-    searchFilter: (a, q) =>
-      a.subject.name.toLowerCase().includes(q) ||
-      a.subject.code.toLowerCase().includes(q) ||
-      a.staff.fullName.toLowerCase().includes(q),
+  } = useClientPagination(statusFiltered, {
+    searchFilter: (row, q) =>
+      row.name.toLowerCase().includes(q) ||
+      row.code.toLowerCase().includes(q) ||
+      (row.staffName?.toLowerCase().includes(q) ?? false),
   });
 
-  function confirmDelete(): void {
-    if (!deleteTarget) return;
+  const defaultHomeroomIds = useMemo(
+    () => getDefaultHomeroomSubjectIds(subjects),
+    [subjects]
+  );
+
+  function handleBulkHomeroom(): void {
     startTransition(async () => {
-      const res = await deleteTeachingAssignmentAction({
-        id: deleteTarget.id,
+      const res = await assignHomeroomSubjectsAction({
         classGroupId,
+        subjectIds: defaultHomeroomIds,
       });
       if (res.serverError) {
         toast.error(res.serverError);
         return;
       }
-      toast.success("Penugasan mapel dihapus.");
-      setDeleteTarget(null);
+      toast.success(
+        `${defaultHomeroomIds.length} mapel default ditugaskan ke wali kelas ${homeroomStaffName ?? ""}.`
+      );
+      setHomeroomConfirmOpen(false);
       router.refresh();
     });
   }
 
-  const emptyMessage =
-    assignments.length === 0
-      ? "Belum ada guru mapel yang ditugaskan."
-      : "Tidak ada penugasan yang cocok dengan pencarian.";
-
   return (
-    <div className="space-y-4">
-      {canManage && (
-        <>
-          <HomeroomBulkCard
-            classGroupId={classGroupId}
-            homeroomStaffName={homeroomStaffName}
-            subjects={subjects}
-          />
-
-          <AssignTeacherCard
-            classGroupId={classGroupId}
-            subjects={subjects}
-            staffList={staffList}
-          />
-        </>
-      )}
-
+    <>
       <Card className="overflow-hidden">
-        <CardHeader className="space-y-3 border-b border-border pb-4">
-          <CardTitle>Penugasan Aktif ({assignments.length})</CardTitle>
-          {assignments.length > 0 && (
-            <ListSearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Cari mapel atau nama guru..."
-              totalCount={totalItems}
-            />
-          )}
-        </CardHeader>
-        <CardContent className="space-y-2 pt-4">
+        <ClassAssignmentsToolbar
+          search={search}
+          onSearchChange={setSearch}
+          totalItems={totalItems}
+          statusFilter={statusFilter}
+          onStatusFilterChange={(next) => {
+            setStatusFilter(next);
+            setPage(1);
+          }}
+          canManage={canManage}
+          homeroomStaffName={homeroomStaffName}
+          defaultHomeroomCount={defaultHomeroomIds.length}
+          disabled={isPending}
+          onOpenHomeroomConfirm={() => {
+            setHomeroomConfirmOpen(true);
+          }}
+        />
+
+        <CardContent className="divide-y divide-border/70 p-0">
           {paginatedItems.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              {emptyMessage}
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+              Tidak ada mata pelajaran yang cocok dengan filter atau pencarian.
             </p>
           ) : (
-            paginatedItems.map((a) => (
-              <div
-                key={a.id}
-                className="flex items-center justify-between gap-2 rounded-lg border border-border px-3.5 py-2.5 text-sm"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">{a.subject.code}</Badge>
-                  <span className="font-medium text-foreground">
-                    {a.subject.name}
-                  </span>
-                  <span className="text-muted-foreground">→</span>
-                  <span className="font-medium text-primary">
-                    {a.staff.fullName}
-                  </span>
-                </div>
-                {canManage && (
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="Hapus penugasan"
-                    disabled={isPending}
-                    onClick={() => { setDeleteTarget(a); }}
-                  >
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
-                )}
-              </div>
+            paginatedItems.map((row) => (
+              <SubjectAssignmentRow
+                key={row.subjectId}
+                classGroupId={classGroupId}
+                row={row}
+                canManage={canManage}
+                staffOptions={staffOptions}
+              />
             ))
           )}
         </CardContent>
+
         <PaginationBar
           currentPage={page}
           pageSize={pageSize}
@@ -162,21 +157,15 @@ export function ClassAssignmentsTab({
 
       {canManage && (
         <ConfirmDialog
-          open={Boolean(deleteTarget)}
-          onOpenChange={(open) => {
-            if (!open) setDeleteTarget(null);
-          }}
-          title="Hapus Penugasan Mapel?"
-          description={
-            deleteTarget
-              ? `Penugasan ${deleteTarget.staff.fullName} untuk ${deleteTarget.subject.name} akan dihapus.`
-              : ""
-          }
-          confirmLabel="Hapus"
+          open={homeroomConfirmOpen}
+          onOpenChange={setHomeroomConfirmOpen}
+          title="Tugaskan Mapel Default ke Wali Kelas?"
+          description={`${defaultHomeroomIds.length} mata pelajaran default akan otomatis diampu oleh ${homeroomStaffName ?? "Wali Kelas"} pada rombel ini.`}
+          confirmLabel="Terapkan Sekarang"
           isLoading={isPending}
-          onConfirm={confirmDelete}
+          onConfirm={handleBulkHomeroom}
         />
       )}
-    </div>
+    </>
   );
 }

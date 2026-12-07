@@ -61,7 +61,7 @@ export async function getClassesPageData(
 type ClassGroupDetailPayload = Prisma.ClassGroupGetPayload<{
   include: {
     academicYear: { select: { id: true; name: true } };
-    gradeLevel: { select: { id: true; name: true; phase: true } };
+    gradeLevel: { select: { id: true; name: true; phase: true; order: true } };
     homeroomStaff: { select: { id: true; fullName: true } };
     enrollments: {
       include: {
@@ -99,6 +99,7 @@ export interface ClassDetailData {
     name: string;
     isHomeroomDefault: boolean;
   }[];
+  gradeLevels: { id: string; name: string; phase: string }[];
   staffList: { id: string; fullName: string }[];
 }
 
@@ -110,7 +111,7 @@ export async function getClassDetailData(
     where: { id: classGroupId, schoolId },
     include: {
       academicYear: { select: { id: true, name: true } },
-      gradeLevel: { select: { id: true, name: true, phase: true } },
+      gradeLevel: { select: { id: true, name: true, phase: true, order: true } },
       homeroomStaff: { select: { id: true, fullName: true } },
       enrollments: {
         where: { status: "ACTIVE" },
@@ -139,7 +140,7 @@ export async function getClassDetailData(
 
   if (!classGroup) return null;
 
-  const [availableStudents, subjects, staffList] = await Promise.all([
+  const [availableStudents, subjects, gradeLevels, staffList] = await Promise.all([
     prisma.student.findMany({
       where: {
         schoolId,
@@ -165,6 +166,11 @@ export async function getClassDetailData(
       },
       orderBy: { name: "asc" },
     }),
+    prisma.gradeLevel.findMany({
+      where: { schoolId },
+      select: { id: true, name: true, phase: true },
+      orderBy: { order: "asc" },
+    }),
     prisma.staff.findMany({
       where: { schoolId, deletedAt: null, status: "ACTIVE" },
       select: { id: true, fullName: true },
@@ -172,5 +178,5 @@ export async function getClassDetailData(
     }),
   ]);
 
-  return { classGroup, availableStudents, subjects, staffList };
+  return { classGroup, availableStudents, subjects, gradeLevels, staffList };
 }

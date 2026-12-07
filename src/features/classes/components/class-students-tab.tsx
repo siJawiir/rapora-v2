@@ -1,45 +1,31 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/portal/confirm-dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  ListSearchInput,
-  PaginationBar,
-} from "@/components/ui/pagination-bar";
+import { Card, CardContent } from "@/components/ui/card";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 import { removeEnrollmentAction } from "@/features/classes/actions/class-group.actions";
-import { ClassEnrollCard } from "@/features/classes/components/class-enroll-card";
+import {
+  ClassRosterToolbar,
+  type StudentGenderFilter,
+} from "@/features/classes/components/class-roster-toolbar";
+import {
+  ClassStudentRow,
+  type ClassEnrollmentRow,
+} from "@/features/classes/components/class-student-row";
+import {
+  EnrollStudentsDialog,
+  type AvailableStudentOption,
+} from "@/features/classes/components/enroll-students-dialog";
 import { useClientPagination } from "@/hooks/use-client-pagination";
-
-interface EnrollmentRow {
-  id: string;
-  rollNumber: number | null;
-  student: {
-    id: string;
-    fullName: string;
-    nis: string | null;
-    nisn: string | null;
-    gender: "L" | "P";
-  };
-}
-
-interface AvailableStudent {
-  id: string;
-  fullName: string;
-  nisn: string | null;
-  gender: "L" | "P";
-}
 
 interface ClassStudentsTabProps {
   classGroupId: string;
   canManage: boolean;
-  enrollments: EnrollmentRow[];
-  availableStudents: AvailableStudent[];
+  enrollments: ClassEnrollmentRow[];
+  availableStudents: AvailableStudentOption[];
 }
 
 export function ClassStudentsTab({
@@ -50,7 +36,16 @@ export function ClassStudentsTab({
 }: ClassStudentsTabProps): React.JSX.Element {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [removeTarget, setRemoveTarget] = useState<EnrollmentRow | null>(null);
+  const [genderFilter, setGenderFilter] = useState<StudentGenderFilter>("ALL");
+  const [enrollOpen, setEnrollOpen] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<ClassEnrollmentRow | null>(
+    null
+  );
+
+  const genderFiltered = useMemo(() => {
+    if (genderFilter === "ALL") return enrollments;
+    return enrollments.filter((en) => en.student.gender === genderFilter);
+  }, [enrollments, genderFilter]);
 
   const {
     search,
@@ -62,7 +57,7 @@ export function ClassStudentsTab({
     paginatedItems,
     totalItems,
     totalPages,
-  } = useClientPagination(enrollments, {
+  } = useClientPagination(genderFiltered, {
     searchFilter: (en, q) =>
       en.student.fullName.toLowerCase().includes(q) ||
       (en.student.nis?.toLowerCase().includes(q) ?? false) ||
@@ -89,69 +84,47 @@ export function ClassStudentsTab({
   const emptyMessage =
     enrollments.length === 0
       ? "Belum ada siswa di rombel ini."
-      : "Tidak ada siswa yang cocok dengan pencarian.";
-
-  const cardSpanClass = canManage
-    ? "overflow-hidden lg:col-span-2"
-    : "overflow-hidden lg:col-span-3";
+      : "Tidak ada siswa yang cocok dengan filter atau pencarian.";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <Card className={cardSpanClass}>
-        <CardHeader className="space-y-3 border-b border-border pb-4">
-          <CardTitle>Daftar Anggota Rombel ({enrollments.length})</CardTitle>
-          {enrollments.length > 0 && (
-            <ListSearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Cari nama, NIS, atau NISN siswa..."
-              totalCount={totalItems}
-            />
-          )}
-        </CardHeader>
-        <CardContent className="space-y-2 pt-4">
+    <>
+      <Card className="overflow-hidden">
+        <ClassRosterToolbar
+          search={search}
+          onSearchChange={setSearch}
+          totalItems={totalItems}
+          hasEnrollments={enrollments.length > 0}
+          genderFilter={genderFilter}
+          onGenderFilterChange={(next) => {
+            setGenderFilter(next);
+            setPage(1);
+          }}
+          canManage={canManage}
+          availableCount={availableStudents.length}
+          onOpenEnroll={() => {
+            setEnrollOpen(true);
+          }}
+        />
+
+        <CardContent className="divide-y divide-border/70 p-0">
           {paginatedItems.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">
               {emptyMessage}
             </p>
           ) : (
             paginatedItems.map((en, idx) => (
-              <div
+              <ClassStudentRow
                 key={en.id}
-                className="flex items-center justify-between gap-2 rounded-lg border border-border px-3.5 py-2.5 text-sm"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="w-6 text-xs font-semibold text-muted-foreground tabular-nums">
-                    {en.rollNumber ?? (page - 1) * pageSize + idx + 1}.
-                  </span>
-                  <div className="min-w-0">
-                    <Link
-                      href={`/app/students/${en.student.id}`}
-                      className="truncate font-medium text-foreground hover:text-primary hover:underline"
-                    >
-                      {en.student.fullName}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {en.student.gender === "L" ? "L" : "P"} · NISN{" "}
-                      {en.student.nisn ?? "-"}
-                    </p>
-                  </div>
-                </div>
-                {canManage && (
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="Keluarkan dari rombel"
-                    disabled={isPending}
-                    onClick={() => { setRemoveTarget(en); }}
-                  >
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
-                )}
-              </div>
+                enrollment={en}
+                displayOrder={(page - 1) * pageSize + idx + 1}
+                canManage={canManage}
+                disabled={isPending}
+                onRemove={setRemoveTarget}
+              />
             ))
           )}
         </CardContent>
+
         <PaginationBar
           currentPage={page}
           pageSize={pageSize}
@@ -164,11 +137,12 @@ export function ClassStudentsTab({
 
       {canManage && (
         <>
-          <ClassEnrollCard
+          <EnrollStudentsDialog
+            open={enrollOpen}
+            onOpenChange={setEnrollOpen}
             classGroupId={classGroupId}
             availableStudents={availableStudents}
           />
-
           <ConfirmDialog
             open={Boolean(removeTarget)}
             onOpenChange={(open) => {
@@ -177,7 +151,7 @@ export function ClassStudentsTab({
             title="Keluarkan Siswa dari Rombel?"
             description={
               removeTarget
-                ? `${removeTarget.student.fullName} akan ditarik ke status withdrawn pada rombel ini.`
+                ? `${removeTarget.student.fullName} akan dikeluarkan dari rombel ini.`
                 : ""
             }
             confirmLabel="Keluarkan"
@@ -186,6 +160,6 @@ export function ClassStudentsTab({
           />
         </>
       )}
-    </div>
+    </>
   );
 }

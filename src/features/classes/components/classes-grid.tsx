@@ -1,16 +1,14 @@
 "use client";
 
-import { Plus, School } from "lucide-react";
-import { useState } from "react";
+import { School } from "lucide-react";
+import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  ListSearchInput,
-  PaginationBar,
-} from "@/components/ui/pagination-bar";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 import { ClassDialog } from "@/features/classes/components/class-dialog";
 import { ClassGroupCard } from "@/features/classes/components/class-group-card";
+import { ClassesTableView } from "@/features/classes/components/classes-table-view";
+import { ClassesToolbar } from "@/features/classes/components/classes-toolbar";
 import type { ClassGroupCardItem } from "@/features/classes/schemas/class.schemas";
 import { useClientPagination } from "@/hooks/use-client-pagination";
 
@@ -31,6 +29,13 @@ export function ClassesGrid({
 }: ClassesGridProps): React.JSX.Element {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ClassGroupCardItem | null>(null);
+  const [selectedGradeId, setSelectedGradeId] = useState<string>("ALL");
+  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+
+  const gradeFiltered = useMemo(() => {
+    if (selectedGradeId === "ALL") return classGroups;
+    return classGroups.filter((cg) => cg.gradeLevel.id === selectedGradeId);
+  }, [classGroups, selectedGradeId]);
 
   const {
     search,
@@ -42,7 +47,7 @@ export function ClassesGrid({
     paginatedItems,
     totalItems,
     totalPages,
-  } = useClientPagination(classGroups, {
+  } = useClientPagination(gradeFiltered, {
     defaultPageSize: 9,
     searchFilter: (cg, q) =>
       cg.name.toLowerCase().includes(q) ||
@@ -66,26 +71,21 @@ export function ClassesGrid({
 
   return (
     <div className="space-y-4">
-      {(classGroups.length > 0 || canManage) && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {classGroups.length > 0 ? (
-            <ListSearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder="Cari rombel, tingkat, atau wali kelas..."
-              totalCount={totalItems}
-            />
-          ) : (
-            <div />
-          )}
-          {canManage && (
-            <Button size="sm" onClick={openNew}>
-              <Plus className="size-4" />
-              <span>Buat Rombel Baru</span>
-            </Button>
-          )}
-        </div>
-      )}
+      <ClassesToolbar
+        hasClasses={classGroups.length > 0}
+        canManage={canManage}
+        gradeLevels={gradeLevels}
+        selectedGradeId={selectedGradeId}
+        onSelectGrade={(gradeId) => {
+          setSelectedGradeId(gradeId);
+          setPage(1);
+        }}
+        search={search}
+        onSearchChange={setSearch}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        onOpenNew={openNew}
+      />
 
       {classGroups.length === 0 ? (
         <EmptyState
@@ -100,11 +100,13 @@ export function ClassesGrid({
           {paginatedItems.length === 0 ? (
             <Card>
               <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                Tidak ada rombel yang cocok dengan pencarian Anda.
+                Tidak ada rombel yang cocok dengan filter atau pencarian Anda.
               </CardContent>
             </Card>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          ) : null}
+
+          {paginatedItems.length > 0 && viewMode === "grid" ? (
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
               {paginatedItems.map((cg) => (
                 <ClassGroupCard
                   key={cg.id}
@@ -114,7 +116,15 @@ export function ClassesGrid({
                 />
               ))}
             </div>
-          )}
+          ) : null}
+
+          {paginatedItems.length > 0 && viewMode === "table" ? (
+            <ClassesTableView
+              classGroups={paginatedItems}
+              canManage={canManage}
+              onEdit={openEdit}
+            />
+          ) : null}
 
           {totalItems > 0 && (
             <PaginationBar

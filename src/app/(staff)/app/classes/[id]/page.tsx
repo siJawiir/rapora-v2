@@ -1,10 +1,6 @@
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PortalPageHeader } from "@/components/portal/portal-page-header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { hasAnyPermission } from "@/config/navigation";
+import { ClassDetailHeader } from "@/features/classes/components/class-detail-header";
 import { ClassDetailTabs } from "@/features/classes/components/class-detail-tabs";
 import { getClassDetailData } from "@/features/classes/repositories/class.repository";
 import { requirePagePermission } from "@/server/authz/guards";
@@ -31,27 +27,33 @@ export default async function ClassDetailPage({
   if (!data) notFound();
 
   const { classGroup } = data;
+  const maleCount = classGroup.enrollments.filter(
+    (e) => e.student.gender === "L"
+  ).length;
+  const femaleCount = classGroup.enrollments.length - maleCount;
 
   return (
-    <div className="space-y-6">
-      <PortalPageHeader
-        title={`Rombel ${classGroup.name}`}
-        description={`${classGroup.gradeLevel.name} (Fase ${classGroup.gradeLevel.phase}) · Tahun Ajaran ${classGroup.academicYear.name} · Wali Kelas: ${classGroup.homeroomStaff?.fullName ?? "Belum ditetapkan"}`}
-        badge={
-          <Badge variant="default">
-            {classGroup.enrollments.length} Siswa
-          </Badge>
-        }
-        action={
-          <Button
-            variant="outline"
-            size="sm"
-            render={<Link href="/app/classes" />}
-          >
-            <ArrowLeft className="size-4" />
-            <span>Daftar Rombel</span>
-          </Button>
-        }
+    <div className="space-y-4">
+      <ClassDetailHeader
+        academicYearId={classGroup.academicYear.id}
+        academicYearName={classGroup.academicYear.name}
+        classGroup={{
+          id: classGroup.id,
+          name: classGroup.name,
+          program: classGroup.program,
+          capacity: classGroup.capacity,
+          gradeLevel: classGroup.gradeLevel,
+          homeroomStaff: classGroup.homeroomStaff,
+          studentCount: classGroup.enrollments.length,
+          assignmentCount: classGroup.teachingAssignments.length,
+        }}
+        maleCount={maleCount}
+        femaleCount={femaleCount}
+        totalSubjects={data.subjects.length}
+        availableStudentCount={data.availableStudents.length}
+        canManage={canManage}
+        gradeLevels={data.gradeLevels}
+        staffList={data.staffList}
       />
 
       <ClassDetailTabs
