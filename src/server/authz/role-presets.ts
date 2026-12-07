@@ -100,17 +100,19 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
   STAFF_TU: {
     name: "Tata Usaha (TU)",
     description:
-      "Administrasi data siswa, guru, rombel, mutasi, dan cetak dokumen.",
+      "Administrasi data siswa, guru, rombel, mutasi, komunikasi, dan cetak dokumen.",
     permissions: [
       PERMISSIONS.SCHOOL_READ,
       PERMISSIONS.STUDENT_READ,
       PERMISSIONS.STUDENT_MANAGE,
       PERMISSIONS.STAFF_READ,
+      PERMISSIONS.STAFF_MANAGE,
       PERMISSIONS.CLASS_READ,
       PERMISSIONS.CLASS_MANAGE,
       PERMISSIONS.ATTENDANCE_READ,
       PERMISSIONS.REPORT_READ,
       PERMISSIONS.ANNOUNCEMENT_MANAGE,
+      PERMISSIONS.MESSAGE_USE,
     ],
   },
   COUNSELOR: {

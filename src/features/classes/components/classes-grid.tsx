@@ -16,6 +16,7 @@ import { useClientPagination } from "@/hooks/use-client-pagination";
 
 interface ClassesGridProps {
   academicYearId: string;
+  canManage: boolean;
   classGroups: ClassGroupCardItem[];
   gradeLevels: { id: string; name: string; phase: string }[];
   staffList: { id: string; fullName: string }[];
@@ -23,6 +24,7 @@ interface ClassesGridProps {
 
 export function ClassesGrid({
   academicYearId,
+  canManage,
   classGroups,
   gradeLevels,
   staffList,
@@ -58,32 +60,40 @@ export function ClassesGrid({
     setDialogOpen(true);
   }
 
+  const emptyDescription = canManage
+    ? "Buat rombel (mis. 1A, VII-B, TK-A) untuk tahun ajaran aktif dan tetapkan wali kelasnya."
+    : "Belum ada rombongan belajar yang dibuat oleh Admin Sekolah atau Wakasek Kurikulum.";
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {classGroups.length > 0 ? (
-          <ListSearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder="Cari rombel, tingkat, atau wali kelas..."
-            totalCount={totalItems}
-          />
-        ) : (
-          <div />
-        )}
-        <Button size="sm" onClick={openNew}>
-          <Plus className="size-4" />
-          <span>Buat Rombel Baru</span>
-        </Button>
-      </div>
+      {(classGroups.length > 0 || canManage) && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {classGroups.length > 0 ? (
+            <ListSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Cari rombel, tingkat, atau wali kelas..."
+              totalCount={totalItems}
+            />
+          ) : (
+            <div />
+          )}
+          {canManage && (
+            <Button size="sm" onClick={openNew}>
+              <Plus className="size-4" />
+              <span>Buat Rombel Baru</span>
+            </Button>
+          )}
+        </div>
+      )}
 
       {classGroups.length === 0 ? (
         <EmptyState
           icon={<School className="size-6" />}
           title="Belum ada rombongan belajar"
-          description="Buat rombel (mis. 1A, VII-B, TK-A) untuk tahun ajaran aktif dan tetapkan wali kelasnya."
-          actionLabel="Buat Rombel Pertama"
-          onAction={openNew}
+          description={emptyDescription}
+          actionLabel={canManage ? "Buat Rombel Pertama" : undefined}
+          onAction={canManage ? openNew : undefined}
         />
       ) : (
         <>
@@ -96,7 +106,12 @@ export function ClassesGrid({
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {paginatedItems.map((cg) => (
-                <ClassGroupCard key={cg.id} classGroup={cg} onEdit={openEdit} />
+                <ClassGroupCard
+                  key={cg.id}
+                  classGroup={cg}
+                  canManage={canManage}
+                  onEdit={openEdit}
+                />
               ))}
             </div>
           )}
@@ -116,14 +131,16 @@ export function ClassesGrid({
         </>
       )}
 
-      <ClassDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        academicYearId={academicYearId}
-        editing={editing}
-        gradeLevels={gradeLevels}
-        staffList={staffList}
-      />
+      {canManage && (
+        <ClassDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          academicYearId={academicYearId}
+          editing={editing}
+          gradeLevels={gradeLevels}
+          staffList={staffList}
+        />
+      )}
     </div>
   );
 }

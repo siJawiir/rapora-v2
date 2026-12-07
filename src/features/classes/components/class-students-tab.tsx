@@ -37,12 +37,14 @@ interface AvailableStudent {
 
 interface ClassStudentsTabProps {
   classGroupId: string;
+  canManage: boolean;
   enrollments: EnrollmentRow[];
   availableStudents: AvailableStudent[];
 }
 
 export function ClassStudentsTab({
   classGroupId,
+  canManage,
   enrollments,
   availableStudents,
 }: ClassStudentsTabProps): React.JSX.Element {
@@ -89,9 +91,13 @@ export function ClassStudentsTab({
       ? "Belum ada siswa di rombel ini."
       : "Tidak ada siswa yang cocok dengan pencarian.";
 
+  const cardSpanClass = canManage
+    ? "overflow-hidden lg:col-span-2"
+    : "overflow-hidden lg:col-span-3";
+
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <Card className="overflow-hidden lg:col-span-2">
+      <Card className={cardSpanClass}>
         <CardHeader className="space-y-3 border-b border-border pb-4">
           <CardTitle>Daftar Anggota Rombel ({enrollments.length})</CardTitle>
           {enrollments.length > 0 && (
@@ -131,15 +137,17 @@ export function ClassStudentsTab({
                     </p>
                   </div>
                 </div>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Keluarkan dari rombel"
-                  disabled={isPending}
-                  onClick={() => { setRemoveTarget(en); }}
-                >
-                  <Trash2 className="size-4 text-destructive" />
-                </Button>
+                {canManage && (
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Keluarkan dari rombel"
+                    disabled={isPending}
+                    onClick={() => { setRemoveTarget(en); }}
+                  >
+                    <Trash2 className="size-4 text-destructive" />
+                  </Button>
+                )}
               </div>
             ))
           )}
@@ -154,26 +162,30 @@ export function ClassStudentsTab({
         />
       </Card>
 
-      <ClassEnrollCard
-        classGroupId={classGroupId}
-        availableStudents={availableStudents}
-      />
+      {canManage && (
+        <>
+          <ClassEnrollCard
+            classGroupId={classGroupId}
+            availableStudents={availableStudents}
+          />
 
-      <ConfirmDialog
-        open={Boolean(removeTarget)}
-        onOpenChange={(open) => {
-          if (!open) setRemoveTarget(null);
-        }}
-        title="Keluarkan Siswa dari Rombel?"
-        description={
-          removeTarget
-            ? `${removeTarget.student.fullName} akan ditarik ke status withdrawn pada rombel ini.`
-            : ""
-        }
-        confirmLabel="Keluarkan"
-        isLoading={isPending}
-        onConfirm={confirmRemove}
-      />
+          <ConfirmDialog
+            open={Boolean(removeTarget)}
+            onOpenChange={(open) => {
+              if (!open) setRemoveTarget(null);
+            }}
+            title="Keluarkan Siswa dari Rombel?"
+            description={
+              removeTarget
+                ? `${removeTarget.student.fullName} akan ditarik ke status withdrawn pada rombel ini.`
+                : ""
+            }
+            confirmLabel="Keluarkan"
+            isLoading={isPending}
+            onConfirm={confirmRemove}
+          />
+        </>
+      )}
     </div>
   );
 }

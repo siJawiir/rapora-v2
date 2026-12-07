@@ -8,6 +8,7 @@ import type { MasterSubjectOption } from "@/features/classes/utils/homeroom-help
 
 interface ClassDetailTabsProps {
   classGroupId: string;
+  canManage: boolean;
   homeroomStaffName: string | null;
   enrollments: {
     id: string;
@@ -37,6 +38,7 @@ interface ClassDetailTabsProps {
 
 export function ClassDetailTabs({
   classGroupId,
+  canManage,
   homeroomStaffName,
   enrollments,
   availableStudents,
@@ -60,6 +62,7 @@ export function ClassDetailTabs({
       <TabsContent value="students">
         <ClassStudentsTab
           classGroupId={classGroupId}
+          canManage={canManage}
           enrollments={enrollments}
           availableStudents={availableStudents}
         />
@@ -68,6 +71,7 @@ export function ClassDetailTabs({
       <TabsContent value="assignments">
         <ClassAssignmentsTab
           classGroupId={classGroupId}
+          canManage={canManage}
           homeroomStaffName={homeroomStaffName}
           assignments={assignments}
           subjects={subjects}

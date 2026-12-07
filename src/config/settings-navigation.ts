@@ -3,6 +3,7 @@ import {
   CalendarRange,
   History,
   School,
+  Shield,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -22,6 +23,7 @@ export const SETTINGS_HUB_PERMISSIONS: readonly Permission[] = [
   PERMISSIONS.SETTINGS_MANAGE,
   PERMISSIONS.CURRICULUM_MANAGE,
   PERMISSIONS.USERS_MANAGE,
+  PERMISSIONS.ROLES_MANAGE,
   PERMISSIONS.AUDIT_READ,
 ];
 
@@ -64,6 +66,14 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     description:
       "Daftar anggota, link undangan guru/orang tua/siswa, dan aktivasi akun.",
     requiredPermissions: [PERMISSIONS.USERS_MANAGE],
+  },
+  {
+    href: "/app/settings/roles",
+    icon: Shield,
+    title: "Peran & Hak Akses",
+    description:
+      "Atur matriks izin tiap peran, buat peran khusus sekolah, dan kelola akses modul.",
+    requiredPermissions: [PERMISSIONS.ROLES_MANAGE],
   },
   {
     href: "/app/settings/audit",

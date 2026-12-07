@@ -16,9 +16,15 @@ import type { StaffTableRow } from "@/features/staff/schemas/staff.schemas";
 
 interface StaffTableProps {
   rows: StaffTableRow[];
+  canManage: boolean;
+  canManageUsers: boolean;
 }
 
-export function StaffTable({ rows }: StaffTableProps): React.JSX.Element {
+export function StaffTable({
+  rows,
+  canManage,
+  canManageUsers,
+}: StaffTableProps): React.JSX.Element {
   const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<StaffTableRow | null>(null);
@@ -59,6 +65,32 @@ export function StaffTable({ rows }: StaffTableProps): React.JSX.Element {
     });
   }
 
+  const toolbarActions =
+    canManage || canManageUsers ? (
+      <div className="flex flex-wrap items-center gap-2">
+        {canManageUsers && (
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/app/settings/users" />}
+          >
+            <UserPlus className="size-4" />
+            <span>Undang Akun</span>
+          </Button>
+        )}
+        {canManage && (
+          <Button size="sm" onClick={openNew}>
+            <Plus className="size-4" />
+            <span>Tambah Guru / Staf</span>
+          </Button>
+        )}
+      </div>
+    ) : undefined;
+
+  const emptyDescription = canManage
+    ? "Tambahkan pendidik dan tenaga kependidikan untuk memulai penugasan mengajar."
+    : "Belum ada data pendidik atau tenaga kependidikan terdaftar.";
+
   return (
     <>
       <DataTable
@@ -67,64 +99,61 @@ export function StaffTable({ rows }: StaffTableProps): React.JSX.Element {
         getRowId={(r) => r.id}
         enableSearch
         searchPlaceholder="Cari nama, NIP, atau jabatan..."
-        onEdit={openEdit}
-        renderActions={(row) => (
-          <DataTableActionButton
-            icon={<Power className="size-4" />}
-            label={
-              row.status === "ACTIVE" ? "Nonaktifkan staf" : "Aktifkan staf"
-            }
-            variant={row.status === "ACTIVE" ? "delete" : "approve"}
-            onClick={() => { setStatusTarget(row); }}
-          />
-        )}
-        toolbarRight={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              render={<Link href="/app/settings/users" />}
-            >
-              <UserPlus className="size-4" />
-              <span>Undang Akun</span>
-            </Button>
-            <Button size="sm" onClick={openNew}>
-              <Plus className="size-4" />
-              <span>Tambah Guru / Staf</span>
-            </Button>
-          </div>
+        onEdit={canManage ? openEdit : undefined}
+        renderActions={
+          canManage
+            ? (row) => (
+                <DataTableActionButton
+                  icon={<Power className="size-4" />}
+                  label={
+                    row.status === "ACTIVE"
+                      ? "Nonaktifkan staf"
+                      : "Aktifkan staf"
+                  }
+                  variant={row.status === "ACTIVE" ? "delete" : "approve"}
+                  onClick={() => {
+                    setStatusTarget(row);
+                  }}
+                />
+              )
+            : undefined
         }
+        toolbarRight={toolbarActions}
         emptyTitle="Belum ada data guru / staf"
-        emptyDescription="Tambahkan pendidik dan tenaga kependidikan untuk memulai penugasan mengajar."
+        emptyDescription={emptyDescription}
       />
 
-      <StaffDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        editing={editing}
-      />
+      {canManage && (
+        <>
+          <StaffDialog
+            open={dialogOpen}
+            onOpenChange={setDialogOpen}
+            editing={editing}
+          />
 
-      <ConfirmDialog
-        open={Boolean(statusTarget)}
-        onOpenChange={(open) => {
-          if (!open) setStatusTarget(null);
-        }}
-        title={
-          statusTarget?.status === "ACTIVE"
-            ? "Nonaktifkan Staf?"
-            : "Aktifkan Kembali Staf?"
-        }
-        description={
-          statusTarget
-            ? `Status keaktifan ${statusTarget.fullName} akan diperbarui.`
-            : ""
-        }
-        confirmLabel={
-          statusTarget?.status === "ACTIVE" ? "Nonaktifkan" : "Aktifkan"
-        }
-        isLoading={isPending}
-        onConfirm={confirmStatusToggle}
-      />
+          <ConfirmDialog
+            open={Boolean(statusTarget)}
+            onOpenChange={(open) => {
+              if (!open) setStatusTarget(null);
+            }}
+            title={
+              statusTarget?.status === "ACTIVE"
+                ? "Nonaktifkan Staf?"
+                : "Aktifkan Kembali Staf?"
+            }
+            description={
+              statusTarget
+                ? `Status keaktifan ${statusTarget.fullName} akan diperbarui.`
+                : ""
+            }
+            confirmLabel={
+              statusTarget?.status === "ACTIVE" ? "Nonaktifkan" : "Aktifkan"
+            }
+            isLoading={isPending}
+            onConfirm={confirmStatusToggle}
+          />
+        </>
+      )}
     </>
   );
 }

@@ -9,11 +9,13 @@ import type { ClassGroupCardItem } from "@/features/classes/schemas/class.schema
 
 interface ClassGroupCardProps {
   classGroup: ClassGroupCardItem;
+  canManage: boolean;
   onEdit: (cg: ClassGroupCardItem) => void;
 }
 
 export function ClassGroupCard({
   classGroup: cg,
+  canManage,
   onEdit,
 }: ClassGroupCardProps): React.JSX.Element {
   return (
@@ -26,16 +28,18 @@ export function ClassGroupCard({
             </Badge>
             <CardTitle>{cg.name}</CardTitle>
           </div>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Edit rombel"
-            onClick={() => {
-              onEdit(cg);
-            }}
-          >
-            <Pencil className="size-4" />
-          </Button>
+          {canManage && (
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Edit rombel"
+              onClick={() => {
+                onEdit(cg);
+              }}
+            >
+              <Pencil className="size-4" />
+            </Button>
+          )}
         </div>
       </CardHeader>
       <CardContent className="space-y-3 text-xs">
@@ -62,7 +66,11 @@ export function ClassGroupCard({
           className="w-full"
           render={<Link href={`/app/classes/${cg.id}`} />}
         >
-          <span>Kelola Siswa &amp; Guru Mapel</span>
+          <span>
+            {canManage
+              ? "Kelola Siswa & Guru Mapel"
+              : "Lihat Siswa & Guru Mapel"}
+          </span>
           <ArrowRight className="size-3.5" />
         </Button>
       </CardContent>

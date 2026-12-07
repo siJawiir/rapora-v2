@@ -1,4 +1,5 @@
 import type { StudentTableRow } from "@/features/students/schemas/student.schemas";
+import { sortStudentEnrollments } from "@/features/students/utils/enrollment-sort";
 import type { Prisma } from "@/generated/prisma/client";
 import { decryptSensitive, maskNik } from "@/server/crypto/encryption";
 import { prisma } from "@/server/db/prisma";
@@ -73,7 +74,7 @@ type StudentDetailPayload = Prisma.StudentGetPayload<{
     guardians: { include: { guardian: true } };
     enrollments: {
       include: {
-        academicYear: { select: { name: true } };
+        academicYear: { select: { name: true; startYear: true; status: true } };
         classGroup: {
           select: {
             id: true;
@@ -101,7 +102,9 @@ export async function getStudentDetail(
       },
       enrollments: {
         include: {
-          academicYear: { select: { name: true } },
+          academicYear: {
+            select: { name: true, startYear: true, status: true },
+          },
           classGroup: {
             select: {
               id: true,
@@ -110,7 +113,10 @@ export async function getStudentDetail(
             },
           },
         },
-        orderBy: { joinedAt: "desc" },
+        orderBy: [
+          { academicYear: { startYear: "desc" } },
+          { joinedAt: "desc" },
+        ],
       },
     },
   });
@@ -119,6 +125,7 @@ export async function getStudentDetail(
 
   return {
     ...student,
+    enrollments: sortStudentEnrollments(student.enrollments),
     maskedNik: safeMaskNik(student.nikEncrypted),
   };
 }

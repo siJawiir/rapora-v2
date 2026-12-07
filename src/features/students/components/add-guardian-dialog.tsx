@@ -76,15 +76,16 @@ export function AddGuardianDialog({
   }
 
   return (
-    <div className="border-t border-border/70 pt-3">
+    <>
       <Button
         type="button"
         variant="outline"
         size="sm"
+        className="h-8 gap-1.5 rounded-lg text-xs"
         onClick={() => { setOpen(true); }}
       >
-        <Plus className="size-4" />
-        <span>Tambah / Tautkan Wali</span>
+        <Plus className="size-3.5" />
+        <span>Tambah Wali</span>
       </Button>
 
       <BaseDialog
@@ -151,6 +152,6 @@ export function AddGuardianDialog({
           </form>
         </FormProvider>
       </BaseDialog>
-    </div>
+    </>
   );
 }

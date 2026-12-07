@@ -11,6 +11,7 @@ interface GuardianItem {
   guardian: {
     fullName: string;
     phone: string | null;
+    email?: string | null;
     occupation: string | null;
   };
 }
@@ -19,6 +20,7 @@ interface StudentGuardiansCardProps {
   studentId: string;
   studentName: string;
   schoolName: string;
+  canManage?: boolean;
   guardians: GuardianItem[];
 }
 
@@ -32,69 +34,82 @@ export function StudentGuardiansCard({
   studentId,
   studentName,
   schoolName,
+  canManage = true,
   guardians,
 }: StudentGuardiansCardProps): React.JSX.Element {
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-2">
-      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <Users className="size-4 text-muted-foreground" />
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">
-            Orang Tua / Wali Murid ({guardians.length})
+            Orang Tua / Wali
           </h2>
+          <Badge variant="secondary" className="tabular-nums">
+            {guardians.length}
+          </Badge>
         </div>
-        <AddGuardianDialog studentId={studentId} />
+        {canManage && <AddGuardianDialog studentId={studentId} />}
       </div>
 
-      <div className="divide-y divide-border">
+      <div className="divide-y divide-border/70">
         {guardians.length === 0 ? (
-          <p className="px-5 py-4 text-sm text-muted-foreground">
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground">
             Belum ada wali murid tertaut.
           </p>
         ) : (
-          guardians.map((sg) => (
-            <div
-              key={sg.guardianId}
-              className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
-            >
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="text-sm font-medium text-foreground">
-                  {sg.guardian.fullName}
-                </span>
-                <Badge variant="secondary">
-                  {RELATION_LABELS[sg.relationship] ?? sg.relationship}
-                </Badge>
-                {sg.isPrimary && <Badge variant="info">Utama</Badge>}
-                <span className="basis-full text-xs tabular-nums text-muted-foreground">
-                  {sg.guardian.phone ?? "Tanpa No. HP"} ·{" "}
-                  {sg.guardian.occupation ?? "-"}
-                </span>
-              </div>
+          guardians.map((sg) => {
+            const metaParts = [
+              sg.guardian.phone ?? "Tanpa No. HP",
+              sg.guardian.occupation ?? "-",
+            ];
+            if (sg.guardian.email) {
+              metaParts.push(sg.guardian.email);
+            }
 
-              {sg.guardian.phone && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="rounded-lg"
-                  render={
-                    <a
-                      href={buildWhatsAppShareLink(
-                        sg.guardian.phone,
-                        `Halo Bapak/Ibu ${sg.guardian.fullName}, informasi dari ${schoolName} mengenai ananda ${studentName}:`
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    />
-                  }
-                >
-                  <MessageCircle className="size-3.5 text-emerald-600" />
-                  <span>Chat WA</span>
-                </Button>
-              )}
-            </div>
-          ))
+            return (
+              <div
+                key={sg.guardianId}
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+              >
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="text-sm font-medium text-foreground">
+                    {sg.guardian.fullName}
+                  </span>
+                  <Badge variant="secondary">
+                    {RELATION_LABELS[sg.relationship] ?? sg.relationship}
+                  </Badge>
+                  {sg.isPrimary && <Badge variant="info">Utama</Badge>}
+                  <span className="basis-full text-xs text-muted-foreground tabular-nums">
+                    {metaParts.join(" · ")}
+                  </span>
+                </div>
+
+                {sg.guardian.phone && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 rounded-lg text-xs"
+                    render={
+                      <a
+                        href={buildWhatsAppShareLink(
+                          sg.guardian.phone,
+                          `Halo Bapak/Ibu ${sg.guardian.fullName}, informasi dari ${schoolName} mengenai ananda ${studentName}:`
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    }
+                  >
+                    <MessageCircle className="size-3.5 text-emerald-600" />
+                    <span>Chat WA</span>
+                  </Button>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
-    </div>
+    </section>
   );
 }

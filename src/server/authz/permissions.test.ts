@@ -9,29 +9,35 @@ import {
 } from "./permissions";
 import { DEFAULT_ROLE_PERMISSIONS } from "./role-presets";
 
-describe("Authorization & RBAC Engine", () => {
-  const adminCtx: AuthzContext = {
-    userId: "u-admin",
+function makeCtx(
+  permissions: readonly string[],
+  extra?: Partial<AuthzContext>
+): AuthzContext {
+  return {
+    userId: "u-test",
     schoolId: "s-1",
-    permissions: DEFAULT_ROLE_PERMISSIONS.SCHOOL_ADMIN.permissions,
+    permissions,
+    ...extra,
   };
+}
 
-  const teacherCtx: AuthzContext = {
-    userId: "u-teacher",
-    schoolId: "s-1",
-    permissions: DEFAULT_ROLE_PERMISSIONS.TEACHER.permissions,
+describe("Authorization & RBAC Engine", () => {
+  const adminCtx = makeCtx(DEFAULT_ROLE_PERMISSIONS.SCHOOL_ADMIN.permissions);
+  const teacherCtx = makeCtx(DEFAULT_ROLE_PERMISSIONS.TEACHER.permissions, {
     staffId: "st-1",
     homeroomClassGroupIds: ["cls-5a"],
     teachingAssignmentIds: ["ta-mtk-5a"],
-  };
-
-  const guardianCtx: AuthzContext = {
-    userId: "u-ortu",
-    schoolId: "s-1",
-    permissions: DEFAULT_ROLE_PERMISSIONS.GUARDIAN.permissions,
+  });
+  const staffTuCtx = makeCtx(DEFAULT_ROLE_PERMISSIONS.STAFF_TU.permissions);
+  const vicePrincipalCtx = makeCtx(
+    DEFAULT_ROLE_PERMISSIONS.VICE_PRINCIPAL.permissions
+  );
+  const principalCtx = makeCtx(DEFAULT_ROLE_PERMISSIONS.PRINCIPAL.permissions);
+  const counselorCtx = makeCtx(DEFAULT_ROLE_PERMISSIONS.COUNSELOR.permissions);
+  const guardianCtx = makeCtx(DEFAULT_ROLE_PERMISSIONS.GUARDIAN.permissions, {
     guardianId: "g-1",
     linkedStudentIds: ["stu-anak-1"],
-  };
+  });
 
   it("Admin memiliki akses penuh ke seluruh fitur", () => {
     expect(hasPermission(adminCtx, PERMISSIONS.SCHOOL_MANAGE)).toBe(true);
@@ -41,12 +47,70 @@ describe("Authorization & RBAC Engine", () => {
     expect(canCompileClassReport(adminCtx, "any-class")).toBe(true);
   });
 
-  it("Guru hanya bisa menilai penugasan miliknya dan mengompilasi rapor kelas perwaliannya", () => {
+  it("Guru hanya bisa membaca data induk (read-only), menilai mapelnya, dan mengompilasi rapor kelas perwaliannya", () => {
+    expect(hasPermission(teacherCtx, PERMISSIONS.STUDENT_READ)).toBe(true);
+    expect(hasPermission(teacherCtx, PERMISSIONS.CLASS_READ)).toBe(true);
+    expect(hasPermission(teacherCtx, PERMISSIONS.ATTENDANCE_WRITE_OWN)).toBe(true);
+    expect(hasPermission(teacherCtx, PERMISSIONS.ASSESSMENT_WRITE_OWN)).toBe(true);
+    expect(hasPermission(teacherCtx, PERMISSIONS.REPORT_COMPILE_OWN)).toBe(true);
+
+    expect(hasPermission(teacherCtx, PERMISSIONS.STUDENT_MANAGE)).toBe(false);
+    expect(hasPermission(teacherCtx, PERMISSIONS.STAFF_MANAGE)).toBe(false);
+    expect(hasPermission(teacherCtx, PERMISSIONS.CLASS_MANAGE)).toBe(false);
+    expect(hasPermission(teacherCtx, PERMISSIONS.USERS_MANAGE)).toBe(false);
+    expect(hasPermission(teacherCtx, PERMISSIONS.REPORT_PUBLISH)).toBe(false);
+
     expect(canWriteTeachingAssignment(teacherCtx, "ta-mtk-5a")).toBe(true);
     expect(canWriteTeachingAssignment(teacherCtx, "ta-ipa-6b")).toBe(false);
     expect(canCompileClassReport(teacherCtx, "cls-5a")).toBe(true);
     expect(canCompileClassReport(teacherCtx, "cls-6b")).toBe(false);
-    expect(hasPermission(teacherCtx, PERMISSIONS.REPORT_PUBLISH)).toBe(false);
+  });
+
+  it("Tata Usaha mengelola data induk siswa, staf, rombel, dan pesan tanpa akses kebijakan kurikulum atau penerbitan rapor", () => {
+    expect(hasPermission(staffTuCtx, PERMISSIONS.STUDENT_MANAGE)).toBe(true);
+    expect(hasPermission(staffTuCtx, PERMISSIONS.STAFF_MANAGE)).toBe(true);
+    expect(hasPermission(staffTuCtx, PERMISSIONS.CLASS_MANAGE)).toBe(true);
+    expect(hasPermission(staffTuCtx, PERMISSIONS.MESSAGE_USE)).toBe(true);
+
+    expect(hasPermission(staffTuCtx, PERMISSIONS.SCHOOL_MANAGE)).toBe(false);
+    expect(hasPermission(staffTuCtx, PERMISSIONS.USERS_MANAGE)).toBe(false);
+    expect(hasPermission(staffTuCtx, PERMISSIONS.REPORT_PUBLISH)).toBe(false);
+    expect(hasPermission(staffTuCtx, PERMISSIONS.CURRICULUM_MANAGE)).toBe(false);
+  });
+
+  it("Wakasek Kurikulum mengelola kurikulum & rombel tetapi tidak mengubah biodata induk siswa/staf atau akun", () => {
+    expect(hasPermission(vicePrincipalCtx, PERMISSIONS.CURRICULUM_MANAGE)).toBe(true);
+    expect(hasPermission(vicePrincipalCtx, PERMISSIONS.CLASS_MANAGE)).toBe(true);
+    expect(hasPermission(vicePrincipalCtx, PERMISSIONS.STUDENT_READ)).toBe(true);
+    expect(hasPermission(vicePrincipalCtx, PERMISSIONS.STAFF_READ)).toBe(true);
+
+    expect(hasPermission(vicePrincipalCtx, PERMISSIONS.STUDENT_MANAGE)).toBe(false);
+    expect(hasPermission(vicePrincipalCtx, PERMISSIONS.STAFF_MANAGE)).toBe(false);
+    expect(hasPermission(vicePrincipalCtx, PERMISSIONS.USERS_MANAGE)).toBe(false);
+  });
+
+  it("Kepala Sekolah memiliki akses monitoring, pengesahan rapor, kelulusan, dan audit log", () => {
+    expect(hasPermission(principalCtx, PERMISSIONS.STUDENT_READ)).toBe(true);
+    expect(hasPermission(principalCtx, PERMISSIONS.STAFF_READ)).toBe(true);
+    expect(hasPermission(principalCtx, PERMISSIONS.CLASS_READ)).toBe(true);
+    expect(hasPermission(principalCtx, PERMISSIONS.REPORT_APPROVE)).toBe(true);
+    expect(hasPermission(principalCtx, PERMISSIONS.REPORT_PUBLISH)).toBe(true);
+    expect(hasPermission(principalCtx, PERMISSIONS.PROMOTION_FINALIZE)).toBe(true);
+    expect(hasPermission(principalCtx, PERMISSIONS.AUDIT_READ)).toBe(true);
+
+    expect(hasPermission(principalCtx, PERMISSIONS.STUDENT_MANAGE)).toBe(false);
+    expect(hasPermission(principalCtx, PERMISSIONS.STAFF_MANAGE)).toBe(false);
+    expect(hasPermission(principalCtx, PERMISSIONS.CLASS_MANAGE)).toBe(false);
+    expect(hasPermission(principalCtx, PERMISSIONS.USERS_MANAGE)).toBe(false);
+  });
+
+  it("Guru BK mengakses siswa, konseling rahasia, dan perilaku tanpa mengubah data induk atau rombel", () => {
+    expect(hasPermission(counselorCtx, PERMISSIONS.STUDENT_READ)).toBe(true);
+    expect(hasPermission(counselorCtx, PERMISSIONS.COUNSELING_MANAGE)).toBe(true);
+    expect(hasPermission(counselorCtx, PERMISSIONS.BEHAVIOR_WRITE)).toBe(true);
+
+    expect(hasPermission(counselorCtx, PERMISSIONS.STUDENT_MANAGE)).toBe(false);
+    expect(hasPermission(counselorCtx, PERMISSIONS.CLASS_MANAGE)).toBe(false);
   });
 
   it("Orang tua hanya bisa mengakses data anaknya sendiri (mencegah IDOR)", () => {

@@ -8,6 +8,7 @@ export const PERMISSIONS = {
   SETTINGS_MANAGE: "settings:manage",
   AUDIT_READ: "audit:read",
   USERS_MANAGE: "users:manage",
+  ROLES_MANAGE: "roles:manage",
 
   // Kurikulum & Master
   CURRICULUM_READ: "curriculum:read",

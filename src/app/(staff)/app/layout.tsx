@@ -36,9 +36,12 @@ export default async function StaffLayout({
 
   const periodCtx = await getActivePeriodContext(ctx.schoolId);
   const primaryRoleKey = ctx.roleKeys[0] as SystemRoleKey | undefined;
+  const fallbackRoleName =
+    primaryRoleKey && primaryRoleKey in DEFAULT_ROLE_PERMISSIONS
+      ? DEFAULT_ROLE_PERMISSIONS[primaryRoleKey].name
+      : ctx.roleKeys.join(", ") || "Staf Sekolah";
   const roleLabel =
-    (primaryRoleKey ? DEFAULT_ROLE_PERMISSIONS[primaryRoleKey].name : null) ??
-    (ctx.roleKeys.join(", ") || "Staf Sekolah");
+    ctx.roleNames.length > 0 ? ctx.roleNames.join(" · ") : fallbackRoleName;
 
   const schoolInfo: ActiveSchoolInfo = {
     schoolId: ctx.schoolId,

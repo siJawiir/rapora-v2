@@ -26,6 +26,7 @@ interface AssignmentRow {
 
 interface ClassAssignmentsTabProps {
   classGroupId: string;
+  canManage: boolean;
   homeroomStaffName: string | null;
   assignments: AssignmentRow[];
   subjects: MasterSubjectOption[];
@@ -34,6 +35,7 @@ interface ClassAssignmentsTabProps {
 
 export function ClassAssignmentsTab({
   classGroupId,
+  canManage,
   homeroomStaffName,
   assignments,
   subjects,
@@ -84,17 +86,21 @@ export function ClassAssignmentsTab({
 
   return (
     <div className="space-y-4">
-      <HomeroomBulkCard
-        classGroupId={classGroupId}
-        homeroomStaffName={homeroomStaffName}
-        subjects={subjects}
-      />
+      {canManage && (
+        <>
+          <HomeroomBulkCard
+            classGroupId={classGroupId}
+            homeroomStaffName={homeroomStaffName}
+            subjects={subjects}
+          />
 
-      <AssignTeacherCard
-        classGroupId={classGroupId}
-        subjects={subjects}
-        staffList={staffList}
-      />
+          <AssignTeacherCard
+            classGroupId={classGroupId}
+            subjects={subjects}
+            staffList={staffList}
+          />
+        </>
+      )}
 
       <Card className="overflow-hidden">
         <CardHeader className="space-y-3 border-b border-border pb-4">
@@ -129,15 +135,17 @@ export function ClassAssignmentsTab({
                     {a.staff.fullName}
                   </span>
                 </div>
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Hapus penugasan"
-                  disabled={isPending}
-                  onClick={() => { setDeleteTarget(a); }}
-                >
-                  <Trash2 className="size-4 text-destructive" />
-                </Button>
+                {canManage && (
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Hapus penugasan"
+                    disabled={isPending}
+                    onClick={() => { setDeleteTarget(a); }}
+                  >
+                    <Trash2 className="size-4 text-destructive" />
+                  </Button>
+                )}
               </div>
             ))
           )}
@@ -152,21 +160,23 @@ export function ClassAssignmentsTab({
         />
       </Card>
 
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
-        }}
-        title="Hapus Penugasan Mapel?"
-        description={
-          deleteTarget
-            ? `Penugasan ${deleteTarget.staff.fullName} untuk ${deleteTarget.subject.name} akan dihapus.`
-            : ""
-        }
-        confirmLabel="Hapus"
-        isLoading={isPending}
-        onConfirm={confirmDelete}
-      />
+      {canManage && (
+        <ConfirmDialog
+          open={Boolean(deleteTarget)}
+          onOpenChange={(open) => {
+            if (!open) setDeleteTarget(null);
+          }}
+          title="Hapus Penugasan Mapel?"
+          description={
+            deleteTarget
+              ? `Penugasan ${deleteTarget.staff.fullName} untuk ${deleteTarget.subject.name} akan dihapus.`
+              : ""
+          }
+          confirmLabel="Hapus"
+          isLoading={isPending}
+          onConfirm={confirmDelete}
+        />
+      )}
     </div>
   );
 }

@@ -38,3 +38,15 @@ export function createPermissionAction(
     return next({ ctx });
   });
 }
+
+export function createAnyPermissionAction(
+  requiredAny: readonly Permission[]
+): typeof authedActionClient {
+  return authedActionClient.use(async ({ ctx, next }) => {
+    const allowed = requiredAny.some((perm) => hasPermission(ctx, perm));
+    if (!allowed) {
+      throw new ActionError("Anda tidak memiliki hak akses untuk tindakan ini.");
+    }
+    return next({ ctx });
+  });
+}

@@ -121,6 +121,7 @@ model Role {
   description String?
   permissions String[]
   isSystem    Boolean  @default(false)
+  baseRoleKey String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -129,6 +130,7 @@ model Role {
   invitations Invitation[]
 
   @@unique([schoolId, key])
+  @@index([schoolId])
   @@map("roles")
 }
 

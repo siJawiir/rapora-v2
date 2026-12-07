@@ -4,33 +4,13 @@ import { Hash, MapPin, Phone, User } from "lucide-react";
 import { FormGroup } from "@/components/forms/form-group";
 import { FormInput } from "@/components/forms/form-input";
 import { FormInputOption } from "@/components/forms/form-input-option";
+import {
+  ENTRY_TYPE_OPTIONS,
+  GENDER_OPTIONS,
+  RELATIONSHIP_OPTIONS,
+  RELIGION_OPTIONS,
+} from "@/features/students/constants/student-options";
 import type { UpsertStudentInput } from "@/features/students/schemas/student.schemas";
-
-const GENDER_OPTIONS = [
-  { value: "L", label: "Laki-laki" },
-  { value: "P", label: "Perempuan" },
-];
-
-const RELIGION_OPTIONS = [
-  { value: "ISLAM", label: "Islam" },
-  { value: "KRISTEN", label: "Kristen" },
-  { value: "KATOLIK", label: "Katolik" },
-  { value: "HINDU", label: "Hindu" },
-  { value: "BUDDHA", label: "Buddha" },
-  { value: "KONGHUCU", label: "Konghucu" },
-  { value: "KEPERCAYAAN", label: "Kepercayaan" },
-];
-
-const ENTRY_TYPE_OPTIONS = [
-  { value: "NEW", label: "Peserta Didik Baru" },
-  { value: "TRANSFER_IN", label: "Siswa Pindahan (Mutasi Masuk)" },
-];
-
-const RELATIONSHIP_OPTIONS = [
-  { value: "IBU", label: "Ibu" },
-  { value: "AYAH", label: "Ayah" },
-  { value: "WALI", label: "Wali" },
-];
 
 export function StudentFormSections({
   isEditing,

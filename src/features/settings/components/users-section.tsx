@@ -16,7 +16,12 @@ import { buildWhatsAppShareLink } from "@/server/notifications/channels";
 
 interface UsersSectionProps {
   schoolName: string;
-  roles: { id: string; key: string; name: string }[];
+  roles: {
+    id: string;
+    key: string;
+    name: string;
+    description: string | null;
+  }[];
   memberships: MembershipWithRelations[];
   invitations: InvitationWithRelations[];
   unlinkedStaff: {
@@ -116,7 +121,7 @@ export function UsersSection({
           buildInviteUrl={buildInviteUrl}
           onCopyLink={handleCopyLink}
         />
-        <MembersListCard memberships={memberships} />
+        <MembersListCard memberships={memberships} roles={roles} />
       </div>
 
       <InvitationDialog

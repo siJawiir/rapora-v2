@@ -7,13 +7,19 @@ import {
 } from "@/features/settings/schemas/settings.schemas";
 import {
   ActionError,
-  createPermissionAction,
+  createAnyPermissionAction,
 } from "@/server/actions/safe-action";
 import { PERMISSIONS } from "@/server/authz/permissions";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
 
-export const createAcademicYearAction = createPermissionAction(
-  PERMISSIONS.SCHOOL_MANAGE
+const ACADEMIC_YEAR_PERMISSIONS = [
+  PERMISSIONS.SCHOOL_MANAGE,
+  PERMISSIONS.SETTINGS_MANAGE,
+  PERMISSIONS.CURRICULUM_MANAGE,
+] as const;
+
+export const createAcademicYearAction = createAnyPermissionAction(
+  ACADEMIC_YEAR_PERMISSIONS
 )
   .inputSchema(createAcademicYearSchema)
   .action(async ({ parsedInput, ctx }) => {
@@ -92,8 +98,8 @@ export const createAcademicYearAction = createPermissionAction(
     return { id: created.id };
   });
 
-export const activateTermAction = createPermissionAction(
-  PERMISSIONS.SCHOOL_MANAGE
+export const activateTermAction = createAnyPermissionAction(
+  ACADEMIC_YEAR_PERMISSIONS
 )
   .inputSchema(activateTermSchema)
   .action(async ({ parsedInput, ctx }) => {

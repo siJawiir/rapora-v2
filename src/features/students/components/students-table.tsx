@@ -12,9 +12,15 @@ import type { StudentTableRow } from "@/features/students/schemas/student.schema
 
 interface StudentsTableProps {
   rows: StudentTableRow[];
+  canManage: boolean;
+  canManageUsers: boolean;
 }
 
-export function StudentsTable({ rows }: StudentsTableProps): React.JSX.Element {
+export function StudentsTable({
+  rows,
+  canManage,
+  canManageUsers,
+}: StudentsTableProps): React.JSX.Element {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<StudentTableRow | null>(null);
 
@@ -30,6 +36,32 @@ export function StudentsTable({ rows }: StudentsTableProps): React.JSX.Element {
     setDialogOpen(true);
   }
 
+  const toolbarActions =
+    canManage || canManageUsers ? (
+      <div className="flex flex-wrap items-center gap-2">
+        {canManageUsers && (
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/app/settings/users" />}
+          >
+            <UserPlus className="size-4" />
+            <span>Undang Siswa / Wali</span>
+          </Button>
+        )}
+        {canManage && (
+          <Button size="sm" onClick={openNew}>
+            <Plus className="size-4" />
+            <span>Tambah Siswa</span>
+          </Button>
+        )}
+      </div>
+    ) : undefined;
+
+  const emptyDescription = canManage
+    ? "Tambahkan siswa baru atau undang calon siswa melalui modul SPMB."
+    : "Belum ada data siswa terdaftar di sekolah ini.";
+
   return (
     <>
       <DataTable
@@ -38,7 +70,7 @@ export function StudentsTable({ rows }: StudentsTableProps): React.JSX.Element {
         getRowId={(r) => r.id}
         enableSearch
         searchPlaceholder="Cari nama siswa, NIS, NISN, atau wali..."
-        onEdit={openEdit}
+        onEdit={canManage ? openEdit : undefined}
         renderActions={(row) => (
           <DataTableActionButton
             icon={<Eye className="size-4" />}
@@ -47,31 +79,18 @@ export function StudentsTable({ rows }: StudentsTableProps): React.JSX.Element {
             href={`/app/students/${row.id}`}
           />
         )}
-        toolbarRight={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              render={<Link href="/app/settings/users" />}
-            >
-              <UserPlus className="size-4" />
-              <span>Undang Siswa / Wali</span>
-            </Button>
-            <Button size="sm" onClick={openNew}>
-              <Plus className="size-4" />
-              <span>Tambah Siswa</span>
-            </Button>
-          </div>
-        }
+        toolbarRight={toolbarActions}
         emptyTitle="Belum ada data siswa"
-        emptyDescription="Tambahkan siswa baru atau undang calon siswa melalui modul SPMB."
+        emptyDescription={emptyDescription}
       />
 
-      <StudentDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        editing={editing}
-      />
+      {canManage && (
+        <StudentDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          editing={editing}
+        />
+      )}
     </>
   );
 }

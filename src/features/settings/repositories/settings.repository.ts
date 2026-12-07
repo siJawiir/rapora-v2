@@ -1,4 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { resolveEffectiveSchoolRoles } from "@/features/settings/repositories/roles.repository";
 import { prisma } from "@/server/db/prisma";
 
 export interface SchoolSettingsData {
@@ -101,7 +102,13 @@ export type InvitationWithRelations = Prisma.InvitationGetPayload<{
 
 export interface UsersAndInvitationsData {
   memberships: MembershipWithRelations[];
-  roles: Prisma.RoleGetPayload<Record<string, never>>[];
+  roles: {
+    id: string;
+    key: string;
+    name: string;
+    description: string | null;
+    isLocked: boolean;
+  }[];
   invitations: InvitationWithRelations[];
   unlinkedStaff: {
     id: string;
@@ -125,7 +132,7 @@ export async function getUsersAndInvitationsData(
     unlinkedGuardians,
   ] = await Promise.all([
     prisma.membership.findMany({
-      where: { schoolId },
+      where: { schoolId, status: "ACTIVE" },
       include: {
         user: {
           select: { id: true, name: true, email: true, lastLoginAt: true },
@@ -134,10 +141,7 @@ export async function getUsersAndInvitationsData(
       },
       orderBy: { createdAt: "desc" },
     }),
-    prisma.role.findMany({
-      where: { OR: [{ schoolId: null }, { schoolId }] },
-      orderBy: { name: "asc" },
-    }),
+    resolveEffectiveSchoolRoles(schoolId),
     prisma.invitation.findMany({
       where: { schoolId },
       include: {

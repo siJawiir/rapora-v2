@@ -18,6 +18,7 @@ export interface ServerAuthContext extends AuthzContext {
     isMadrasah: boolean;
   };
   roleKeys: string[];
+  roleNames: string[];
 }
 
 export async function getServerSession(): Promise<
@@ -72,6 +73,7 @@ export async function getServerAuthContext(
     new Set(schoolMemberships.flatMap((m) => m.role.permissions))
   );
   const roleKeys = schoolMemberships.map((m) => m.role.key);
+  const roleNames = schoolMemberships.map((m) => m.role.name);
   const school = schoolMemberships[0].school;
 
   const [staff, student, guardians] = await Promise.all([
@@ -105,6 +107,7 @@ export async function getServerAuthContext(
     schoolId: activeSchoolId,
     permissions,
     roleKeys,
+    roleNames,
     staffId: staff?.id ?? null,
     studentId: student?.id ?? null,
     guardianId: guardians[0]?.id ?? null,
