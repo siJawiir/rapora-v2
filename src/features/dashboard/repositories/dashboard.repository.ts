@@ -1,8 +1,19 @@
 import type { EducationLevel } from "@/generated/prisma/client";
+import {
+  fetchDashboardTasksAndAnnouncements,
+  type DashboardActionTask,
+  type DashboardAnnouncementSummary,
+  type DashboardTaskContext,
+} from "@/features/dashboard/repositories/dashboard-tasks.repository";
 import { prisma } from "@/server/db/prisma";
 import type { ReadinessStep } from "@/types/school.types";
 
-export type { ReadinessStep };
+export type {
+  DashboardActionTask,
+  DashboardAnnouncementSummary,
+  DashboardTaskContext,
+  ReadinessStep,
+};
 
 export interface DashboardAuditItem {
   id: string;
@@ -36,11 +47,14 @@ export interface StaffDashboardData {
   completedSteps: number;
   totalSteps: number;
   recentAudits: DashboardAuditItem[];
+  tasks: DashboardActionTask[];
+  recentAnnouncements: DashboardAnnouncementSummary[];
 }
 
 export async function getStaffDashboardData(
   schoolId: string,
-  activeAcademicYearId?: string | null
+  activeAcademicYearId?: string | null,
+  taskCtx?: DashboardTaskContext
 ): Promise<StaffDashboardData> {
   const yearFilter = activeAcademicYearId
     ? { academicYearId: activeAcademicYearId }
@@ -59,6 +73,7 @@ export async function getStaffDashboardData(
     teachingAssignmentsCount,
     pendingInvitationsCount,
     recentAudits,
+    taskSummary,
   ] = await Promise.all([
     prisma.school.findUnique({
       where: { id: schoolId },
@@ -73,22 +88,14 @@ export async function getStaffDashboardData(
         principalStaffId: true,
       },
     }),
-    prisma.student.count({
-      where: { schoolId, deletedAt: null, status: "ACTIVE" },
-    }),
-    prisma.staff.count({
-      where: { schoolId, deletedAt: null, status: "ACTIVE" },
-    }),
+    prisma.student.count({ where: { schoolId, deletedAt: null, status: "ACTIVE" } }),
+    prisma.staff.count({ where: { schoolId, deletedAt: null, status: "ACTIVE" } }),
     prisma.classGroup.count({ where: { schoolId, ...yearFilter } }),
-    prisma.subject.count({
-      where: { schoolId, deletedAt: null, status: "ACTIVE" },
-    }),
+    prisma.subject.count({ where: { schoolId, deletedAt: null, status: "ACTIVE" } }),
     prisma.gradeLevel.count({ where: { schoolId } }),
     prisma.learningObjective.count({ where: { schoolId, isActive: true } }),
     prisma.gradingPolicy.count({ where: { schoolId } }),
-    prisma.enrollment.count({
-      where: { schoolId, status: "ACTIVE", ...yearFilter },
-    }),
+    prisma.enrollment.count({ where: { schoolId, status: "ACTIVE", ...yearFilter } }),
     prisma.teachingAssignment.count({ where: { schoolId, ...yearFilter } }),
     prisma.invitation.count({
       where: { schoolId, acceptedAt: null, expiresAt: { gt: new Date() } },
@@ -105,6 +112,7 @@ export async function getStaffDashboardData(
         actor: { select: { name: true } },
       },
     }),
+    fetchDashboardTasksAndAnnouncements(schoolId, activeAcademicYearId, taskCtx),
   ]);
 
   const checklist: ReadinessStep[] = [
@@ -118,8 +126,7 @@ export async function getStaffDashboardData(
     {
       key: "curriculum",
       label: "Tingkat kelas, Master Mapel & Kebijakan Nilai",
-      done:
-        gradeLevelsCount > 0 && subjectsCount > 0 && gradingPoliciesCount > 0,
+      done: gradeLevelsCount > 0 && subjectsCount > 0 && gradingPoliciesCount > 0,
       href: "/app/settings/curriculum",
       detail: `${gradeLevelsCount} tingkat · ${subjectsCount} mapel · ${objectivesCount} TP/KD`,
     },
@@ -153,8 +160,6 @@ export async function getStaffDashboardData(
     },
   ];
 
-  const completedSteps = checklist.filter((s) => s.done).length;
-
   return {
     school,
     stats: {
@@ -167,8 +172,10 @@ export async function getStaffDashboardData(
       pendingInvitationsCount,
     },
     checklist,
-    completedSteps,
+    completedSteps: checklist.filter((s) => s.done).length,
     totalSteps: checklist.length,
     recentAudits,
+    tasks: taskSummary.tasks,
+    recentAnnouncements: taskSummary.recentAnnouncements,
   };
 }

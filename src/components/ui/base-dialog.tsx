@@ -59,11 +59,12 @@ export function BaseDialog({
         id={contentId}
         showCloseButton={false}
         className={cn(
-          "flex max-h-[92dvh] flex-col rounded-2xl border border-slate-100 bg-white p-4 shadow-2xl sm:p-6 dark:border-slate-800 dark:bg-card",
+          "inset-x-0 top-auto bottom-0 left-auto flex max-h-[92dvh] max-w-full translate-x-0 translate-y-0 flex-col rounded-t-2xl rounded-b-none border border-b-0 border-slate-100 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border-b sm:p-6 dark:border-slate-800 dark:bg-card",
           sizeClass,
           className
         )}
       >
+        <div className="mx-auto mb-1.5 h-1 w-10 shrink-0 rounded-full bg-border sm:hidden" />
         {title ? (
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800">
             <div className="min-w-0 flex-1">

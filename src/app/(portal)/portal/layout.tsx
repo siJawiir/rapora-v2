@@ -24,12 +24,18 @@ export default async function PortalLayout({
   const isStaffUser = ctx.roleKeys.some(
     (k) => k !== "GUARDIAN" && k !== "STUDENT"
   );
+  const isStudentOnly =
+    ctx.roleKeys.includes("STUDENT") &&
+    !ctx.roleKeys.includes("GUARDIAN") &&
+    !isStaffUser;
 
   return (
     <GuardianPortalShell
       schoolName={ctx.school.name}
       activePeriodLabel={activePeriodLabel}
       isStaffUser={isStaffUser}
+      portalMode={isStudentOnly ? "student" : "guardian"}
+      permissions={[...ctx.permissions]}
     >
       {children}
     </GuardianPortalShell>

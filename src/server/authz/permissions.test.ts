@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  canAccessClassReport,
   canAccessStudent,
+  canApproveClassLeave,
   canCompileClassReport,
+  canManageAssignmentObjectives,
+  canReadAllSchoolReports,
+  canWriteClassAttendance,
   canWriteTeachingAssignment,
   hasPermission,
   PERMISSIONS,
@@ -117,5 +122,66 @@ describe("Authorization & RBAC Engine", () => {
     expect(canAccessStudent(guardianCtx, "stu-anak-1")).toBe(true);
     expect(canAccessStudent(guardianCtx, "stu-anak-lain")).toBe(false);
     expect(hasPermission(guardianCtx, PERMISSIONS.ASSESSMENT_WRITE_OWN)).toBe(false);
+  });
+
+  it("Pembatasan kontekstual absensi, izin kelas, dan bank TP mencegah IDOR lintas kelas/mapel", () => {
+    const attendanceMgrCtx = makeCtx([PERMISSIONS.ATTENDANCE_MANAGE]);
+
+    expect(canWriteClassAttendance(teacherCtx, "cls-5a")).toBe(true);
+    expect(canWriteClassAttendance(teacherCtx, "cls-6b")).toBe(false);
+    expect(canWriteClassAttendance(adminCtx, "cls-6b")).toBe(true);
+    expect(canWriteClassAttendance(guardianCtx, "cls-5a")).toBe(false);
+
+    expect(canApproveClassLeave(teacherCtx, "cls-5a")).toBe(true);
+    expect(canApproveClassLeave(teacherCtx, "cls-6b")).toBe(false);
+    expect(canApproveClassLeave(staffTuCtx, "cls-6b")).toBe(false);
+    expect(canApproveClassLeave(attendanceMgrCtx, "cls-6b")).toBe(true);
+    expect(canApproveClassLeave(principalCtx, "cls-5a")).toBe(false);
+
+    expect(canManageAssignmentObjectives(teacherCtx, "ta-mtk-5a")).toBe(true);
+    expect(canManageAssignmentObjectives(teacherCtx, "ta-ipa-6b")).toBe(false);
+    expect(canManageAssignmentObjectives(vicePrincipalCtx, "ta-ipa-6b")).toBe(
+      true
+    );
+    expect(canManageAssignmentObjectives(counselorCtx, "ta-mtk-5a")).toBe(false);
+  });
+
+  it("Pembatasan rapor memastikan guru hanya mengakses rapor kelas perwaliannya dan pimpinan tetap bisa memantau sekolah", () => {
+    const customTeacherCtx = makeCtx(
+      [
+        PERMISSIONS.REPORT_READ,
+        PERMISSIONS.REPORT_COMPILE_OWN,
+        PERMISSIONS.ASSESSMENT_WRITE_OWN,
+        PERMISSIONS.CLASS_MANAGE,
+        PERMISSIONS.STAFF_READ,
+      ],
+      { homeroomClassGroupIds: ["cls-5a"] }
+    );
+    const subjectTeacherOnlyCtx = makeCtx(
+      [PERMISSIONS.REPORT_READ, PERMISSIONS.ASSESSMENT_WRITE_OWN],
+      { homeroomClassGroupIds: [], teachingAssignmentIds: ["ta-ipa-6b"] }
+    );
+
+    expect(canReadAllSchoolReports(adminCtx)).toBe(true);
+    expect(canReadAllSchoolReports(principalCtx)).toBe(true);
+    expect(canReadAllSchoolReports(vicePrincipalCtx)).toBe(true);
+    expect(canReadAllSchoolReports(staffTuCtx)).toBe(true);
+    expect(canAccessClassReport(staffTuCtx, "cls-6b")).toBe(true);
+
+    expect(canReadAllSchoolReports(teacherCtx)).toBe(false);
+    expect(canAccessClassReport(teacherCtx, "cls-5a")).toBe(true);
+    expect(canAccessClassReport(teacherCtx, "cls-6b")).toBe(false);
+
+    expect(canReadAllSchoolReports(customTeacherCtx)).toBe(false);
+    expect(canAccessClassReport(customTeacherCtx, "cls-5a")).toBe(true);
+    expect(canAccessClassReport(customTeacherCtx, "cls-6b")).toBe(false);
+
+    expect(canReadAllSchoolReports(subjectTeacherOnlyCtx)).toBe(false);
+    expect(canAccessClassReport(subjectTeacherOnlyCtx, "cls-5a")).toBe(false);
+
+    expect(canReadAllSchoolReports(counselorCtx)).toBe(false);
+    expect(canAccessClassReport(counselorCtx, "cls-5a")).toBe(false);
+    expect(canReadAllSchoolReports(guardianCtx)).toBe(false);
+    expect(canAccessClassReport(guardianCtx, "cls-5a")).toBe(false);
   });
 });

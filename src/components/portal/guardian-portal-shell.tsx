@@ -5,13 +5,15 @@ import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PORTAL_MOBILE_NAV, isNavItemActive } from "@/config/navigation";
+import { filterPortalNav, isNavItemActive } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
 interface GuardianPortalShellProps {
   schoolName: string;
   activePeriodLabel: string;
   isStaffUser: boolean;
+  portalMode: "guardian" | "student";
+  permissions: readonly string[];
   children: React.ReactNode;
 }
 
@@ -19,9 +21,12 @@ export function GuardianPortalShell({
   schoolName,
   activePeriodLabel,
   isStaffUser,
+  portalMode,
+  permissions,
   children,
 }: GuardianPortalShellProps): React.JSX.Element {
   const pathname = usePathname();
+  const navItems = filterPortalNav(permissions, portalMode === "student");
 
   return (
     <div className="brand-theme-scope flex min-h-dvh flex-col bg-background">
@@ -36,7 +41,7 @@ export function GuardianPortalShell({
                 {schoolName}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                Portal Orang Tua &amp; Siswa
+                {portalMode === "student" ? "Portal Siswa" : "Portal Orang Tua"}
               </p>
             </div>
           </Link>
@@ -46,15 +51,11 @@ export function GuardianPortalShell({
               {activePeriodLabel}
             </Badge>
             <ThemeToggle variant="icon" />
-            {isStaffUser && (
-              <Button
-                variant="outline"
-                size="xs"
-                render={<Link href="/app" />}
-              >
+            {isStaffUser ? (
+              <Button variant="outline" size="xs" render={<Link href="/app" />}>
                 Area Guru
               </Button>
-            )}
+            ) : null}
           </div>
         </div>
       </header>
@@ -64,11 +65,16 @@ export function GuardianPortalShell({
       </main>
 
       <nav
-        aria-label="Navigasi Portal Wali"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-card/95 backdrop-blur-md"
+        aria-label={portalMode === "student" ? "Navigasi Portal Siswa" : "Navigasi Portal Wali"}
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border/80 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
       >
-        <div className="mx-auto grid h-16 max-w-4xl grid-cols-5 items-center px-2">
-          {PORTAL_MOBILE_NAV.map((item) => {
+        <div
+          className="mx-auto grid h-16 max-w-4xl items-center px-2"
+          style={{
+            gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {navItems.map((item) => {
             const active = isNavItemActive(pathname, item.href);
             const Icon = item.icon;
             return (
@@ -77,14 +83,14 @@ export function GuardianPortalShell({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-xs font-semibold transition-colors",
+                  "flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold transition-colors",
                   active
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 <Icon className="size-4.5" />
-                <span className="truncate">{item.label}</span>
+                <span className="max-w-full truncate px-0.5">{item.label}</span>
               </Link>
             );
           })}

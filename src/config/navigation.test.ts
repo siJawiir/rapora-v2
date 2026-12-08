@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   filterBottomNav,
   filterNavGroups,
+  filterPortalNav,
   filterSettingsNav,
 } from "@/config/navigation";
 import { DEFAULT_ROLE_PERMISSIONS } from "@/server/authz/role-presets";
@@ -26,28 +27,56 @@ describe("RBAC navigation feature mapping", () => {
     expect(filterBottomNav(perms)).toHaveLength(5);
   });
 
-  it("TEACHER melihat modul mengajar/penilaian/rapor tetapi bukan setup, staf, spmb, atau pengaturan", () => {
+  it("TEACHER hanya melihat 6 menu inti guru dan 5 menu harian pada bottom nav", () => {
     const perms = DEFAULT_ROLE_PERMISSIONS.TEACHER.permissions;
     const hrefs = getHrefs(perms);
     expect(hrefs).toEqual([
       "/app",
-      "/app/students",
-      "/app/classes",
       "/app/teaching",
       "/app/attendance",
       "/app/assessments",
       "/app/report-cards",
-      "/app/graduation",
-      "/app/analytics",
       "/app/messages",
     ]);
     expect(filterSettingsNav(perms)).toHaveLength(0);
     expect(filterBottomNav(perms).map((i) => i.href)).toEqual([
       "/app",
-      "/app/classes",
-      "/app/students",
+      "/app/attendance",
+      "/app/assessments",
       "/app/report-cards",
+      "/app/messages",
     ]);
+  });
+
+  it("Portal Orang Tua melihat 5 tab dan Portal Siswa melihat 4 tab tanpa Pesan", () => {
+    const guardianNav = filterPortalNav(
+      DEFAULT_ROLE_PERMISSIONS.GUARDIAN.permissions,
+      false
+    );
+    expect(guardianNav.map((i) => i.href)).toEqual([
+      "/portal",
+      "/portal/report-cards",
+      "/portal/attendance",
+      "/portal/habits",
+      "/portal/messages",
+    ]);
+    expect(guardianNav.find((i) => i.href === "/portal/attendance")?.label).toBe(
+      "Absen & Izin"
+    );
+
+    const studentNav = filterPortalNav(
+      DEFAULT_ROLE_PERMISSIONS.STUDENT.permissions,
+      true
+    );
+    expect(studentNav.map((i) => i.href)).toEqual([
+      "/portal",
+      "/portal/report-cards",
+      "/portal/attendance",
+      "/portal/habits",
+    ]);
+    expect(studentNav.find((i) => i.href === "/portal/attendance")?.label).toBe(
+      "Kehadiran"
+    );
   });
 
   it("PRINCIPAL dapat melihat Audit Log di pengaturan tanpa menu edit sekolah/kurikulum/users", () => {

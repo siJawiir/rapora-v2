@@ -142,3 +142,57 @@ export function canCompileClassReport(
   if (!hasPermission(ctx, PERMISSIONS.REPORT_COMPILE_OWN)) return false;
   return Boolean(ctx.homeroomClassGroupIds?.includes(classGroupId));
 }
+
+export function canReadAllSchoolReports(
+  ctx: Pick<AuthzContext, "permissions">
+): boolean {
+  if (hasPermission(ctx, PERMISSIONS.ALL)) return true;
+  if (hasPermission(ctx, PERMISSIONS.REPORT_APPROVE)) return true;
+  if (hasPermission(ctx, PERMISSIONS.REPORT_PUBLISH)) return true;
+  if (
+    hasPermission(ctx, PERMISSIONS.REPORT_READ) &&
+    !hasPermission(ctx, PERMISSIONS.REPORT_COMPILE_OWN) &&
+    !hasPermission(ctx, PERMISSIONS.ASSESSMENT_WRITE_OWN)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function canAccessClassReport(
+  ctx: AuthzContext,
+  classGroupId: string
+): boolean {
+  if (canReadAllSchoolReports(ctx)) return true;
+  return Boolean(ctx.homeroomClassGroupIds?.includes(classGroupId));
+}
+
+export function canWriteClassAttendance(
+  ctx: AuthzContext,
+  classGroupId: string
+): boolean {
+  if (hasPermission(ctx, PERMISSIONS.ATTENDANCE_MANAGE)) return true;
+  if (!hasPermission(ctx, PERMISSIONS.ATTENDANCE_WRITE_OWN)) return false;
+  return Boolean(ctx.homeroomClassGroupIds?.includes(classGroupId));
+}
+
+export function canApproveClassLeave(
+  ctx: AuthzContext,
+  classGroupId: string
+): boolean {
+  if (hasPermission(ctx, PERMISSIONS.ATTENDANCE_MANAGE)) return true;
+  if (!hasPermission(ctx, PERMISSIONS.LEAVE_REQUEST_APPROVE)) return false;
+  return (
+    Boolean(ctx.homeroomClassGroupIds?.includes(classGroupId)) ||
+    hasPermission(ctx, PERMISSIONS.CLASS_MANAGE)
+  );
+}
+
+export function canManageAssignmentObjectives(
+  ctx: AuthzContext,
+  teachingAssignmentId: string
+): boolean {
+  if (hasPermission(ctx, PERMISSIONS.CURRICULUM_MANAGE)) return true;
+  if (!hasPermission(ctx, PERMISSIONS.OBJECTIVES_MANAGE_OWN)) return false;
+  return Boolean(ctx.teachingAssignmentIds?.includes(teachingAssignmentId));
+}

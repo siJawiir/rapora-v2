@@ -1,20 +1,80 @@
-import { cn } from "@/lib/utils";
-import type * as React from "react";
+"use client";
 
-function Textarea({
-  className,
-  ...props
-}: React.ComponentProps<"textarea">): React.JSX.Element {
-  return (
-    <textarea
-      data-slot="textarea"
-      className={cn(
-        "flex min-h-24 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:bg-muted/50 disabled:text-muted-foreground aria-invalid:border-rose-400 aria-invalid:ring-2 aria-invalid:ring-rose-500/20",
-        className
-      )}
-      {...props}
-    />
-  );
+import * as React from "react";
+import { Scrollable } from "@/components/ui/scrollable";
+import { cn } from "@/lib/utils";
+
+export interface TextareaProps extends React.ComponentProps<"textarea"> {
+  containerClassName?: string;
+  autoGrow?: boolean;
 }
 
-export { Textarea };
+function assignTextareaRef(
+  forwardedRef: React.ForwardedRef<HTMLTextAreaElement>,
+  innerRef: React.RefObject<HTMLTextAreaElement | null>,
+  node: HTMLTextAreaElement | null
+): void {
+  innerRef.current = node;
+  if (typeof forwardedRef === "function") {
+    forwardedRef(node);
+  } else if (forwardedRef) {
+    forwardedRef.current = node;
+  }
+}
+
+export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+  (
+    {
+      className,
+      containerClassName,
+      autoGrow = false,
+      rows,
+      disabled,
+      style,
+      ...props
+    },
+    ref
+  ): React.JSX.Element => {
+    const innerRef = React.useRef<HTMLTextAreaElement | null>(null);
+    const mergedStyle: React.CSSProperties | undefined = rows
+      ? { minHeight: `${rows * 1.45 + 1}rem`, ...style }
+      : style;
+
+    return (
+      <Scrollable
+        data-slot="textarea"
+        onClick={() => {
+          if (!disabled) {
+            innerRef.current?.focus();
+          }
+        }}
+        className={cn(
+          "w-full cursor-text rounded-xl border border-border bg-background transition-colors",
+          "focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20",
+          "has-[textarea[aria-invalid=true]]:border-rose-400 has-[textarea[aria-invalid=true]]:ring-2 has-[textarea[aria-invalid=true]]:ring-rose-500/20",
+          disabled && "cursor-not-allowed bg-muted/50 opacity-70",
+          !autoGrow && "max-h-56",
+          containerClassName
+        )}
+      >
+        <textarea
+          ref={(node) => {
+            assignTextareaRef(ref, innerRef, node);
+          }}
+          rows={rows}
+          disabled={disabled}
+          style={mergedStyle}
+          data-slot="textarea-input"
+          className={cn(
+            "textarea-autogrow block w-full resize-none border-0 bg-transparent px-3 py-2 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground",
+            !rows && "min-h-24",
+            className
+          )}
+          {...props}
+        />
+      </Scrollable>
+    );
+  }
+);
+
+Textarea.displayName = "Textarea";

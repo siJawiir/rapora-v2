@@ -1,0 +1,157 @@
+"use client";
+
+import { BarChart2, CalendarCheck2, FileClock } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import type { OptionItem } from "@/components/ui/input-option";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AttendanceFilterBar } from "@/features/attendance/components/attendance-filter-bar";
+import { AttendanceRecapTable } from "@/features/attendance/components/attendance-recap-table";
+import { AttendanceRecapToolbar } from "@/features/attendance/components/attendance-recap-toolbar";
+import { DailyAttendanceSheet } from "@/features/attendance/components/daily-attendance-sheet";
+import { LeaveRequestsPanel } from "@/features/attendance/components/leave-requests-panel";
+import type { AttendancePageData } from "@/features/attendance/types/attendance.types";
+import { getTodayDateKey } from "@/features/attendance/utils/attendance-helpers";
+
+interface AttendanceWorkspaceProps {
+  data: AttendancePageData;
+  canWrite: boolean;
+  canApproveLeave: boolean;
+  activeTab: "daily" | "leaves" | "recap";
+}
+
+export function AttendanceWorkspace({
+  data,
+  canWrite,
+  canApproveLeave,
+  activeTab,
+}: AttendanceWorkspaceProps): React.JSX.Element {
+  const router = useRouter();
+  const activeClass = data.activeClassGroup;
+  const [recapSearch, setRecapSearch] = useState("");
+
+  const classOptions: OptionItem[] = useMemo(
+    () =>
+      data.classGroups.map((cg) => ({
+        value: cg.id,
+        label: `${cg.name} (${cg.gradeLevelName})`,
+        description: cg.isHomeroom
+          ? "Perwalian Saya"
+          : cg.homeroomStaffName ?? "Belum ada wali kelas",
+      })),
+    [data.classGroups]
+  );
+
+  const pendingLeavesCount = useMemo(
+    () => data.leaveRequests.filter((lv) => lv.status === "PENDING").length,
+    [data.leaveRequests]
+  );
+
+  const filteredRecapRows = useMemo(() => {
+    const q = recapSearch.trim().toLowerCase();
+    if (!q) return data.recapRows;
+    return data.recapRows.filter(
+      (r) =>
+        r.fullName.toLowerCase().includes(q) ||
+        (r.nis?.toLowerCase().includes(q) ?? false)
+    );
+  }, [data.recapRows, recapSearch]);
+
+  function pushQuery(updates: {
+    classId?: string;
+    date?: string;
+    month?: string;
+    tab?: string;
+  }): void {
+    const params = new URLSearchParams();
+    params.set("classId", updates.classId ?? activeClass?.id ?? "");
+    params.set("date", updates.date ?? data.dateKey);
+    params.set("month", updates.month ?? data.monthKey);
+    params.set("tab", updates.tab ?? activeTab);
+    router.push(`/app/attendance?${params.toString()}`);
+  }
+
+  if (!activeClass) {
+    return (
+      <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+        Tidak ada rombel yang dapat diakses untuk pengisian absensi.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <AttendanceFilterBar
+        activeClass={activeClass}
+        classOptions={classOptions}
+        dateKey={data.dateKey}
+        todayKey={getTodayDateKey()}
+        onClassChange={(nextId) => { pushQuery({ classId: nextId }); }}
+        onDateChange={(nextDate) => { pushQuery({ date: nextDate }); }}
+      />
+
+      <Tabs
+        value={activeTab}
+        onValueChange={(nextTab) => { pushQuery({ tab: String(nextTab) }); }}
+        className="space-y-4"
+      >
+        <TabsList>
+          <TabsTrigger value="daily" className="gap-1.5">
+            <CalendarCheck2 className="size-4" />
+            <span>Input Harian ({data.dailyRows.length})</span>
+          </TabsTrigger>
+          <TabsTrigger value="leaves" className="gap-1.5">
+            <FileClock className="size-4" />
+            <span>Izin &amp; Sakit</span>
+            {pendingLeavesCount > 0 && (
+              <Badge variant="warning" className="ml-0.5 px-1.5 py-0 text-[10px]">
+                {pendingLeavesCount}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="recap" className="gap-1.5">
+            <BarChart2 className="size-4" />
+            <span>Rekap Kehadiran</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="daily">
+          <DailyAttendanceSheet
+            key={`${activeClass.id}-${data.dateKey}-${String(data.hasSavedAnyDaily)}`}
+            classGroupId={activeClass.id}
+            dateKey={data.dateKey}
+            rows={data.dailyRows}
+            hasSavedAnyDaily={data.hasSavedAnyDaily}
+            canWrite={canWrite}
+          />
+        </TabsContent>
+
+        <TabsContent value="leaves">
+          <LeaveRequestsPanel
+            classGroupId={activeClass.id}
+            defaultDateKey={data.dateKey}
+            students={data.dailyRows}
+            leaveRequests={data.leaveRequests}
+            canWrite={canWrite}
+            canApprove={canApproveLeave}
+          />
+        </TabsContent>
+
+        <TabsContent value="recap">
+          <AttendanceRecapToolbar
+            search={recapSearch}
+            onSearchChange={setRecapSearch}
+            totalFiltered={filteredRecapRows.length}
+            monthKey={data.monthKey}
+            monthOptions={data.monthOptions}
+            onMonthChange={(nextMonth) => {
+              pushQuery({ month: nextMonth, tab: "recap" });
+            }}
+          />
+          <AttendanceRecapTable rows={filteredRecapRows} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

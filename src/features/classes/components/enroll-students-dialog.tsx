@@ -8,6 +8,7 @@ import { FormDialogFooter } from "@/components/forms/form-dialog-footer";
 import { BaseDialog } from "@/components/ui/base-dialog";
 import { Button } from "@/components/ui/button";
 import { ListSearchInput } from "@/components/ui/pagination-bar";
+import { Scrollable } from "@/components/ui/scrollable";
 import { enrollStudentsAction } from "@/features/classes/actions/class-group.actions";
 import { cn } from "@/lib/utils";
 
@@ -118,40 +119,42 @@ export function EnrollStudentsDialog({
           </div>
         </div>
 
-        <div className="max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border">
-          {filtered.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-              {emptyText}
-            </p>
-          ) : (
-            filtered.map((st) => {
-              const checked = selectedIds.includes(st.id);
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => { toggleStudent(st.id); }}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/40",
-                    checked && "bg-primary/6 hover:bg-primary/8"
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-                    {st.fullName}
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {st.gender} · {st.nisn ?? "-"}
-                  </span>
-                  {checked ? (
-                    <Check className="size-4 shrink-0 text-primary" />
-                  ) : (
-                    <span className="size-4 shrink-0 rounded-sm border border-border" />
-                  )}
-                </button>
-              );
-            })
-          )}
-        </div>
+        <Scrollable className="max-h-72 rounded-lg border border-border">
+          <div className="divide-y divide-border">
+            {filtered.length === 0 ? (
+              <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                {emptyText}
+              </p>
+            ) : (
+              filtered.map((st) => {
+                const checked = selectedIds.includes(st.id);
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => { toggleStudent(st.id); }}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/40",
+                      checked && "bg-primary/6 hover:bg-primary/8"
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+                      {st.fullName}
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                      {st.gender} · {st.nisn ?? "-"}
+                    </span>
+                    {checked ? (
+                      <Check className="size-4 shrink-0 text-primary" />
+                    ) : (
+                      <span className="size-4 shrink-0 rounded-sm border border-border" />
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </Scrollable>
 
         <FormDialogFooter
           isSubmitting={isPending}

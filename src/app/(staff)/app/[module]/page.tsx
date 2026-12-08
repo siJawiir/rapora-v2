@@ -1,11 +1,6 @@
 import {
   BarChart3,
-  BookOpenCheck,
-  CalendarCheck2,
-  ClipboardList,
-  FileCheck2,
   GraduationCap,
-  MessageSquare,
   Settings,
   UserPlus,
   Users,
@@ -24,29 +19,6 @@ import { requirePagePermission } from "@/server/authz/guards";
 import { PERMISSIONS } from "@/server/authz/permissions";
 
 const MODULE_META = {
-  teaching: {
-    title: "Kelas Saya & Penugasan",
-    phase: "Fase 1 & 3",
-    icon: BookOpenCheck,
-    requiredPermissions: [
-      PERMISSIONS.ASSESSMENT_WRITE_OWN,
-      PERMISSIONS.REPORT_COMPILE_OWN,
-    ],
-    description:
-      "Daftar rombel dan mata pelajaran yang Anda ampu, lengkap dengan bank TP/KD, gradebook massal, dan submit nilai rapor.",
-  },
-  attendance: {
-    title: "Absensi Harian & Izin Online",
-    phase: "Fase 2",
-    icon: CalendarCheck2,
-    requiredPermissions: [
-      PERMISSIONS.ATTENDANCE_READ,
-      PERMISSIONS.ATTENDANCE_WRITE_OWN,
-      PERMISSIONS.ATTENDANCE_MANAGE,
-    ],
-    description:
-      "Input absensi harian 1-tap (default Hadir), persetujuan izin/sakit dari orang tua, dan rekap otomatis ke rapor.",
-  },
   students: {
     title: "Data Induk Siswa & Rombel",
     phase: "Fase 1",
@@ -54,31 +26,6 @@ const MODULE_META = {
     requiredPermissions: [PERMISSIONS.STUDENT_READ, PERMISSIONS.STUDENT_MANAGE],
     description:
       "Profil siswa 360°, penempatan rombel, relasi kakak-adik ke wali murid, impor Excel/Dapodik, dan migrasi data v1.",
-  },
-  assessments: {
-    title: "Asesmen & Gradebook",
-    phase: "Fase 3",
-    icon: ClipboardList,
-    requiredPermissions: [
-      PERMISSIONS.ASSESSMENT_READ,
-      PERMISSIONS.ASSESSMENT_WRITE_OWN,
-      PERMISSIONS.ASSESSMENT_MANAGE,
-    ],
-    description:
-      "Gradebook spreadsheet untuk Kurikulum Nasional & K-13 (KI-3/KI-4), remedial otomatis, observasi PAUD, kokurikuler 8 dimensi/P5RA, dan ekskul.",
-  },
-  "report-cards": {
-    title: "Rapor Digital & Workflow Approval",
-    phase: "Fase 4",
-    icon: FileCheck2,
-    requiredPermissions: [
-      PERMISSIONS.REPORT_READ,
-      PERMISSIONS.REPORT_COMPILE_OWN,
-      PERMISSIONS.REPORT_APPROVE,
-      PERMISSIONS.REPORT_PUBLISH,
-    ],
-    description:
-      "Papan progres kelas, draf deskripsi & catatan wali kelas berbasis DeepSeek AI, persetujuan kepala sekolah, snapshot QR, dan cetak PDF massal.",
   },
   graduation: {
     title: "Kenaikan Kelas, Kelulusan & Mutasi",
@@ -113,17 +60,6 @@ const MODULE_META = {
     ],
     description:
       "Early warning siswa berisiko, distribusi nilai, ketercapaian TP/KD, QA check rapor, dan asisten analitik berbasis DeepSeek.",
-  },
-  messages: {
-    title: "Pengumuman & Pesan Guru–Wali",
-    phase: "Fase 2 & 5",
-    icon: MessageSquare,
-    requiredPermissions: [
-      PERMISSIONS.ANNOUNCEMENT_MANAGE,
-      PERMISSIONS.MESSAGE_USE,
-    ],
-    description:
-      "Pengumuman bertarget, percakapan guru & orang tua per siswa, notifikasi in-app/email gratis, dan link share WhatsApp.",
   },
   settings: {
     title: "Pengaturan Sekolah & Master Data",

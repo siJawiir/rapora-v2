@@ -36,7 +36,7 @@ export function PortalSidebar(): React.JSX.Element {
     <>
       <aside
         className={cn(
-          "sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-border bg-card text-foreground transition-all duration-200 lg:flex",
+          "sticky top-0 z-40 hidden h-screen shrink-0 flex-col border-r border-border bg-card text-foreground transition-all duration-200 lg:flex print:hidden",
           isCollapsed ? "w-16" : "w-60"
         )}
       >

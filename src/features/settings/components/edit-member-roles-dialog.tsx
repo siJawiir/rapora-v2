@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { FormDialogFooter } from "@/components/forms/form-dialog-footer";
 import { BaseDialog } from "@/components/ui/base-dialog";
+import { Scrollable } from "@/components/ui/scrollable";
 import { Switch } from "@/components/ui/switch";
 import { updateUserRolesAction } from "@/features/settings/actions/member-role.actions";
 
@@ -80,37 +81,39 @@ export function EditMemberRolesDialog({
       size="md"
     >
       <form onSubmit={handleSave} className="space-y-4 pt-4">
-        <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
-          {roles.map((role) => {
-            const checked = selectedIds.includes(role.id);
-            return (
-              <label
-                key={role.id}
-                className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5 transition-colors hover:bg-muted/35"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <span className="block text-sm font-medium text-foreground">
-                    {role.name}
-                  </span>
-                  {role.description && (
-                    <span className="block text-xs text-muted-foreground">
-                      {role.description}
+        <Scrollable className="max-h-80 pr-1">
+          <div className="space-y-2">
+            {roles.map((role) => {
+              const checked = selectedIds.includes(role.id);
+              return (
+                <label
+                  key={role.id}
+                  className="flex cursor-pointer items-start justify-between gap-3 rounded-lg border border-border px-3 py-2.5 transition-colors hover:bg-muted/35"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <span className="block text-sm font-medium text-foreground">
+                      {role.name}
                     </span>
-                  )}
-                </div>
-                <Switch
-                  size="sm"
-                  checked={checked}
-                  disabled={isPending}
-                  onCheckedChange={(next) => {
-                    toggleRole(role.id, next);
-                  }}
-                  aria-label={role.name}
-                />
-              </label>
-            );
-          })}
-        </div>
+                    {role.description && (
+                      <span className="block text-xs text-muted-foreground">
+                        {role.description}
+                      </span>
+                    )}
+                  </div>
+                  <Switch
+                    size="sm"
+                    checked={checked}
+                    disabled={isPending}
+                    onCheckedChange={(next) => {
+                      toggleRole(role.id, next);
+                    }}
+                    aria-label={role.name}
+                  />
+                </label>
+              );
+            })}
+          </div>
+        </Scrollable>
 
         <FormDialogFooter
           isSubmitting={isPending}

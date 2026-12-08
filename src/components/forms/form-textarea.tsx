@@ -53,10 +53,7 @@ export function FormTextarea<T extends FieldValues>({
         id={name}
         {...register(name)}
         aria-invalid={hasError}
-        className={cn(
-          hasError && "border-rose-500 focus-visible:ring-rose-500/20",
-          className
-        )}
+        className={className}
         {...props}
       />
 

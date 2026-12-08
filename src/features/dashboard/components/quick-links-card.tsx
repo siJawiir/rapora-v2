@@ -2,8 +2,10 @@ import {
   ArrowRight,
   BookOpen,
   BookOpenCheck,
+  CalendarCheck2,
   ClipboardList,
   FileCheck2,
+  MessageSquare,
   School,
   UserCheck,
   UserPlus,
@@ -11,17 +13,25 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { hasAnyPermission } from "@/config/navigation";
+import { hasAnyPermission, isPureTeacherPermissions } from "@/config/navigation";
 import { PERMISSIONS, type Permission } from "@/server/authz/permissions";
 
 interface QuickLinkItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  requiredPermissions: readonly Permission[];
+  requiredPermissions?: readonly Permission[];
 }
 
-const QUICK_LINKS: readonly QuickLinkItem[] = [
+const TEACHER_QUICK_LINKS: readonly QuickLinkItem[] = [
+  { href: "/app/attendance", label: "Absensi Harian", icon: CalendarCheck2 },
+  { href: "/app/assessments", label: "Input Penilaian", icon: ClipboardList },
+  { href: "/app/teaching", label: "Kelas Saya & TP/KD", icon: BookOpenCheck },
+  { href: "/app/report-cards", label: "Rapor Digital", icon: FileCheck2 },
+  { href: "/app/messages", label: "Pengumuman & Pesan", icon: MessageSquare },
+];
+
+const STAFF_QUICK_LINKS: readonly QuickLinkItem[] = [
   {
     href: "/app/teaching",
     label: "Kelas Saya & Mengajar",
@@ -33,7 +43,7 @@ const QUICK_LINKS: readonly QuickLinkItem[] = [
   },
   {
     href: "/app/assessments",
-    label: "Asesmen & Gradebook",
+    label: "Penilaian",
     icon: ClipboardList,
     requiredPermissions: [
       PERMISSIONS.ASSESSMENT_READ,
@@ -94,18 +104,20 @@ interface QuickLinksCardProps {
 export function QuickLinksCard({
   permissions,
 }: QuickLinksCardProps): React.JSX.Element {
-  const visibleLinks = QUICK_LINKS.filter((item) =>
-    hasAnyPermission(permissions, item.requiredPermissions)
-  ).slice(0, 6);
+  const visibleLinks = isPureTeacherPermissions(permissions)
+    ? TEACHER_QUICK_LINKS
+    : STAFF_QUICK_LINKS.filter((item) =>
+        hasAnyPermission(permissions, item.requiredPermissions)
+      ).slice(0, 6);
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="border-b border-border px-5 py-4">
+      <div className="border-b border-border px-4 py-3.5 sm:px-5">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
           Akses Cepat
         </h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Modul yang tersedia sesuai peran Anda.
+          Menu utama sesuai peran Anda.
         </p>
       </div>
 
@@ -116,7 +128,7 @@ export function QuickLinksCard({
             <Link
               key={item.href}
               href={item.href}
-              className="flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-muted/40"
+              className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-5"
             >
               <span className="flex items-center gap-2.5 text-sm font-medium text-foreground">
                 <Icon className="size-4 text-muted-foreground" />

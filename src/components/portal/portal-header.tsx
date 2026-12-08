@@ -22,7 +22,7 @@ export function PortalHeader(): React.JSX.Element {
   const canUseMessages = hasAnyPermission(permissions, MESSAGE_PERMISSIONS);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/95 px-3 backdrop-blur-md sm:gap-3 sm:px-6 lg:pl-7">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/95 px-3 backdrop-blur-md sm:gap-3 sm:px-6 lg:pl-7 print:hidden">
       <div className="flex min-w-0 items-center gap-2">
         <Button
           type="button"

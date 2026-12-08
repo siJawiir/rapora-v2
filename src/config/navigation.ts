@@ -16,8 +16,12 @@ import {
 } from "lucide-react";
 import {
   PORTAL_MOBILE_NAV,
+  TEACHER_MOBILE_BOTTOM_NAV,
+  TEACHER_NAV_GROUPS,
+  filterPortalNav,
   hasAnyPermission,
   isNavItemActive,
+  isPureTeacherPermissions,
   type NavGroup,
   type NavItem,
 } from "@/config/navigation-helpers";
@@ -33,9 +37,11 @@ export {
   PORTAL_MOBILE_NAV,
   SETTINGS_HUB_PERMISSIONS,
   SETTINGS_NAV_ITEMS,
+  filterPortalNav,
   filterSettingsNav,
   hasAnyPermission,
   isNavItemActive,
+  isPureTeacherPermissions,
   type NavGroup,
   type NavItem,
   type SettingsNavItem,
@@ -115,7 +121,7 @@ export const STAFF_NAV_GROUPS: NavGroup[] = [
     label: "Penilaian & Rapor",
     items: [
       {
-        label: "Asesmen & Gradebook",
+        label: "Penilaian",
         href: "/app/assessments",
         icon: ClipboardList,
         requiredPermissions: [
@@ -196,52 +202,22 @@ export const STAFF_NAV_GROUPS: NavGroup[] = [
 
 export const STAFF_MOBILE_BOTTOM_NAV: NavItem[] = [
   { label: "Beranda", href: "/app", icon: Home },
-  {
-    label: "Rombel",
-    href: "/app/classes",
-    icon: School,
-    requiredPermissions: [PERMISSIONS.CLASS_READ, PERMISSIONS.CLASS_MANAGE],
-  },
-  {
-    label: "Siswa",
-    href: "/app/students",
-    icon: Users,
-    requiredPermissions: [PERMISSIONS.STUDENT_READ, PERMISSIONS.STUDENT_MANAGE],
-  },
-  {
-    label: "Rapor",
-    href: "/app/report-cards",
-    icon: FileCheck2,
-    requiredPermissions: [
-      PERMISSIONS.REPORT_READ,
-      PERMISSIONS.REPORT_COMPILE_OWN,
-      PERMISSIONS.REPORT_APPROVE,
-      PERMISSIONS.REPORT_PUBLISH,
-    ],
-  },
-  {
-    label: "Pengaturan",
-    href: "/app/settings",
-    icon: Settings,
-    requiredPermissions: SETTINGS_HUB_PERMISSIONS,
-  },
+  { label: "Rombel", href: "/app/classes", icon: School, requiredPermissions: [PERMISSIONS.CLASS_READ, PERMISSIONS.CLASS_MANAGE] },
+  { label: "Siswa", href: "/app/students", icon: Users, requiredPermissions: [PERMISSIONS.STUDENT_READ, PERMISSIONS.STUDENT_MANAGE] },
+  { label: "Rapor", href: "/app/report-cards", icon: FileCheck2, requiredPermissions: [PERMISSIONS.REPORT_READ, PERMISSIONS.REPORT_COMPILE_OWN, PERMISSIONS.REPORT_APPROVE, PERMISSIONS.REPORT_PUBLISH] },
+  { label: "Pengaturan", href: "/app/settings", icon: Settings, requiredPermissions: SETTINGS_HUB_PERMISSIONS },
 ];
 
-export function filterNavGroups(
-  userPermissions: readonly string[]
-): NavGroup[] {
+export function filterNavGroups(userPermissions: readonly string[]): NavGroup[] {
+  if (isPureTeacherPermissions(userPermissions)) return TEACHER_NAV_GROUPS;
   return STAFF_NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) =>
-      hasAnyPermission(userPermissions, item.requiredPermissions)
-    ),
+    items: group.items.filter((item) => hasAnyPermission(userPermissions, item.requiredPermissions)),
   })).filter((group) => group.items.length > 0);
 }
 
 export function filterBottomNav(userPermissions: readonly string[]): NavItem[] {
-  const filtered = STAFF_MOBILE_BOTTOM_NAV.filter((item) =>
-    hasAnyPermission(userPermissions, item.requiredPermissions)
-  );
-  if (filtered.length > 0) return filtered;
-  return STAFF_MOBILE_BOTTOM_NAV.slice(0, 1);
+  if (isPureTeacherPermissions(userPermissions)) return TEACHER_MOBILE_BOTTOM_NAV;
+  const filtered = STAFF_MOBILE_BOTTOM_NAV.filter((item) => hasAnyPermission(userPermissions, item.requiredPermissions));
+  return filtered.length > 0 ? filtered : STAFF_MOBILE_BOTTOM_NAV.slice(0, 1);
 }
