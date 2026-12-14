@@ -4,7 +4,8 @@ import { TeachingDetailTabs } from "@/features/teaching/components/teaching-deta
 import { getTeachingAssignmentDetail } from "@/features/teaching/repositories/teaching-detail.repository";
 import { requirePagePermission } from "@/server/authz/guards";
 import {
-  canManageAssignmentObjectives,
+  canCompileClassReport,
+  canWriteTeachingAssignment,
   hasPermission,
   PERMISSIONS,
 } from "@/server/authz/permissions";
@@ -45,15 +46,20 @@ export default async function TeachingAssignmentDetailPage({
     redirect("/app?denied=1");
   }
 
-  const canManageObjectives = canManageAssignmentObjectives(ctx, assignmentId);
+  const canManageObjectives = hasPermission(ctx, PERMISSIONS.CURRICULUM_MANAGE);
+  const canWritePhotos =
+    canWriteTeachingAssignment(ctx, assignmentId) ||
+    canCompileClassReport(ctx, detail.classGroup.id);
 
   return (
     <div className="space-y-6">
       <TeachingDetailHeader detail={detail} />
       <TeachingDetailTabs
         detail={detail}
+        termId={periodCtx.activeTerm?.id ?? null}
         termName={periodCtx.activeTerm?.name ?? "Berjalan"}
         canManageObjectives={canManageObjectives}
+        canWritePhotos={canWritePhotos}
       />
     </div>
   );

@@ -25,6 +25,8 @@ export const upsertAssessmentSchema = z.object({
   maxScore: z.number().min(1).max(1000).default(100),
   weight: z.number().min(0.1).max(100).default(1),
   objectiveIds: z.array(z.uuid()),
+  parallelAssignmentIds: z.array(z.uuid()).optional(),
+  syncToParallel: z.boolean().optional(),
 });
 
 export const assessmentFormSchema = z.object({
@@ -48,9 +50,16 @@ export const assessmentFormSchema = z.object({
   maxScore: z.number().min(1, "Skor maksimal minimal 1.").max(1000, "Maksimal 1000."),
   weight: z.number().min(0.1, "Bobot minimal 0.1.").max(100, "Bobot maksimal 100."),
   objectiveIds: z.array(z.uuid()),
+  parallelAssignmentIds: z.array(z.uuid()),
+  syncToParallel: z.boolean(),
 });
 
 export type AssessmentFormValues = z.infer<typeof assessmentFormSchema>;
+
+export const syncLevelTemplatesSchema = z.object({
+  teachingAssignmentId: z.uuid(),
+  termId: z.uuid(),
+});
 
 export const deleteAssessmentSchema = z.object({
   id: z.uuid(),

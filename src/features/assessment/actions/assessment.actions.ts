@@ -6,6 +6,11 @@ import {
   saveAssessmentScoresSchema,
   upsertAssessmentSchema,
 } from "@/features/assessment/schemas/assessment.schemas";
+import {
+  createAssessmentsWithOptionalBlueprint,
+  resolveScopedObjectiveAndParallelIds,
+  updateAssessmentWithOptionalSync,
+} from "@/features/assessment/services/assessment-blueprint.service";
 import { parseDateKeyToUtc } from "@/features/assessment/utils/policy-resolver";
 import { emptyToNull } from "@/lib/utils";
 import {
@@ -14,6 +19,7 @@ import {
 } from "@/server/actions/safe-action";
 import {
   canWriteTeachingAssignment,
+  hasPermission,
   PERMISSIONS,
 } from "@/server/authz/permissions";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
@@ -33,22 +39,24 @@ export const upsertAssessmentAction = createAnyPermissionAction([
       throw new ActionError("Anda tidak berhak mengelola asesmen kelas ini.");
     }
 
-    const validObjectives =
-      parsedInput.objectiveIds.length > 0
-        ? await prisma.learningObjective.findMany({
-            where: {
-              id: { in: parsedInput.objectiveIds },
-              schoolId: ctx.schoolId,
-              subjectId: ta.subjectId,
-              gradeLevelId: ta.classGroup.gradeLevelId,
-            },
-            select: { id: true },
-          })
-        : [];
-    const objectiveIds = validObjectives.map((o) => o.id);
+    const { objectiveIds, parallelAssignmentIds: validParallelIds } =
+      await resolveScopedObjectiveAndParallelIds({
+        schoolId: ctx.schoolId,
+        academicYearId: ta.academicYearId,
+        gradeLevelId: ta.classGroup.gradeLevelId,
+        subjectId: ta.subjectId,
+        objectiveIds: parsedInput.objectiveIds,
+        requestedParallelIds: parsedInput.parallelAssignmentIds ?? [],
+        isCreating: !parsedInput.id,
+        canWriteId: (id) => canWriteTeachingAssignment(ctx, id),
+      });
     const dateUtc = parseDateKeyToUtc(parsedInput.date);
 
-    const savedId = await prisma.$transaction(async (tx) => {
+    const writableSiblingIds = hasPermission(ctx, PERMISSIONS.ASSESSMENT_MANAGE)
+      ? null
+      : (ctx.teachingAssignmentIds ?? []);
+
+    const outcome = await prisma.$transaction(async (tx) => {
       if (parsedInput.id) {
         const existing = await tx.assessment.findFirst({
           where: {
@@ -56,58 +64,49 @@ export const upsertAssessmentAction = createAnyPermissionAction([
             schoolId: ctx.schoolId,
             teachingAssignmentId: ta.id,
           },
-          select: { id: true },
+          select: { id: true, templateId: true },
         });
         if (!existing) throw new ActionError("Asesmen tidak ditemukan.");
 
-        await tx.assessment.update({
-          where: { id: existing.id },
-          data: {
-            title: parsedInput.title,
-            purpose: parsedInput.purpose,
-            domain: parsedInput.domain,
-            componentKey: emptyToNull(parsedInput.componentKey),
-            technique: parsedInput.technique,
-            date: dateUtc,
-            maxScore: parsedInput.maxScore,
-            weight: parsedInput.weight,
-          },
-        });
-        await tx.assessmentObjective.deleteMany({
-          where: { assessmentId: existing.id },
-        });
-        if (objectiveIds.length > 0) {
-          await tx.assessmentObjective.createMany({
-            data: objectiveIds.map((learningObjectiveId) => ({
-              assessmentId: existing.id,
-              learningObjectiveId,
-            })),
-          });
-        }
-        return existing.id;
-      }
-
-      const created = await tx.assessment.create({
-        data: {
+        const res = await updateAssessmentWithOptionalSync(tx, {
+          assessmentId: existing.id,
           schoolId: ctx.schoolId,
-          teachingAssignmentId: ta.id,
-          termId: parsedInput.termId,
+          templateId: existing.templateId,
+          syncToParallel: Boolean(parsedInput.syncToParallel),
+          writableSiblingAssignmentIds: writableSiblingIds,
           title: parsedInput.title,
           purpose: parsedInput.purpose,
           domain: parsedInput.domain,
           componentKey: emptyToNull(parsedInput.componentKey),
           technique: parsedInput.technique,
-          date: dateUtc,
+          dateUtc,
           maxScore: parsedInput.maxScore,
           weight: parsedInput.weight,
-          objectives: {
-            create: objectiveIds.map((learningObjectiveId) => ({
-              learningObjectiveId,
-            })),
-          },
-        },
+          objectiveIds,
+        });
+        return { id: res.id, affectedCount: res.syncedCount };
+      }
+
+      const res = await createAssessmentsWithOptionalBlueprint(tx, {
+        schoolId: ctx.schoolId,
+        userId: ctx.userId,
+        academicYearId: ta.academicYearId,
+        gradeLevelId: ta.classGroup.gradeLevelId,
+        subjectId: ta.subjectId,
+        termId: parsedInput.termId,
+        primaryAssignmentId: ta.id,
+        parallelAssignmentIds: validParallelIds,
+        title: parsedInput.title,
+        purpose: parsedInput.purpose,
+        domain: parsedInput.domain,
+        componentKey: emptyToNull(parsedInput.componentKey),
+        technique: parsedInput.technique,
+        dateUtc,
+        maxScore: parsedInput.maxScore,
+        weight: parsedInput.weight,
+        objectiveIds,
       });
-      return created.id;
+      return { id: res.id, affectedCount: res.createdCount };
     });
 
     await recordAuditLog({
@@ -115,13 +114,17 @@ export const upsertAssessmentAction = createAnyPermissionAction([
       actorId: ctx.userId,
       action: parsedInput.id ? "assessment.update" : "assessment.create",
       entityType: "Assessment",
-      entityId: savedId,
-      after: { title: parsedInput.title, purpose: parsedInput.purpose },
+      entityId: outcome.id,
+      after: {
+        title: parsedInput.title,
+        purpose: parsedInput.purpose,
+        affectedCount: outcome.affectedCount,
+      },
     });
 
     revalidatePath("/app/assessments");
-    revalidatePath(`/app/teaching/${ta.id}`);
-    return { id: savedId };
+    revalidatePath("/app/teaching");
+    return outcome;
   });
 
 export const deleteAssessmentAction = createAnyPermissionAction([
@@ -197,7 +200,6 @@ export const saveAssessmentScoresAction = createAnyPermissionAction([
     const enrollmentMap = new Map(
       activeEnrollments.map((en) => [en.id, en.studentId])
     );
-
     const validEntries = parsedInput.entries.filter(
       (entry) =>
         assessmentSet.has(entry.assessmentId) &&
@@ -214,10 +216,7 @@ export const saveAssessmentScoresAction = createAnyPermissionAction([
 
         if (!hasValue) {
           await tx.assessmentScore.deleteMany({
-            where: {
-              assessmentId: entry.assessmentId,
-              studentId: entry.studentId,
-            },
+            where: { assessmentId: entry.assessmentId, studentId: entry.studentId },
           });
           continue;
         }

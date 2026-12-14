@@ -59,6 +59,13 @@ export function isPaudLevel(level: EducationLevelValue): boolean {
   return PAUD_LEVELS.has(level);
 }
 
+export function isEarlyChildhoodScope(
+  level: string,
+  phase?: string | null
+): boolean {
+  return PAUD_LEVELS.has(level as EducationLevelValue) || phase === "FONDASI";
+}
+
 export function slugifySchoolName(name: string): string {
   const base = name
     .toLowerCase()

@@ -74,6 +74,42 @@ export const deleteLearningObjectiveSchema = z.object({
   id: z.uuid(),
 });
 
+export const gradeSubjectSchema = z.object({
+  id: z.uuid().optional(),
+  academicYearId: z.uuid("Tahun ajaran wajib diisi."),
+  gradeLevelId: z.uuid("Tingkat kelas wajib dipilih."),
+  subjectId: z.uuid("Mata pelajaran wajib dipilih."),
+  gradingPolicyId: z.uuid("Kebijakan nilai wajib dipilih."),
+  curriculumType: z.enum(["KURIKULUM_NASIONAL", "KURIKULUM_2013", "CUSTOM"]),
+  kkm: z.number().min(0).max(100).nullable(),
+  weeklyHours: z.number().int().min(1).max(40).nullable(),
+  reportOrder: z.number().int().min(1).max(200),
+  isMandatory: z.boolean(),
+});
+
+export type GradeSubjectInput = z.infer<typeof gradeSubjectSchema>;
+
+export const deleteGradeSubjectSchema = z.object({
+  id: z.uuid(),
+});
+
+export const copyGradeSubjectsSchema = z.object({
+  academicYearId: z.uuid(),
+  fromGradeLevelId: z.uuid("Pilih tingkat sumber."),
+  toGradeLevelId: z.uuid("Pilih tingkat tujuan."),
+});
+
+export const seedGradeSubjectsSchema = z.object({
+  academicYearId: z.uuid(),
+  gradeLevelId: z.uuid(),
+});
+
+export const copyObjectivesSchema = z.object({
+  subjectId: z.uuid("Pilih mata pelajaran."),
+  fromGradeLevelId: z.uuid("Pilih tingkat sumber."),
+  toGradeLevelId: z.uuid("Pilih tingkat tujuan."),
+});
+
 export const createInvitationSchema = z.object({
   roleId: z.uuid("Pilih peran."),
   channel: z.enum(["EMAIL", "WHATSAPP", "CODE"]),

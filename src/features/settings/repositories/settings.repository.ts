@@ -43,20 +43,37 @@ export type LearningObjectiveWithRelations = Prisma.LearningObjectiveGetPayload<
   include: {
     subject: { select: { id: true; code: true; name: true } };
     gradeLevel: { select: { id: true; name: true } };
+    _count: { select: { assessmentObjectives: true } };
+  };
+}>;
+
+export type GradeLevelWithClasses = Prisma.GradeLevelGetPayload<{
+  include: {
+    classGroups: { select: { id: true; name: true } };
+  };
+}>;
+
+export type GradeSubjectWithRelations = Prisma.GradeSubjectGetPayload<{
+  include: {
+    subject: { select: { id: true; code: true; name: true; kind: true } };
+    gradingPolicy: { select: { id: true; name: true; scaleType: true; curriculumType: true } };
+    gradeLevel: { select: { id: true; name: true; order: true } };
   };
 }>;
 
 export interface CurriculumData {
   subjects: Prisma.SubjectGetPayload<Record<string, never>>[];
-  gradeLevels: Prisma.GradeLevelGetPayload<Record<string, never>>[];
+  gradeLevels: GradeLevelWithClasses[];
   gradingPolicies: Prisma.GradingPolicyGetPayload<Record<string, never>>[];
+  gradeSubjects: GradeSubjectWithRelations[];
   objectives: LearningObjectiveWithRelations[];
 }
 
 export async function getCurriculumData(
-  schoolId: string
+  schoolId: string,
+  academicYearId?: string | null
 ): Promise<CurriculumData> {
-  const [subjects, gradeLevels, gradingPolicies, objectives] =
+  const [subjects, gradeLevels, gradingPolicies, gradeSubjects, objectives] =
     await Promise.all([
       prisma.subject.findMany({
         where: { schoolId, deletedAt: null },
@@ -64,24 +81,57 @@ export async function getCurriculumData(
       }),
       prisma.gradeLevel.findMany({
         where: { schoolId },
+        include: {
+          classGroups: {
+            where: academicYearId ? { academicYearId } : undefined,
+            select: { id: true, name: true },
+            orderBy: { name: "asc" },
+          },
+        },
         orderBy: { order: "asc" },
       }),
       prisma.gradingPolicy.findMany({
         where: { schoolId },
         orderBy: { name: "asc" },
       }),
+      academicYearId
+        ? prisma.gradeSubject.findMany({
+            where: { schoolId, academicYearId },
+            include: {
+              subject: { select: { id: true, code: true, name: true, kind: true } },
+              gradingPolicy: {
+                select: {
+                  id: true,
+                  name: true,
+                  scaleType: true,
+                  curriculumType: true,
+                },
+              },
+              gradeLevel: { select: { id: true, name: true, order: true } },
+            },
+            orderBy: [
+              { gradeLevel: { order: "asc" } },
+              { reportOrder: "asc" },
+              { subject: { name: "asc" } },
+            ],
+          })
+        : Promise.resolve([]),
       prisma.learningObjective.findMany({
         where: { schoolId, isActive: true },
         include: {
           subject: { select: { id: true, code: true, name: true } },
           gradeLevel: { select: { id: true, name: true } },
+          _count: { select: { assessmentObjectives: true } },
         },
-        orderBy: [{ gradeLevel: { order: "asc" } }, { order: "asc" }],
-        take: 300,
+        orderBy: [
+          { gradeLevel: { order: "asc" } },
+          { subject: { name: "asc" } },
+          { order: "asc" },
+        ],
       }),
     ]);
 
-  return { subjects, gradeLevels, gradingPolicies, objectives };
+  return { subjects, gradeLevels, gradingPolicies, gradeSubjects, objectives };
 }
 
 export type MembershipWithRelations = Prisma.MembershipGetPayload<{

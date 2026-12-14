@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Scrollable } from "@/components/ui/scrollable";
 import { StickySaveBar } from "@/components/shared/sticky-save-bar";
+import { syncGradeTemplatesToAssignmentAction } from "@/features/assessment/actions/assessment-blueprint.actions";
 import {
   deleteAssessmentAction,
   saveAssessmentScoresAction,
@@ -14,12 +15,12 @@ import {
 import { AssessmentAssignmentSidebar } from "@/features/assessment/components/assessment-assignment-sidebar";
 import { GradebookContent } from "@/features/assessment/components/gradebook-content";
 import { GradebookDialogs } from "@/features/assessment/components/gradebook-dialogs";
-import { GradebookEmptyState } from "@/features/assessment/components/gradebook-empty-state";
 import { GradebookHeader } from "@/features/assessment/components/gradebook-header";
 import type {
   AssessmentAssignmentOption,
   GradebookAssessmentCol,
   GradebookPayload,
+  GradebookViewMode,
 } from "@/features/assessment/types/assessment.types";
 import {
   countChangedCells,
@@ -56,7 +57,7 @@ export function GradebookPanel({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [draft, setDraft] = useState<DraftGrid>(() => buildInitialDraft(payload));
-  const [viewMode, setViewMode] = useState<"focused" | "matrix">("focused");
+  const [viewMode, setViewMode] = useState<GradebookViewMode>("focused");
   const [mobileShowDetail, setMobileShowDetail] = useState(hasExplicitSelection);
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string>(
     () => payload?.assessments.at(0)?.id ?? ""
@@ -73,11 +74,7 @@ export function GradebookPanel({
 
   if (!payload) {
     return (
-      <EmptyState
-        icon={<ClipboardList className="size-6" />}
-        title="Belum ada penugasan mengajar aktif"
-        description="Tetapkan guru & mata pelajaran pada menu Rombel & Penugasan untuk mulai mengisi penilaian."
-      />
+      <EmptyState icon={<ClipboardList className="size-6" />} title="Belum ada penugasan mengajar aktif" description="Tetapkan guru & mata pelajaran pada menu Rombel & Penugasan untuk mulai mengisi penilaian." />
     );
   }
 
@@ -85,7 +82,6 @@ export function GradebookPanel({
   const effectiveKktp = activePayload.kkmOverride ?? activePayload.policy.defaultKktp ?? 75;
   const isQualitative = activePayload.policy.scaleType === "QUALITATIVE";
   const noAssessments = activePayload.assessments.length === 0;
-  const hasContent = !noAssessments && activePayload.students.length > 0;
   const activeAssessment =
     activePayload.assessments.find((a) => a.id === selectedAssessmentId) ??
     activePayload.assessments.at(0) ??
@@ -101,26 +97,30 @@ export function GradebookPanel({
     const entries = flattenDraftEntries(activePayload.students, activePayload.assessments, draft);
     startTransition(async () => {
       const res = await saveAssessmentScoresAction({ teachingAssignmentId: activePayload.assignment.id, termId, entries });
-      if (res.serverError) {
-        toast.error(res.serverError);
-        return;
-      }
+      if (res.serverError) { toast.error(res.serverError); return; }
       toast.success("Nilai berhasil disimpan.");
       router.refresh();
     });
   }
 
   function confirmDeleteAssessment(): void {
+    if (!deleteTarget) return;
     const target = deleteTarget;
-    if (!target) return;
     startTransition(async () => {
       const res = await deleteAssessmentAction({ id: target.id, teachingAssignmentId: activePayload.assignment.id });
-      if (res.serverError) {
-        toast.error(res.serverError);
-        return;
-      }
+      if (res.serverError) { toast.error(res.serverError); return; }
       toast.success(`Penilaian "${target.title}" dihapus.`);
       setDeleteTarget(null);
+      router.refresh();
+    });
+  }
+
+  function handleSyncTemplates(): void {
+    startTransition(async () => {
+      const res = await syncGradeTemplatesToAssignmentAction({ teachingAssignmentId: activePayload.assignment.id, termId });
+      if (res.serverError) { toast.error(res.serverError); return; }
+      const count = res.data?.syncedCount ?? 0;
+      toast.success(count > 0 ? `${count} tugas standar tingkat ditarik ke rombel.` : "Semua tugas standar sudah tersedia.");
       router.refresh();
     });
   }
@@ -129,11 +129,7 @@ export function GradebookPanel({
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[272px_minmax(0,1fr)]">
       <div className={cn(STICKY_SIDEBAR_CLASS, mobileShowDetail ? "hidden lg:block" : "block")}>
         <Scrollable className={STICKY_SIDEBAR_SCROLL_CLASS}>
-          <AssessmentAssignmentSidebar
-            assignments={assignments}
-            activeId={activePayload.assignment.id}
-            onSelect={(id) => { setMobileShowDetail(true); onSelectAssignment(id); }}
-          />
+          <AssessmentAssignmentSidebar assignments={assignments} activeId={activePayload.assignment.id} onSelect={(id) => { setMobileShowDetail(true); onSelectAssignment(id); }} />
         </Scrollable>
       </div>
 
@@ -144,32 +140,35 @@ export function GradebookPanel({
           canWrite={canWrite}
           hasAssessments={!noAssessments}
           hasStudents={activePayload.students.length > 0}
+          isEarlyChildhood={activePayload.isEarlyChildhood}
+          photoCount={activePayload.documentationPhotos.length}
+          pendingTemplateCount={activePayload.pendingTemplateCount}
+          isSyncingTemplates={isPending}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          onSyncTemplates={handleSyncTemplates}
           onCreateAssessment={() => { openCreateDialog(null); }}
           onBackToList={() => { setMobileShowDetail(false); }}
         />
 
-        {hasContent ? (
-          <GradebookContent
-            payload={activePayload}
-            viewMode={viewMode}
-            activeAssessment={activeAssessment}
-            effectiveKktp={effectiveKktp}
-            draft={draft}
-            canWrite={canWrite}
-            onSelectAssessment={setSelectedAssessmentId}
-            onEditAssessment={(col) => { setEditing(col); setInitialPreset(null); setDialogOpen(true); }}
-            onDeleteAssessment={setDeleteTarget}
-            onCellChange={(studentId, assessmentId, next) => { setDraft((prev) => setCellInDraft(prev, studentId, assessmentId, next)); }}
-            onBulkApplyScores={(assessmentId, updates) => { setDraft((prev) => mergeBulkUpdates(prev, assessmentId, updates)); }}
-          />
-        ) : (
-          <GradebookEmptyState noAssessments={noAssessments} canWrite={canWrite} onQuickCreate={(preset) => { openCreateDialog(preset); }} />
-        )}
+        <GradebookContent
+          payload={activePayload}
+          termId={termId}
+          viewMode={viewMode}
+          activeAssessment={activeAssessment}
+          effectiveKktp={effectiveKktp}
+          draft={draft}
+          canWrite={canWrite}
+          onQuickCreate={(preset) => { openCreateDialog(preset); }}
+          onSelectAssessment={setSelectedAssessmentId}
+          onEditAssessment={(col) => { setEditing(col); setInitialPreset(null); setDialogOpen(true); }}
+          onDeleteAssessment={setDeleteTarget}
+          onCellChange={(studentId, assessmentId, next) => { setDraft((prev) => setCellInDraft(prev, studentId, assessmentId, next)); }}
+          onBulkApplyScores={(assessmentId, updates) => { setDraft((prev) => mergeBulkUpdates(prev, assessmentId, updates)); }}
+        />
 
         <StickySaveBar
-          dirtyCount={canWrite ? changedCount : 0}
+          dirtyCount={canWrite && viewMode !== "photos" ? changedCount : 0}
           label={`${changedCount} nilai berubah`}
           isSaving={isPending}
           saveLabel="Simpan Nilai"
@@ -186,6 +185,7 @@ export function GradebookPanel({
         isK13={activePayload.curriculumType === "KURIKULUM_2013"}
         components={activePayload.policy.components}
         objectives={activePayload.objectives}
+        parallelAssignments={activePayload.parallelAssignments}
         editing={editing}
         initialPreset={initialPreset}
         deleteTarget={deleteTarget}

@@ -1,3 +1,4 @@
+import { isEarlyChildhoodScope } from "@/config/education-levels";
 import type { Prisma } from "@/generated/prisma/client";
 import type {
   PrintableReportCardData,
@@ -5,7 +6,9 @@ import type {
   ReportCardItem,
 } from "@/features/report-cards/types/report-card.types";
 import { maskStudentNameForPublic } from "@/features/report-cards/utils/report-card-helpers";
+import type { ReportCardSubjectPhoto } from "@/lib/subject-photo-helpers";
 import { prisma } from "@/server/db/prisma";
+import { loadStudentReportPhotosBySubject } from "@/server/services/subject-photo-query.service";
 
 const REPORT_CARD_PRINT_INCLUDE = {
   school: {
@@ -65,7 +68,10 @@ type RawReportCardRecord = Prisma.ReportCardGetPayload<{
   include: typeof REPORT_CARD_PRINT_INCLUDE;
 }>;
 
-function mapReportCardDetails(rc: RawReportCardRecord): ReportCardItem {
+function mapReportCardDetails(
+  rc: RawReportCardRecord,
+  photosBySubjectId?: ReadonlyMap<string, ReportCardSubjectPhoto[]>
+): ReportCardItem {
   return {
     id: rc.id,
     studentId: rc.student.id,
@@ -108,6 +114,7 @@ function mapReportCardDetails(rc: RawReportCardRecord): ReportCardItem {
       skillPredicate: s.skillPredicate,
       skillDescription: s.skillDescription,
       descriptionSource: s.descriptionSource,
+      photos: photosBySubjectId?.get(s.subjectId),
     })),
     extracurriculars: rc.extracurriculars.map((ex) => ({
       id: ex.id,
@@ -129,15 +136,30 @@ export async function getPrintableReportCard(args: {
   });
   if (!rc) return null;
 
-  const principal = rc.school.principalStaffId
-    ? await prisma.staff.findFirst({
-        where: { id: rc.school.principalStaffId, schoolId: args.schoolId },
-        select: { fullName: true, nip: true },
-      })
-    : null;
+  const isPaud = isEarlyChildhoodScope(
+    rc.school.level,
+    rc.classGroup.gradeLevel.phase
+  );
+
+  const [principal, photosBySubjectId] = await Promise.all([
+    rc.school.principalStaffId
+      ? prisma.staff.findFirst({
+          where: { id: rc.school.principalStaffId, schoolId: args.schoolId },
+          select: { fullName: true, nip: true },
+        })
+      : Promise.resolve(null),
+    isPaud
+      ? loadStudentReportPhotosBySubject({
+          schoolId: args.schoolId,
+          studentId: rc.student.id,
+          termId: rc.reportPeriod.termId,
+          classGroupId: rc.classGroup.id,
+        })
+      : Promise.resolve(undefined),
+  ]);
 
   return {
-    reportCard: mapReportCardDetails(rc),
+    reportCard: mapReportCardDetails(rc, photosBySubjectId),
     period: {
       id: rc.reportPeriod.id,
       termId: rc.reportPeriod.termId,

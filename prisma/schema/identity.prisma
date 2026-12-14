@@ -56,8 +56,10 @@ model User {
   approvedReportCards   ReportCard[]          @relation("ReportCardApprover")
   reportCardEvents      ReportCardEvent[]     @relation("ReportEventActor")
   finalizedPromotions   PromotionDecision[]   @relation("PromotionFinalizer")
-  verifiedAdmissions    AdmissionApplication[] @relation("AdmissionVerifier")
-  admissionStatusLogs   AdmissionStatusLog[]  @relation("AdmissionLogActor")
+  verifiedAdmissions         AdmissionApplication[]    @relation("AdmissionVerifier")
+  admissionStatusLogs        AdmissionStatusLog[]      @relation("AdmissionLogActor")
+  createdAssessmentTemplates AssessmentTemplate[]      @relation("AssessmentTemplateCreator")
+  uploadedSubjectPhotos      SubjectDocumentationPhoto[] @relation("SubjectPhotoUploader")
 
   @@map("users")
 }

@@ -1,4 +1,7 @@
 import type { GradingPolicyConfig } from "@/features/assessment/engine/grading-types";
+import type { SubjectPhotoItem } from "@/lib/subject-photo-helpers";
+
+export type GradebookViewMode = "focused" | "matrix" | "photos";
 
 export interface AssessmentAssignmentOption {
   id: string;
@@ -29,6 +32,7 @@ export interface GradebookObjectiveOption {
 
 export interface GradebookAssessmentCol {
   id: string;
+  templateId?: string | null;
   title: string;
   purpose: "FORMATIVE" | "SUMMATIVE";
   domain: "GENERAL" | "KI3_KNOWLEDGE" | "KI4_SKILL";
@@ -66,6 +70,14 @@ export interface GradebookStudentRow {
   scoresByAssessment: Partial<Record<string, GradebookScoreCell>>;
 }
 
+export interface ParallelAssignmentOption {
+  id: string;
+  classGroupId: string;
+  classGroupName: string;
+  staffName: string;
+  isMine: boolean;
+}
+
 export interface GradebookPayload {
   assignment: AssessmentAssignmentOption;
   curriculumType: "KURIKULUM_NASIONAL" | "KURIKULUM_2013" | "CUSTOM";
@@ -74,6 +86,10 @@ export interface GradebookPayload {
   objectives: GradebookObjectiveOption[];
   assessments: GradebookAssessmentCol[];
   students: GradebookStudentRow[];
+  parallelAssignments: ParallelAssignmentOption[];
+  pendingTemplateCount: number;
+  isEarlyChildhood: boolean;
+  documentationPhotos: SubjectPhotoItem[];
 }
 
 export interface ProfileDimensionOption {

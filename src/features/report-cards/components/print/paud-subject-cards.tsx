@@ -1,3 +1,4 @@
+import { PaudSubjectPhotoGrid } from "@/features/report-cards/components/print/paud-subject-photo-grid";
 import type { ReportCardSubjectItem } from "@/features/report-cards/types/report-card.types";
 import { PAUD_PREDICATE_LABELS } from "@/features/report-cards/utils/report-print-helpers";
 
@@ -125,6 +126,11 @@ export function PaudSubjectCards({
                 <p className="relative z-10 mt-2 pl-8 text-xs leading-relaxed text-slate-700">
                   {narrative}
                 </p>
+
+                <PaudSubjectPhotoGrid
+                  photos={sub.photos ?? []}
+                  subjectName={sub.subjectName}
+                />
               </article>
             );
           })}

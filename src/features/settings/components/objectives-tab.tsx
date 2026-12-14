@@ -1,152 +1,160 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { ConfirmDialog } from "@/components/portal/confirm-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  ListSearchInput,
-  PaginationBar,
-} from "@/components/ui/pagination-bar";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 import { deleteLearningObjectiveAction } from "@/features/settings/actions/curriculum.actions";
+import { CopyObjectivesDialog } from "@/features/settings/components/copy-objectives-dialog";
 import { ObjectiveDialog } from "@/features/settings/components/objective-dialog";
+import {
+  ObjectiveRowCard,
+  type ObjectiveRowItem,
+} from "@/features/settings/components/objective-row-card";
+import { ObjectivesFilterBar } from "@/features/settings/components/objectives-filter-bar";
 import { useClientPagination } from "@/hooks/use-client-pagination";
 
-export interface ObjectiveRowItem {
-  id: string;
-  code: string;
-  description: string;
-  domain: string;
-  termType: string | null;
-  kktp: number | null;
-  subject: { id: string; code: string; name: string };
-  gradeLevel: { id: string; name: string };
-}
+export type { ObjectiveRowItem };
 
 interface ObjectivesTabProps {
   objectives: ObjectiveRowItem[];
   subjects: { id: string; code: string; name: string }[];
-  gradeLevels: { id: string; name: string; phase: string }[];
+  gradeLevels: { id: string; name: string; phase: string; classNames: string[] }[];
+  gradeSubjects: { gradeLevelId: string; subjectId: string }[];
+}
+
+function buildSubjectOptions(
+  gradeSubjects: { gradeLevelId: string; subjectId: string }[],
+  levelFilter: string,
+  subjects: { id: string; name: string }[]
+): { value: string; label: string }[] {
+  const mappedIds = levelFilter
+    ? new Set(gradeSubjects.filter((gs) => gs.gradeLevelId === levelFilter).map((gs) => gs.subjectId))
+    : null;
+  const pool = mappedIds && mappedIds.size > 0 ? subjects.filter((s) => mappedIds.has(s.id)) : subjects;
+  return [{ value: "", label: "Semua Mata Pelajaran" }, ...pool.map((s) => ({ value: s.id, label: s.name }))];
+}
+
+function buildContextMessage(
+  selectedLevel: { name: string; classNames: string[] } | null
+): string {
+  if (!selectedLevel) return "Seluruh TP/KD bersifat seragam per Tingkat × Mata Pelajaran.";
+  const classesSuffix =
+    selectedLevel.classNames.length > 0
+      ? ` — berlaku seragam untuk rombel: ${selectedLevel.classNames.join(", ")}`
+      : "";
+  return `Standar TP/KD Bersama ${selectedLevel.name}${classesSuffix}`;
 }
 
 export function ObjectivesTab({
   objectives,
   subjects,
   gradeLevels,
+  gradeSubjects,
 }: ObjectivesTabProps): React.JSX.Element {
   const router = useRouter();
+  const [levelFilter, setLevelFilter] = useState(gradeLevels.at(0)?.id ?? "");
+  const [subjectFilter, setSubjectFilter] = useState("");
+  const [termFilter, setTermFilter] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<ObjectiveRowItem | null>(
-    null
-  );
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [editing, setEditing] = useState<ObjectiveRowItem | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<ObjectiveRowItem | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const {
-    search,
-    setSearch,
-    page,
-    setPage,
-    pageSize,
-    setPageSize,
-    paginatedItems,
-    totalItems,
-    totalPages,
-  } = useClientPagination(objectives, {
-    searchFilter: (obj, q) =>
-      obj.code.toLowerCase().includes(q) ||
-      obj.description.toLowerCase().includes(q) ||
-      obj.subject.name.toLowerCase().includes(q) ||
-      obj.gradeLevel.name.toLowerCase().includes(q) ||
-      obj.domain.toLowerCase().includes(q),
-  });
+  const levelOptions = useMemo(
+    () => [{ value: "", label: "Semua Tingkat" }, ...gradeLevels.map((g) => ({ value: g.id, label: `${g.name} (${g.phase})` }))],
+    [gradeLevels]
+  );
+  const subjectOptions = useMemo(
+    () => buildSubjectOptions(gradeSubjects, levelFilter, subjects),
+    [gradeSubjects, levelFilter, subjects]
+  );
 
-  function confirmDelete(): void {
-    if (!deleteTarget) return;
+  const scopedObjectives = useMemo(
+    () =>
+      objectives.filter((obj) => {
+        if (levelFilter && obj.gradeLevel.id !== levelFilter) return false;
+        if (subjectFilter && obj.subject.id !== subjectFilter) return false;
+        if (termFilter && (obj.termType ?? "ALL") !== termFilter) return false;
+        return true;
+      }),
+    [objectives, levelFilter, subjectFilter, termFilter]
+  );
+
+  const { search, setSearch, page, setPage, pageSize, setPageSize, paginatedItems, totalItems, totalPages } =
+    useClientPagination(scopedObjectives, {
+      searchFilter: (obj, q) =>
+        obj.code.toLowerCase().includes(q) ||
+        obj.description.toLowerCase().includes(q) ||
+        obj.subject.name.toLowerCase().includes(q) ||
+        obj.gradeLevel.name.toLowerCase().includes(q),
+    });
+
+  const selectedLevel = gradeLevels.find((g) => g.id === levelFilter) ?? null;
+  const selectedSubject = subjects.find((s) => s.id === subjectFilter) ?? null;
+  const contextMessage = buildContextMessage(selectedLevel);
+
+  function confirmArchive(): void {
+    if (!archiveTarget) return;
     startTransition(async () => {
-      const res = await deleteLearningObjectiveAction({ id: deleteTarget.id });
-      if (res.serverError) {
-        toast.error(res.serverError);
-        return;
-      }
-      toast.success("TP/KD dihapus dari bank aktif.");
-      setDeleteTarget(null);
+      const res = await deleteLearningObjectiveAction({ id: archiveTarget.id });
+      if (res.serverError) { toast.error(res.serverError); return; }
+      toast.success(`TP/KD ${archiveTarget.code} diarsipkan.`);
+      setArchiveTarget(null);
       router.refresh();
     });
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {objectives.length > 0 ? (
-          <ListSearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder="Cari kode, mapel, fase, atau isi TP/KD..."
-            totalCount={totalItems}
-          />
-        ) : (
-          <div />
-        )}
-        <Button size="sm" onClick={() => { setDialogOpen(true); }}>
-          <Plus className="size-4" />
-          <span>Tambah TP / KD</span>
-        </Button>
-      </div>
+      <ObjectivesFilterBar
+        levelFilter={levelFilter}
+        subjectFilter={subjectFilter}
+        termFilter={termFilter}
+        search={search}
+        totalItems={totalItems}
+        levelOptions={levelOptions}
+        subjectOptions={subjectOptions}
+        contextMessage={contextMessage}
+        canCopyToLevel={Boolean(selectedLevel && selectedSubject && gradeLevels.length > 1)}
+        onLevelChange={(val) => { setLevelFilter(val); setSubjectFilter(""); setPage(1); }}
+        onSubjectChange={(val) => { setSubjectFilter(val); setPage(1); }}
+        onTermChange={(val) => { setTermFilter(val); setPage(1); }}
+        onSearchChange={setSearch}
+        onOpenCopy={() => { setCopyOpen(true); }}
+        onOpenCreate={() => { setEditing(null); setDialogOpen(true); }}
+      />
 
-      {objectives.length === 0 ? (
+      {scopedObjectives.length === 0 ? (
         <EmptyState
-          title="Belum ada TP / KD tersimpan"
-          description="Tambahkan Tujuan Pembelajaran (Kurikulum Nasional) atau KD (K-13) untuk digunakan pada gradebook dan AI deskripsi rapor."
-          actionLabel="Tambah TP / KD Pertama"
-          onAction={() => { setDialogOpen(true); }}
+          title="Belum ada TP / KD pada filter ini"
+          description="Tambahkan Tujuan Pembelajaran (Kurikulum Nasional) atau KD (K-13) di tingkat ini agar otomatis tersedia di seluruh rombel paralel."
+          actionLabel="Tambah TP / KD"
+          onAction={() => { setEditing(null); setDialogOpen(true); }}
         />
       ) : (
         <Card className="overflow-hidden">
           <CardContent className="divide-y divide-border p-0">
             {paginatedItems.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-                Tidak ada TP / KD yang cocok dengan pencarian Anda.
+                Tidak ada TP / KD yang cocok dengan kata kunci pencarian.
               </p>
             ) : (
               paginatedItems.map((obj) => (
-                <div
+                <ObjectiveRowCard
                   key={obj.id}
-                  className="flex items-start justify-between gap-3 px-4 py-3 text-sm"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="default">{obj.code}</Badge>
-                      <Badge variant="outline">{obj.subject.name}</Badge>
-                      <Badge variant="secondary">{obj.gradeLevel.name}</Badge>
-                      <Badge variant="outline">{obj.domain}</Badge>
-                    </div>
-                    <p className="text-foreground">{obj.description}</p>
-                  </div>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label="Hapus TP/KD"
-                    onClick={() => { setDeleteTarget(obj); }}
-                  >
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
-                </div>
+                  objective={obj}
+                  onEdit={(row) => { setEditing(row); setDialogOpen(true); }}
+                  onArchive={setArchiveTarget}
+                />
               ))
             )}
           </CardContent>
-          <PaginationBar
-            currentPage={page}
-            pageSize={pageSize}
-            totalItems={totalItems}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            onPageSizeChange={setPageSize}
-          />
+          <PaginationBar currentPage={page} pageSize={pageSize} totalItems={totalItems} totalPages={totalPages} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </Card>
       )}
 
@@ -155,22 +163,32 @@ export function ObjectivesTab({
         onOpenChange={setDialogOpen}
         subjects={subjects}
         gradeLevels={gradeLevels}
+        defaultGradeLevelId={levelFilter || undefined}
+        defaultSubjectId={subjectFilter || undefined}
+        editing={editing}
       />
 
+      {selectedLevel && selectedSubject && gradeLevels.length > 1 ? (
+        <CopyObjectivesDialog
+          key={`${selectedLevel.id}-${selectedSubject.id}`}
+          open={copyOpen}
+          onOpenChange={setCopyOpen}
+          subjectId={selectedSubject.id}
+          subjectName={selectedSubject.name}
+          targetGradeLevelId={selectedLevel.id}
+          targetGradeLevelName={selectedLevel.name}
+          gradeLevels={gradeLevels}
+        />
+      ) : null}
+
       <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
-        }}
-        title="Hapus TP / KD?"
-        description={
-          deleteTarget
-            ? `TP/KD ${deleteTarget.code} pada ${deleteTarget.subject.name} akan dinonaktifkan.`
-            : ""
-        }
-        confirmLabel="Hapus"
+        open={Boolean(archiveTarget)}
+        onOpenChange={(open) => { if (!open) setArchiveTarget(null); }}
+        title="Arsipkan TP / KD?"
+        description={archiveTarget ? `TP/KD ${archiveTarget.code} pada ${archiveTarget.subject.name} (${archiveTarget.gradeLevel.name}) akan dinonaktifkan tanpa menghapus histori penilaian lama.` : ""}
+        confirmLabel="Arsipkan"
         isLoading={isPending}
-        onConfirm={confirmDelete}
+        onConfirm={confirmArchive}
       />
     </div>
   );

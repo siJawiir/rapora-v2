@@ -9,11 +9,13 @@ import { FormInputOption } from "@/components/forms/form-input-option";
 import { AssessmentAdvancedFields } from "@/features/assessment/components/assessment-advanced-fields";
 import { AssessmentPresetPicker } from "@/features/assessment/components/assessment-preset-picker";
 import { ObjectiveSelectorField } from "@/features/assessment/components/objective-selector-field";
+import { ParallelClassSyncField } from "@/features/assessment/components/parallel-class-sync-field";
 import type { PolicyComponent } from "@/features/assessment/engine/grading-types";
 import type { AssessmentFormValues } from "@/features/assessment/schemas/assessment.schemas";
 import type {
   GradebookAssessmentCol,
   GradebookObjectiveOption,
+  ParallelAssignmentOption,
 } from "@/features/assessment/types/assessment.types";
 import {
   ASSESSMENT_PRESETS,
@@ -27,6 +29,7 @@ interface AssessmentFormBodyProps {
   onSelectPreset: (presetKey: AssessmentPresetKey) => void;
   components: PolicyComponent[];
   objectives: GradebookObjectiveOption[];
+  parallelAssignments: ParallelAssignmentOption[];
   isPending: boolean;
   onCancel: () => void;
   onSubmit: (e: SyntheticEvent<HTMLFormElement>) => void;
@@ -50,6 +53,7 @@ export function AssessmentFormBody({
   onSelectPreset,
   components,
   objectives,
+  parallelAssignments,
   isPending,
   onCancel,
   onSubmit,
@@ -102,6 +106,12 @@ export function AssessmentFormBody({
             key={editing?.id ?? "new"}
             components={components}
             defaultOpen={Boolean(editing)}
+          />
+
+          <ParallelClassSyncField
+            parallelAssignments={parallelAssignments}
+            isEditing={Boolean(editing)}
+            hasTemplate={Boolean(editing?.templateId)}
           />
         </div>
 

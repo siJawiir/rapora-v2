@@ -387,8 +387,9 @@ model FileObject {
   legacyV1Id   Int?
   createdAt    DateTime       @default(now())
 
-  school     School? @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  uploadedBy User?   @relation("FileUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  school                    School?                     @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  uploadedBy                User?                       @relation("FileUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  subjectDocumentationPhotos SubjectDocumentationPhoto[]
 
   @@index([entityType, entityId])
   @@map("files")

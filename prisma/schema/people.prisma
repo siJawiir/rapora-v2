@@ -124,6 +124,7 @@ model Student {
   invitations             Invitation[]
   enrollments             Enrollment[]
   assessmentScores        AssessmentScore[]
+  documentationPhotos     SubjectDocumentationPhoto[]
   observationLinks        ObservationStudent[]
   developmentRatings      DevelopmentRating[]
   attendances             Attendance[]

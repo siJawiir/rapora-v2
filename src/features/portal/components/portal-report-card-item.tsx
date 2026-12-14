@@ -13,6 +13,7 @@ import {
   acknowledgeReportCardAction,
   explainReportCardAiAction,
 } from "@/features/portal/actions/portal-report.actions";
+import { PortalSubjectPhotos } from "@/features/portal/components/portal-subject-photos";
 import type { PortalReportCardItem } from "@/features/portal/types/portal.types";
 
 interface PortalReportCardItemViewProps {
@@ -112,6 +113,12 @@ export function PortalReportCardItemView({
               {sub.description && (
                 <p className="text-muted-foreground">{sub.description}</p>
               )}
+              {sub.photos && sub.photos.length > 0 ? (
+                <PortalSubjectPhotos
+                  photos={sub.photos}
+                  subjectName={sub.subjectName}
+                />
+              ) : null}
             </div>
           ))}
         </div>

@@ -97,6 +97,10 @@ export default async function AssessmentsPage({
           termId: activeTerm.id,
           assignment: selectedAssignment,
           schoolLevel: ctx.school.level,
+          writableAssignmentIds: canViewAllAssignments
+            ? null
+            : (ctx.teachingAssignmentIds ?? []),
+          currentStaffId: ctx.staffId,
         })
       : Promise.resolve(null),
     getCocurricularPageData({

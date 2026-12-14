@@ -151,12 +151,29 @@ export const upsertLearningObjectiveAction = createPermissionAction(
   .action(async ({ parsedInput, ctx }) => {
     const termType =
       parsedInput.termType === "ALL" ? null : parsedInput.termType;
+    const code = parsedInput.code.trim().toUpperCase();
 
     if (parsedInput.id) {
       const existing = await prisma.learningObjective.findFirst({
         where: { id: parsedInput.id, schoolId: ctx.schoolId },
       });
       if (!existing) throw new ActionError("TP/KD tidak ditemukan.");
+
+      const conflict = await prisma.learningObjective.findFirst({
+        where: {
+          schoolId: ctx.schoolId,
+          subjectId: parsedInput.subjectId,
+          gradeLevelId: parsedInput.gradeLevelId,
+          code,
+          id: { not: existing.id },
+        },
+        select: { id: true, isActive: true },
+      });
+      if (conflict) {
+        throw new ActionError(
+          `Kode TP/KD "${code}" sudah ada pada tingkat & mapel ini.`
+        );
+      }
 
       const updated = await prisma.learningObjective.update({
         where: { id: existing.id },
@@ -165,14 +182,33 @@ export const upsertLearningObjectiveAction = createPermissionAction(
           gradeLevelId: parsedInput.gradeLevelId,
           termType,
           domain: parsedInput.domain,
-          code: parsedInput.code,
+          code,
           description: parsedInput.description,
           shortDescription: emptyToNull(parsedInput.shortDescription),
           kktp: parsedInput.kktp ?? null,
         },
       });
       revalidatePath("/app/settings/curriculum");
+      revalidatePath("/app/teaching");
+      revalidatePath("/app/assessments");
       return { id: updated.id };
+    }
+
+    const existingSameCode = await prisma.learningObjective.findFirst({
+      where: {
+        schoolId: ctx.schoolId,
+        subjectId: parsedInput.subjectId,
+        gradeLevelId: parsedInput.gradeLevelId,
+        code,
+      },
+      select: { id: true, isActive: true },
+    });
+    if (existingSameCode) {
+      throw new ActionError(
+        existingSameCode.isActive
+          ? `Kode TP/KD "${code}" sudah ada pada tingkat & mapel ini.`
+          : `Kode TP/KD "${code}" pernah diarsipkan. Gunakan kode baru.`
+      );
     }
 
     const maxOrder = await prisma.learningObjective.aggregate({
@@ -191,7 +227,7 @@ export const upsertLearningObjectiveAction = createPermissionAction(
         gradeLevelId: parsedInput.gradeLevelId,
         termType,
         domain: parsedInput.domain,
-        code: parsedInput.code,
+        code,
         description: parsedInput.description,
         shortDescription: emptyToNull(parsedInput.shortDescription),
         kktp: parsedInput.kktp ?? null,
@@ -210,6 +246,8 @@ export const upsertLearningObjectiveAction = createPermissionAction(
     });
 
     revalidatePath("/app/settings/curriculum");
+    revalidatePath("/app/teaching");
+    revalidatePath("/app/assessments");
     return { id: created.id };
   });
 
@@ -229,5 +267,7 @@ export const deleteLearningObjectiveAction = createPermissionAction(
     });
 
     revalidatePath("/app/settings/curriculum");
+    revalidatePath("/app/teaching");
+    revalidatePath("/app/assessments");
     return { id: existing.id };
   });

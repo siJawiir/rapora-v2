@@ -44,6 +44,7 @@ model GradeLevel {
   school               School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   gradeSubjects        GradeSubject[]
   learningObjectives   LearningObjective[]
+  assessmentTemplates  AssessmentTemplate[]
   classGroups          ClassGroup[]
   entryStudents        Student[]           @relation("StudentEntryGrade")
   targetPromotions     PromotionDecision[] @relation("PromotionTargetGrade")
@@ -73,6 +74,7 @@ model Subject {
   school              School               @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   gradeSubjects       GradeSubject[]
   learningObjectives  LearningObjective[]
+  assessmentTemplates AssessmentTemplate[]
   teachingAssignments TeachingAssignment[]
   reportCardSubjects  ReportCardSubject[]
 
@@ -145,8 +147,9 @@ model LearningObjective {
   school               School                 @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   subject              Subject                @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   gradeLevel           GradeLevel             @relation(fields: [gradeLevelId], references: [id], onDelete: Cascade)
-  learningOutcome      LearningOutcome?       @relation(fields: [learningOutcomeId], references: [id], onDelete: SetNull)
+  learningOutcome      LearningOutcome?              @relation(fields: [learningOutcomeId], references: [id], onDelete: SetNull)
   assessmentObjectives AssessmentObjective[]
+  templateLinks        AssessmentTemplateObjective[]
   observationLinks     ObservationObjective[]
   developmentRatings   DevelopmentRating[]
 

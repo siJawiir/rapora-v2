@@ -1,8 +1,11 @@
+import type { Prisma } from "@/generated/prisma/client";
+import { isEarlyChildhoodScope } from "@/config/education-levels";
 import type {
   TeachingAssignmentDetailData,
   TeachingStudentAttendanceStats,
 } from "@/features/teaching/types/teaching.types";
 import { prisma } from "@/server/db/prisma";
+import { listAssignmentStudentPhotos } from "@/server/services/subject-photo-query.service";
 
 function emptyAttendanceStats(): TeachingStudentAttendanceStats {
   return {
@@ -56,40 +59,95 @@ function aggregateAttendanceStats(
   };
 }
 
+const TEACHING_BASE_INCLUDE = {
+  school: { select: { level: true } },
+  academicYear: { select: { name: true, curriculumType: true } },
+  staff: { select: { id: true, fullName: true } },
+  subject: { select: { id: true, code: true, name: true, kind: true } },
+  classGroup: {
+    include: {
+      gradeLevel: { select: { id: true, name: true, phase: true } },
+      homeroomStaff: { select: { fullName: true } },
+      enrollments: {
+        where: { status: "ACTIVE" },
+        include: {
+          student: {
+            select: {
+              id: true,
+              fullName: true,
+              nis: true,
+              nisn: true,
+              gender: true,
+            },
+          },
+        },
+        orderBy: [{ rollNumber: "asc" }, { student: { fullName: "asc" } }],
+      },
+    },
+  },
+} satisfies Prisma.TeachingAssignmentInclude;
+
+type TeachingBaseRecord = Prisma.TeachingAssignmentGetPayload<{
+  include: typeof TEACHING_BASE_INCLUDE;
+}>;
+
+async function fetchTeachingBase(
+  schoolId: string,
+  assignmentId: string
+): Promise<TeachingBaseRecord | null> {
+  return prisma.teachingAssignment.findFirst({
+    where: { id: assignmentId, schoolId },
+    include: TEACHING_BASE_INCLUDE,
+  });
+}
+
 export async function getTeachingAssignmentDetail(args: {
   schoolId: string;
   assignmentId: string;
   termId?: string | null;
 }): Promise<TeachingAssignmentDetailData | null> {
-  const ta = await prisma.teachingAssignment.findFirst({
-    where: { id: args.assignmentId, schoolId: args.schoolId },
-    include: {
-      academicYear: { select: { name: true, curriculumType: true } },
-      staff: { select: { id: true, fullName: true } },
-      subject: { select: { id: true, code: true, name: true, kind: true } },
-      classGroup: {
-        include: {
-          gradeLevel: { select: { id: true, name: true, phase: true } },
-          homeroomStaff: { select: { fullName: true } },
-          enrollments: {
-            where: { status: "ACTIVE" },
-            include: {
-              student: {
-                select: {
-                  id: true,
-                  fullName: true,
-                  nis: true,
-                  nisn: true,
-                  gender: true,
-                },
-              },
-            },
-            orderBy: [{ rollNumber: "asc" }, { student: { fullName: "asc" } }],
-          },
+  const ta = await fetchTeachingBase(args.schoolId, args.assignmentId);
+
+  if (!ta) return null;
+
+  const isEarlyChildhood = isEarlyChildhoodScope(
+    ta.school.level,
+    ta.classGroup.gradeLevel.phase
+  );
+
+  const [objectives, attendances, levelClasses, assessments, documentationPhotos] =
+    await Promise.all([
+      prisma.learningObjective.findMany({
+        where: {
+          schoolId: args.schoolId,
+          subjectId: ta.subject.id,
+          gradeLevelId: ta.classGroup.gradeLevel.id,
+          isActive: true,
         },
-      },
-      assessments: {
-        where: args.termId ? { termId: args.termId } : undefined,
+        orderBy: [{ order: "asc" }, { code: "asc" }],
+      }),
+      prisma.attendance.findMany({
+        where: {
+          schoolId: args.schoolId,
+          enrollment: { classGroupId: ta.classGroup.id, status: "ACTIVE" },
+        },
+        select: { studentId: true, status: true },
+      }),
+      prisma.classGroup.findMany({
+        where: {
+          schoolId: args.schoolId,
+          academicYearId: ta.academicYearId,
+          gradeLevelId: ta.classGroup.gradeLevel.id,
+        },
+        select: { name: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.assessment.findMany({
+        where: {
+          schoolId: args.schoolId,
+          teachingAssignmentId: ta.id,
+          termId: args.termId ?? undefined,
+        },
         include: {
           _count: { select: { scores: true } },
           objectives: {
@@ -97,30 +155,15 @@ export async function getTeachingAssignmentDetail(args: {
           },
         },
         orderBy: { date: "desc" },
-      },
-    },
-  });
-
-  if (!ta) return null;
-
-  const [objectives, attendances] = await Promise.all([
-    prisma.learningObjective.findMany({
-      where: {
-        schoolId: args.schoolId,
-        subjectId: ta.subject.id,
-        gradeLevelId: ta.classGroup.gradeLevel.id,
-        isActive: true,
-      },
-      orderBy: [{ order: "asc" }, { code: "asc" }],
-    }),
-    prisma.attendance.findMany({
-      where: {
-        schoolId: args.schoolId,
-        enrollment: { classGroupId: ta.classGroup.id, status: "ACTIVE" },
-      },
-      select: { studentId: true, status: true },
-    }),
-  ]);
+      }),
+      isEarlyChildhood && args.termId
+        ? listAssignmentStudentPhotos({
+            schoolId: args.schoolId,
+            teachingAssignmentId: ta.id,
+            termId: args.termId,
+          })
+        : Promise.resolve([]),
+    ]);
 
   const { statsMap, overallAttendanceRate } = aggregateAttendanceStats(attendances);
 
@@ -138,6 +181,7 @@ export async function getTeachingAssignmentDetail(args: {
       phase: ta.classGroup.gradeLevel.phase,
       homeroomStaffName: ta.classGroup.homeroomStaff?.fullName ?? null,
     },
+    parallelClassNames: levelClasses.map((c) => c.name),
     subject: ta.subject,
     students: ta.classGroup.enrollments.map((en) => ({
       enrollmentId: en.id,
@@ -160,7 +204,7 @@ export async function getTeachingAssignmentDetail(args: {
       order: obj.order,
       source: obj.source,
     })),
-    assessments: ta.assessments.map((a) => ({
+    assessments: assessments.map((a) => ({
       id: a.id,
       title: a.title,
       purpose: a.purpose,
@@ -171,5 +215,7 @@ export async function getTeachingAssignmentDetail(args: {
       objectiveCodes: a.objectives.map((o) => o.learningObjective.code),
     })),
     overallAttendanceRate,
+    isEarlyChildhood,
+    documentationPhotos,
   };
 }

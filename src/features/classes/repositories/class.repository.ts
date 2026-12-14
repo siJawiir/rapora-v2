@@ -99,6 +99,7 @@ export interface ClassDetailData {
     name: string;
     isHomeroomDefault: boolean;
   }[];
+  usesGradeSubjectStructure: boolean;
   gradeLevels: { id: string; name: string; phase: string }[];
   staffList: { id: string; fullName: string }[];
 }
@@ -140,7 +141,7 @@ export async function getClassDetailData(
 
   if (!classGroup) return null;
 
-  const [availableStudents, subjects, gradeLevels, staffList] = await Promise.all([
+  const [availableStudents, gradeSubjects, gradeLevels, staffList] = await Promise.all([
     prisma.student.findMany({
       where: {
         schoolId,
@@ -156,15 +157,23 @@ export async function getClassDetailData(
       select: { id: true, fullName: true, nisn: true, gender: true },
       orderBy: { fullName: "asc" },
     }),
-    prisma.subject.findMany({
-      where: { schoolId, deletedAt: null, status: "ACTIVE" },
-      select: {
-        id: true,
-        code: true,
-        name: true,
-        isHomeroomDefault: true,
+    prisma.gradeSubject.findMany({
+      where: {
+        schoolId,
+        academicYearId: classGroup.academicYearId,
+        gradeLevelId: classGroup.gradeLevelId,
       },
-      orderBy: { name: "asc" },
+      include: {
+        subject: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            isHomeroomDefault: true,
+          },
+        },
+      },
+      orderBy: [{ reportOrder: "asc" }, { subject: { name: "asc" } }],
     }),
     prisma.gradeLevel.findMany({
       where: { schoolId },
@@ -178,5 +187,24 @@ export async function getClassDetailData(
     }),
   ]);
 
-  return { classGroup, availableStudents, subjects, gradeLevels, staffList };
+  const subjectMap = new Map(
+    gradeSubjects.map((gs) => [gs.subject.id, gs.subject])
+  );
+  for (const ta of classGroup.teachingAssignments) {
+    if (!subjectMap.has(ta.subject.id)) {
+      subjectMap.set(ta.subject.id, {
+        ...ta.subject,
+        isHomeroomDefault: false,
+      });
+    }
+  }
+
+  return {
+    classGroup,
+    availableStudents,
+    subjects: Array.from(subjectMap.values()),
+    usesGradeSubjectStructure: gradeSubjects.length > 0,
+    gradeLevels,
+    staffList,
+  };
 }

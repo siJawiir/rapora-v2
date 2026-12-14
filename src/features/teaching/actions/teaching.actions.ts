@@ -8,18 +8,14 @@ import {
 import { emptyToNull } from "@/lib/utils";
 import {
   ActionError,
-  createAnyPermissionAction,
+  createPermissionAction,
 } from "@/server/actions/safe-action";
-import {
-  canManageAssignmentObjectives,
-  PERMISSIONS,
-} from "@/server/authz/permissions";
+import { PERMISSIONS } from "@/server/authz/permissions";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
 
-export const createTeachingObjectiveAction = createAnyPermissionAction([
-  PERMISSIONS.OBJECTIVES_MANAGE_OWN,
-  PERMISSIONS.CURRICULUM_MANAGE,
-])
+export const createTeachingObjectiveAction = createPermissionAction(
+  PERMISSIONS.CURRICULUM_MANAGE
+)
   .inputSchema(createTeachingObjectiveSchema)
   .action(async ({ parsedInput, ctx }) => {
     const assignment = await prisma.teachingAssignment.findFirst({
@@ -31,13 +27,8 @@ export const createTeachingObjectiveAction = createAnyPermissionAction([
     if (!assignment) {
       throw new ActionError("Penugasan mengajar tidak ditemukan.");
     }
-    if (!canManageAssignmentObjectives(ctx, assignment.id)) {
-      throw new ActionError(
-        "Anda hanya dapat menambah TP/KD pada mapel yang Anda ampu."
-      );
-    }
 
-    const code = parsedInput.code.toUpperCase();
+    const code = parsedInput.code.trim().toUpperCase();
     const gradeLevelId = assignment.classGroup.gradeLevelId;
 
     const existing = await prisma.learningObjective.findFirst({
@@ -47,10 +38,14 @@ export const createTeachingObjectiveAction = createAnyPermissionAction([
         gradeLevelId,
         code,
       },
-      select: { id: true },
+      select: { id: true, isActive: true },
     });
     if (existing) {
-      throw new ActionError(`Kode TP/KD "${code}" sudah ada pada tingkat ini.`);
+      throw new ActionError(
+        existing.isActive
+          ? `Kode TP/KD "${code}" sudah ada pada tingkat ini.`
+          : `Kode TP/KD "${code}" pernah diarsipkan. Gunakan kode baru.`
+      );
     }
 
     const count = await prisma.learningObjective.count({
@@ -88,14 +83,14 @@ export const createTeachingObjectiveAction = createAnyPermissionAction([
 
     revalidatePath(`/app/teaching/${assignment.id}`);
     revalidatePath("/app/teaching");
+    revalidatePath("/app/assessments");
     revalidatePath("/app/settings/curriculum");
     return { id: created.id };
   });
 
-export const deleteTeachingObjectiveAction = createAnyPermissionAction([
-  PERMISSIONS.OBJECTIVES_MANAGE_OWN,
-  PERMISSIONS.CURRICULUM_MANAGE,
-])
+export const deleteTeachingObjectiveAction = createPermissionAction(
+  PERMISSIONS.CURRICULUM_MANAGE
+)
   .inputSchema(deleteTeachingObjectiveSchema)
   .action(async ({ parsedInput, ctx }) => {
     const assignment = await prisma.teachingAssignment.findFirst({
@@ -104,11 +99,6 @@ export const deleteTeachingObjectiveAction = createAnyPermissionAction([
     });
     if (!assignment) {
       throw new ActionError("Penugasan mengajar tidak ditemukan.");
-    }
-    if (!canManageAssignmentObjectives(ctx, assignment.id)) {
-      throw new ActionError(
-        "Anda hanya dapat menghapus TP/KD pada mapel yang Anda ampu."
-      );
     }
 
     const objective = await prisma.learningObjective.findFirst({
@@ -123,12 +113,15 @@ export const deleteTeachingObjectiveAction = createAnyPermissionAction([
       throw new ActionError("TP/KD tidak ditemukan untuk penugasan ini.");
     }
 
-    await prisma.learningObjective.delete({ where: { id: objective.id } });
+    await prisma.learningObjective.update({
+      where: { id: objective.id },
+      data: { isActive: false },
+    });
 
     await recordAuditLog({
       schoolId: ctx.schoolId,
       actorId: ctx.userId,
-      action: "teaching_objective.delete",
+      action: "teaching_objective.archive",
       entityType: "LearningObjective",
       entityId: objective.id,
       before: { code: objective.code, description: objective.description },
@@ -136,6 +129,7 @@ export const deleteTeachingObjectiveAction = createAnyPermissionAction([
 
     revalidatePath(`/app/teaching/${assignment.id}`);
     revalidatePath("/app/teaching");
+    revalidatePath("/app/assessments");
     revalidatePath("/app/settings/curriculum");
     return { id: objective.id };
   });

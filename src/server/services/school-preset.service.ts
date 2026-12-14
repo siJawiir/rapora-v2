@@ -8,6 +8,7 @@ import {
   isMadrasahLevel,
 } from "@/config/education-levels";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
+import { seedGradeSubjectsForGradeLevel } from "@/server/services/grade-subject-sync.service";
 
 export async function applySchoolPresetService(params: {
   schoolId: string;
@@ -78,6 +79,26 @@ export async function applySchoolPresetService(params: {
       });
     }
   });
+
+  const activeYear = await prisma.academicYear.findFirst({
+    where: { schoolId, status: "ACTIVE" },
+    select: { id: true },
+  });
+  if (activeYear) {
+    const levels = await prisma.gradeLevel.findMany({
+      where: { schoolId },
+      select: { id: true },
+    });
+    for (const gl of levels) {
+      await seedGradeSubjectsForGradeLevel({
+        schoolId,
+        academicYearId: activeYear.id,
+        gradeLevelId: gl.id,
+        schoolLevel: level,
+        curriculumType,
+      });
+    }
+  }
 
   await recordAuditLog({
     schoolId,

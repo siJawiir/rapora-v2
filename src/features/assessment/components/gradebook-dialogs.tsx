@@ -6,6 +6,7 @@ import type { PolicyComponent } from "@/features/assessment/engine/grading-types
 import type {
   GradebookAssessmentCol,
   GradebookObjectiveOption,
+  ParallelAssignmentOption,
 } from "@/features/assessment/types/assessment.types";
 import type { AssessmentPresetKey } from "@/features/assessment/utils/assessment-ux-helpers";
 
@@ -17,6 +18,7 @@ interface GradebookDialogsProps {
   isK13: boolean;
   components: PolicyComponent[];
   objectives: GradebookObjectiveOption[];
+  parallelAssignments: ParallelAssignmentOption[];
   editing: GradebookAssessmentCol | null;
   initialPreset: AssessmentPresetKey | null;
   deleteTarget: GradebookAssessmentCol | null;
@@ -33,6 +35,7 @@ export function GradebookDialogs({
   isK13,
   components,
   objectives,
+  parallelAssignments,
   editing,
   initialPreset,
   deleteTarget,
@@ -51,6 +54,7 @@ export function GradebookDialogs({
         isK13={isK13}
         components={components}
         objectives={objectives}
+        parallelAssignments={parallelAssignments}
         editing={editing}
         initialPreset={initialPreset}
       />

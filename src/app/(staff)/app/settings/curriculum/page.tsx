@@ -13,22 +13,21 @@ export const dynamic = "force-dynamic";
 
 export default async function CurriculumSettingsPage(): Promise<React.JSX.Element> {
   const ctx = await requirePagePermission([PERMISSIONS.CURRICULUM_MANAGE]);
+  const periodCtx = await getActivePeriodContext(ctx.schoolId);
+  const academicYear = periodCtx.activeAcademicYear;
 
-  const [data, periodCtx] = await Promise.all([
-    getCurriculumData(ctx.schoolId),
-    getActivePeriodContext(ctx.schoolId),
-  ]);
+  const data = await getCurriculumData(ctx.schoolId, academicYear?.id);
 
   const curriculumType =
-    periodCtx.activeAcademicYear?.curriculumType === "KURIKULUM_2013"
+    academicYear?.curriculumType === "KURIKULUM_2013"
       ? "KURIKULUM_2013"
       : "KURIKULUM_NASIONAL";
 
   return (
     <div className="space-y-6">
       <PortalPageHeader
-        title="Master Mapel, Kebijakan Nilai & Bank TP/KD"
-        description="Kelola mata pelajaran sekolah, KKTP/KKM, dan bank Tujuan Pembelajaran / Kompetensi Dasar."
+        title="Kurikulum Tingkat, Mapel &amp; Bank TP/KD"
+        description="Kelola struktur mapel per tingkat, KKTP/KKM, kebijakan nilai, dan Bank TP/KD standar sekolah."
         action={
           <Button
             variant="outline"
@@ -43,9 +42,16 @@ export default async function CurriculumSettingsPage(): Promise<React.JSX.Elemen
 
       <CurriculumTabs
         schoolLevel={ctx.school.level as EducationLevelValue}
+        academicYearId={academicYear?.id ?? null}
+        academicYearName={academicYear?.name ?? null}
         curriculumType={curriculumType}
         subjects={data.subjects}
-        gradeLevels={data.gradeLevels}
+        gradeLevels={data.gradeLevels.map((g) => ({
+          id: g.id,
+          name: g.name,
+          phase: g.phase,
+          classNames: g.classGroups.map((c) => c.name),
+        }))}
         gradingPolicies={data.gradingPolicies.map((p) => ({
           id: p.id,
           name: p.name,
@@ -53,13 +59,31 @@ export default async function CurriculumSettingsPage(): Promise<React.JSX.Elemen
           scaleType: p.scaleType,
           defaultKktp: p.defaultKktp !== null ? Number(p.defaultKktp) : null,
         }))}
+        gradeSubjects={data.gradeSubjects.map((gs) => ({
+          id: gs.id,
+          academicYearId: gs.academicYearId,
+          gradeLevelId: gs.gradeLevelId,
+          subjectId: gs.subjectId,
+          subjectCode: gs.subject.code,
+          subjectName: gs.subject.name,
+          subjectKind: gs.subject.kind,
+          gradingPolicyId: gs.gradingPolicyId,
+          gradingPolicyName: gs.gradingPolicy.name,
+          curriculumType: gs.curriculumType,
+          kkm: gs.kkm !== null ? Number(gs.kkm) : null,
+          weeklyHours: gs.weeklyHours,
+          reportOrder: gs.reportOrder,
+          isMandatory: gs.isMandatory,
+        }))}
         objectives={data.objectives.map((o) => ({
           id: o.id,
           code: o.code,
           description: o.description,
+          shortDescription: o.shortDescription,
           domain: o.domain,
           termType: o.termType,
           kktp: o.kktp !== null ? Number(o.kktp) : null,
+          assessmentCount: o._count.assessmentObjectives,
           subject: o.subject,
           gradeLevel: o.gradeLevel,
         }))}

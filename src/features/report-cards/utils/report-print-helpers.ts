@@ -1,9 +1,4 @@
-const EARLY_CHILDHOOD_LEVELS = new Set([
-  "PAUD_TPA",
-  "PAUD_KB",
-  "PAUD_TK",
-  "RA",
-]);
+import { isEarlyChildhoodScope } from "@/config/education-levels";
 
 const INDONESIAN_MONTHS = [
   "Januari",
@@ -46,7 +41,7 @@ export function isEarlyChildhoodLevel(
   level: string,
   phase?: string | null
 ): boolean {
-  return EARLY_CHILDHOOD_LEVELS.has(level) || phase === "FONDASI";
+  return isEarlyChildhoodScope(level, phase);
 }
 
 export function formatIndonesianDate(isoDate: string | null | undefined): string {

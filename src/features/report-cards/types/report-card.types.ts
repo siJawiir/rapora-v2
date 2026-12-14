@@ -1,4 +1,5 @@
 import type { ReportCardWorkflowStatus } from "@/features/report-cards/workflow";
+import type { ReportCardSubjectPhoto } from "@/lib/subject-photo-helpers";
 
 export interface ReportPeriodOption {
   id: string;
@@ -69,6 +70,7 @@ export interface ReportCardSubjectItem {
   skillPredicate: string | null;
   skillDescription: string | null;
   descriptionSource: "AUTO" | "AI" | "MANUAL" | "AI_EDITED";
+  photos?: ReportCardSubjectPhoto[];
 }
 
 export interface ReportCardExtracurricularItem {

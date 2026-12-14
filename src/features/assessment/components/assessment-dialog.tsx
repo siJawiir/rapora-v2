@@ -16,6 +16,7 @@ import {
 import type {
   GradebookAssessmentCol,
   GradebookObjectiveOption,
+  ParallelAssignmentOption,
 } from "@/features/assessment/types/assessment.types";
 import {
   ASSESSMENT_PRESETS,
@@ -31,8 +32,18 @@ interface AssessmentDialogProps {
   isK13: boolean;
   components: PolicyComponent[];
   objectives: GradebookObjectiveOption[];
+  parallelAssignments: ParallelAssignmentOption[];
   editing: GradebookAssessmentCol | null;
   initialPreset?: AssessmentPresetKey | null;
+}
+
+function formatAssessmentSaveToast(affected: number, isEditing: boolean): string {
+  if (affected > 1) {
+    return isEditing
+      ? `Penilaian disinkronkan ke ${affected} rombel.`
+      : `Penilaian dibuat untuk ${affected} rombel setingkat.`;
+  }
+  return isEditing ? "Penilaian diperbarui." : "Penilaian baru dibuat.";
 }
 
 function getTodayKey(): string {
@@ -53,6 +64,7 @@ function buildDefaultValues(args: {
   termId: string;
   isK13: boolean;
   components: readonly PolicyComponent[];
+  parallelAssignments: readonly ParallelAssignmentOption[];
   editing: GradebookAssessmentCol | null;
   presetKey: AssessmentPresetKey;
 }): AssessmentFormValues {
@@ -70,6 +82,8 @@ function buildDefaultValues(args: {
       maxScore: args.editing.maxScore,
       weight: args.editing.weight,
       objectiveIds: args.editing.objectiveIds,
+      parallelAssignmentIds: [],
+      syncToParallel: Boolean(args.editing.templateId),
     };
   }
   const preset =
@@ -86,6 +100,10 @@ function buildDefaultValues(args: {
     maxScore: 100,
     weight: 1,
     objectiveIds: [],
+    parallelAssignmentIds: args.parallelAssignments
+      .filter((p) => p.isMine)
+      .map((p) => p.id),
+    syncToParallel: false,
   };
 }
 
@@ -97,6 +115,7 @@ export function AssessmentDialog({
   isK13,
   components,
   objectives,
+  parallelAssignments,
   editing,
   initialPreset,
 }: AssessmentDialogProps): React.JSX.Element {
@@ -113,6 +132,7 @@ export function AssessmentDialog({
       termId,
       isK13,
       components,
+      parallelAssignments,
       editing,
       presetKey: initialPreset ?? "SUMMATIVE_TOPIC",
     }),
@@ -126,11 +146,22 @@ export function AssessmentDialog({
         termId,
         isK13,
         components,
+        parallelAssignments,
         editing,
         presetKey: initialPreset ?? "SUMMATIVE_TOPIC",
       })
     );
-  }, [open, editing, initialPreset, teachingAssignmentId, termId, isK13, components, methods]);
+  }, [
+    open,
+    editing,
+    initialPreset,
+    teachingAssignmentId,
+    termId,
+    isK13,
+    components,
+    parallelAssignments,
+    methods,
+  ]);
 
   function applyPreset(presetKey: AssessmentPresetKey): void {
     const preset = ASSESSMENT_PRESETS.find((p) => p.key === presetKey);
@@ -156,7 +187,8 @@ export function AssessmentDialog({
         toast.error(res.serverError);
         return;
       }
-      toast.success(editing ? "Penilaian diperbarui." : "Penilaian baru dibuat.");
+      const affected = res.data?.affectedCount ?? 1;
+      toast.success(formatAssessmentSaveToast(affected, Boolean(editing)));
       onOpenChange(false);
       router.refresh();
     });
@@ -178,6 +210,7 @@ export function AssessmentDialog({
           onSelectPreset={applyPreset}
           components={components}
           objectives={objectives}
+          parallelAssignments={parallelAssignments}
           isPending={isPending}
           onCancel={() => { onOpenChange(false); }}
           onSubmit={(e) => { void methods.handleSubmit(onSubmit)(e); }}

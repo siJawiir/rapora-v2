@@ -1,33 +1,32 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Info, Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/portal/confirm-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ListSearchInput } from "@/components/ui/pagination-bar";
 import { deleteTeachingObjectiveAction } from "@/features/teaching/actions/teaching.actions";
 import { TeachingObjectiveDialog } from "@/features/teaching/components/teaching-objective-dialog";
+import { TeachingObjectiveRow } from "@/features/teaching/components/teaching-objective-row";
 import type { TeachingObjectiveItem } from "@/features/teaching/types/teaching.types";
 
 interface TeachingObjectivesTabProps {
   teachingAssignmentId: string;
+  gradeLevelName: string;
+  parallelClassNames: string[];
   objectives: TeachingObjectiveItem[];
   canManageObjectives: boolean;
   isK13: boolean;
 }
 
-function getDomainLabel(domain: TeachingObjectiveItem["domain"]): string {
-  if (domain === "KI3_KNOWLEDGE") return "KI-3 Pengetahuan";
-  if (domain === "KI4_SKILL") return "KI-4 Keterampilan";
-  return "Umum";
-}
-
 export function TeachingObjectivesTab({
   teachingAssignmentId,
+  gradeLevelName,
+  parallelClassNames,
   objectives,
   canManageObjectives,
   isK13,
@@ -60,14 +59,34 @@ export function TeachingObjectivesTab({
         toast.error(res.serverError);
         return;
       }
-      toast.success(`TP/KD ${deleteTarget.code} dihapus.`);
+      toast.success(`TP/KD ${deleteTarget.code} diarsipkan.`);
       setDeleteTarget(null);
       router.refresh();
     });
   }
 
   return (
-    <>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 text-xs">
+        <div className="flex items-start gap-2 text-muted-foreground">
+          <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+          <p>
+            Standar TP/KD Bersama <strong className="font-semibold text-foreground">{gradeLevelName}</strong>
+            {parallelClassNames.length > 0
+              ? ` — berlaku seragam untuk rombel: ${parallelClassNames.join(", ")}.`
+              : "."}{" "}
+            Pengelolaan dilakukan terpusat melalui menu Kurikulum.
+          </p>
+        </div>
+
+        {canManageObjectives ? (
+          <Button size="xs" variant="outline" render={<Link href="/app/settings/curriculum" />}>
+            <span>Kelola di Kurikulum</span>
+            <ExternalLink className="size-3" />
+          </Button>
+        ) : null}
+      </div>
+
       <Card className="overflow-hidden">
         <CardHeader className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
           <ListSearchInput
@@ -76,100 +95,58 @@ export function TeachingObjectivesTab({
             placeholder="Cari kode atau uraian TP / KD..."
             totalCount={filtered.length}
           />
-          {canManageObjectives && (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setAddOpen(true);
-              }}
-            >
+          {canManageObjectives ? (
+            <Button type="button" size="sm" onClick={() => { setAddOpen(true); }}>
               <Plus className="size-4" />
               <span>Tambah TP / KD</span>
             </Button>
-          )}
+          ) : null}
         </CardHeader>
 
         <CardContent className="divide-y divide-border/70 p-0">
           {filtered.length === 0 ? (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">
               {objectives.length === 0
-                ? "Belum ada TP / KD untuk mata pelajaran dan tingkat ini."
+                ? "Belum ada TP / KD standar pada tingkat ini. Hubungi Wakasek Kurikulum / Admin untuk menambahkannya."
                 : "Tidak ada TP / KD yang cocok dengan pencarian."}
             </p>
           ) : (
             filtered.map((obj) => (
-              <div
+              <TeachingObjectiveRow
                 key={obj.id}
-                className="flex items-start justify-between gap-3 px-4 py-3.5"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="default">{obj.code}</Badge>
-                    {isK13 && (
-                      <Badge variant="outline">
-                        {getDomainLabel(obj.domain)}
-                      </Badge>
-                    )}
-                    {obj.termType && (
-                      <Badge variant="outline">{obj.termType}</Badge>
-                    )}
-                    {obj.kktp !== null && (
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        KKTP {obj.kktp}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-sm text-foreground">{obj.description}</p>
-                  {obj.shortDescription && (
-                    <p className="text-xs text-muted-foreground">
-                      Ringkasan rapor: {obj.shortDescription}
-                    </p>
-                  )}
-                </div>
-
-                {canManageObjectives && (
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="ghost"
-                    disabled={isPending}
-                    aria-label={`Hapus ${obj.code}`}
-                    onClick={() => {
-                      setDeleteTarget(obj);
-                    }}
-                  >
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
-                )}
-              </div>
+                objective={obj}
+                isK13={isK13}
+                canManageObjectives={canManageObjectives}
+                isPending={isPending}
+                onArchive={setDeleteTarget}
+              />
             ))
           )}
         </CardContent>
       </Card>
 
-      <TeachingObjectiveDialog
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        teachingAssignmentId={teachingAssignmentId}
-        isK13={isK13}
-      />
+      {canManageObjectives ? (
+        <TeachingObjectiveDialog
+          open={addOpen}
+          onOpenChange={setAddOpen}
+          teachingAssignmentId={teachingAssignmentId}
+          isK13={isK13}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        onOpenChange={(next) => {
-          if (!next) setDeleteTarget(null);
-        }}
-        title="Hapus TP / KD?"
+        onOpenChange={(next) => { if (!next) setDeleteTarget(null); }}
+        title="Arsipkan TP / KD?"
         description={
           deleteTarget
-            ? `TP/KD "${deleteTarget.code}" akan dihapus dari tingkat kelas ini.`
+            ? `TP/KD "${deleteTarget.code}" akan diarsipkan untuk seluruh rombel pada tingkat ini.`
             : ""
         }
-        confirmLabel="Hapus TP / KD"
+        confirmLabel="Arsipkan TP / KD"
         isLoading={isPending}
         onConfirm={confirmDelete}
       />
-    </>
+    </div>
   );
 }

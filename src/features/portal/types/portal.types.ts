@@ -1,4 +1,5 @@
 import type { HabitCode } from "@/features/portal/utils/habit-helpers";
+import type { ReportCardSubjectPhoto } from "@/lib/subject-photo-helpers";
 
 export interface PortalStudentOption {
   id: string;
@@ -51,6 +52,7 @@ export interface PortalReportCardItem {
     description: string | null;
     knowledgeScore: number | null;
     skillScore: number | null;
+    photos?: ReportCardSubjectPhoto[];
   }[];
   extracurriculars: {
     id: string;

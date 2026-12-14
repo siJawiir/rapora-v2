@@ -58,6 +58,7 @@ export default async function ClassDetailPage({
 
       <ClassDetailTabs
         classGroupId={classGroup.id}
+        gradeLevelName={classGroup.gradeLevel.name}
         canManage={canManage}
         homeroomStaffName={classGroup.homeroomStaff?.fullName ?? null}
         enrollments={classGroup.enrollments}

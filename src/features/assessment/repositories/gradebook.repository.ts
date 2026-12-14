@@ -1,3 +1,4 @@
+import { isEarlyChildhoodScope } from "@/config/education-levels";
 import { getAccessibleTeachingAssignments } from "@/features/assessment/repositories/assignment-list.repository";
 import type {
   AssessmentAssignmentOption,
@@ -5,10 +6,15 @@ import type {
   GradebookScoreCell,
 } from "@/features/assessment/types/assessment.types";
 import {
+  filterWritableParallelAssignments,
+  findMissingTemplateIds,
+} from "@/features/assessment/utils/blueprint-sync-helpers";
+import {
   resolveGradingPolicyConfig,
   type RawGradingPolicyRecord,
 } from "@/features/assessment/utils/policy-resolver";
 import { prisma } from "@/server/db/prisma";
+import { listAssignmentStudentPhotos } from "@/server/services/subject-photo-query.service";
 
 export { getAccessibleTeachingAssignments };
 
@@ -34,96 +40,18 @@ function toRawPolicy(p: {
   };
 }
 
-export async function getGradebookPayload(args: {
-  schoolId: string;
-  academicYearId: string;
-  termId: string;
-  assignment: AssessmentAssignmentOption;
-  schoolLevel: string;
-}): Promise<GradebookPayload | null> {
-  const { assignment } = args;
-  const [ta, objectives, rawAssessments, gradeSubject, schoolPolicies] =
-    await Promise.all([
-      prisma.teachingAssignment.findFirst({
-        where: { id: assignment.id, schoolId: args.schoolId },
-        include: {
-          academicYear: { select: { curriculumType: true } },
-          classGroup: {
-            include: {
-              enrollments: {
-                where: { status: "ACTIVE" },
-                include: {
-                  student: {
-                    select: {
-                      id: true,
-                      fullName: true,
-                      nickname: true,
-                      nis: true,
-                      gender: true,
-                    },
-                  },
-                },
-                orderBy: [{ rollNumber: "asc" }, { student: { fullName: "asc" } }],
-              },
-            },
-          },
-        },
-      }),
-      prisma.learningObjective.findMany({
-        where: {
-          schoolId: args.schoolId,
-          subjectId: assignment.subjectId,
-          gradeLevelId: assignment.gradeLevelId,
-          isActive: true,
-        },
-        orderBy: [{ order: "asc" }, { code: "asc" }],
-      }),
-      prisma.assessment.findMany({
-        where: {
-          schoolId: args.schoolId,
-          teachingAssignmentId: assignment.id,
-          termId: args.termId,
-        },
-        include: {
-          objectives: {
-            include: { learningObjective: { select: { id: true, code: true } } },
-          },
-          scores: {
-            select: {
-              studentId: true,
-              score: true,
-              qualitative: true,
-              remedialScore: true,
-              isExcused: true,
-            },
-          },
-        },
-        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-      }),
-      prisma.gradeSubject.findFirst({
-        where: {
-          schoolId: args.schoolId,
-          academicYearId: args.academicYearId,
-          gradeLevelId: assignment.gradeLevelId,
-          subjectId: assignment.subjectId,
-        },
-        include: { gradingPolicy: true },
-      }),
-      prisma.gradingPolicy.findMany({ where: { schoolId: args.schoolId } }),
-    ]);
-
-  if (!ta) return null;
-
-  const curriculumType =
-    gradeSubject?.curriculumType ?? ta.academicYear.curriculumType;
-  const policy = resolveGradingPolicyConfig({
-    gradeSubjectPolicy: gradeSubject ? toRawPolicy(gradeSubject.gradingPolicy) : null,
-    schoolPolicies: schoolPolicies.map(toRawPolicy),
-    curriculumType,
-    subjectKind: assignment.subjectKind,
-    schoolLevel: args.schoolLevel,
-  });
-
+function buildScoreCellMap(
+  rawAssessments: readonly {
+    id: string;
+    scores: readonly {
+      studentId: string;
+      score: unknown;
+      qualitative: string | null;
+      remedialScore: unknown;
+      isExcused: boolean;
+    }[];
+  }[]
+): Map<string, Partial<Record<string, GradebookScoreCell>>> {
   const cellMap = new Map<string, Partial<Record<string, GradebookScoreCell>>>();
   for (const a of rawAssessments) {
     for (const sc of a.scores) {
@@ -137,6 +65,97 @@ export async function getGradebookPayload(args: {
       cellMap.set(sc.studentId, studentCells);
     }
   }
+  return cellMap;
+}
+
+export async function getGradebookPayload(args: {
+  schoolId: string;
+  academicYearId: string;
+  termId: string;
+  assignment: AssessmentAssignmentOption;
+  schoolLevel: string;
+  writableAssignmentIds?: readonly string[] | null;
+  currentStaffId?: string | null;
+}): Promise<GradebookPayload | null> {
+  const { assignment } = args;
+  const [ta, objectives, rawAssessments, gradeSubject, schoolPolicies, rawParallelAssignments, levelTemplates] =
+    await Promise.all([
+      prisma.teachingAssignment.findFirst({
+        where: { id: assignment.id, schoolId: args.schoolId },
+        include: {
+          academicYear: { select: { curriculumType: true } },
+          classGroup: {
+            include: {
+              gradeLevel: { select: { phase: true } },
+              enrollments: {
+                where: { status: "ACTIVE" },
+                include: {
+                  student: { select: { id: true, fullName: true, nickname: true, nis: true, gender: true } },
+                },
+                orderBy: [{ rollNumber: "asc" }, { student: { fullName: "asc" } }],
+              },
+            },
+          },
+        },
+      }),
+      prisma.learningObjective.findMany({
+        where: { schoolId: args.schoolId, subjectId: assignment.subjectId, gradeLevelId: assignment.gradeLevelId, isActive: true },
+        orderBy: [{ order: "asc" }, { code: "asc" }],
+      }),
+      prisma.assessment.findMany({
+        where: { schoolId: args.schoolId, teachingAssignmentId: assignment.id, termId: args.termId },
+        include: {
+          objectives: { include: { learningObjective: { select: { id: true, code: true } } } },
+          scores: { select: { studentId: true, score: true, qualitative: true, remedialScore: true, isExcused: true } },
+        },
+        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+      }),
+      prisma.gradeSubject.findFirst({
+        where: { schoolId: args.schoolId, academicYearId: args.academicYearId, gradeLevelId: assignment.gradeLevelId, subjectId: assignment.subjectId },
+        include: { gradingPolicy: true },
+      }),
+      prisma.gradingPolicy.findMany({ where: { schoolId: args.schoolId } }),
+      prisma.teachingAssignment.findMany({
+        where: { schoolId: args.schoolId, academicYearId: args.academicYearId, subjectId: assignment.subjectId, id: { not: assignment.id }, classGroup: { gradeLevelId: assignment.gradeLevelId } },
+        include: { classGroup: { select: { id: true, name: true } }, staff: { select: { id: true, fullName: true } } },
+        orderBy: { classGroup: { name: "asc" } },
+      }),
+      prisma.assessmentTemplate.findMany({
+        where: { schoolId: args.schoolId, academicYearId: args.academicYearId, gradeLevelId: assignment.gradeLevelId, subjectId: assignment.subjectId, termId: args.termId, isArchived: false },
+        select: { id: true },
+      }),
+    ]);
+
+  if (!ta) return null;
+
+  const isEarlyChildhood = isEarlyChildhoodScope(
+    args.schoolLevel,
+    ta.classGroup.gradeLevel.phase
+  );
+  const documentationPhotos = isEarlyChildhood
+    ? await listAssignmentStudentPhotos({
+        schoolId: args.schoolId,
+        teachingAssignmentId: assignment.id,
+        termId: args.termId,
+      })
+    : [];
+
+  const curriculumType = gradeSubject?.curriculumType ?? ta.academicYear.curriculumType;
+  const policy = resolveGradingPolicyConfig({
+    gradeSubjectPolicy: gradeSubject ? toRawPolicy(gradeSubject.gradingPolicy) : null,
+    schoolPolicies: schoolPolicies.map(toRawPolicy),
+    curriculumType,
+    subjectKind: assignment.subjectKind,
+    schoolLevel: args.schoolLevel,
+  });
+  const cellMap = buildScoreCellMap(rawAssessments);
+  const parallelCandidates = rawParallelAssignments.map((p) => ({
+    id: p.id,
+    classGroupId: p.classGroup.id,
+    classGroupName: p.classGroup.name,
+    staffName: p.staff.fullName,
+    isMine: Boolean(args.currentStaffId && p.staff.id === args.currentStaffId),
+  }));
 
   return {
     assignment,
@@ -152,6 +171,7 @@ export async function getGradebookPayload(args: {
     })),
     assessments: rawAssessments.map((a) => ({
       id: a.id,
+      templateId: a.templateId,
       title: a.title,
       purpose: a.purpose,
       domain: a.domain,
@@ -176,5 +196,9 @@ export async function getGradebookPayload(args: {
         scoresByAssessment: cellMap.get(en.student.id) ?? {},
       };
     }),
+    parallelAssignments: filterWritableParallelAssignments(parallelCandidates, args.writableAssignmentIds ?? null),
+    pendingTemplateCount: findMissingTemplateIds(levelTemplates, rawAssessments).length,
+    isEarlyChildhood,
+    documentationPhotos,
   };
 }

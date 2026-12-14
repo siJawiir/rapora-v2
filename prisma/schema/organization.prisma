@@ -75,9 +75,11 @@ model School {
   classGroups             ClassGroup[]
   enrollments             Enrollment[]
   teachingAssignments     TeachingAssignment[]
-  gradingPolicies         GradingPolicy[]
-  assessments             Assessment[]
-  observations            Observation[]
+  gradingPolicies            GradingPolicy[]
+  assessments                Assessment[]
+  assessmentTemplates        AssessmentTemplate[]
+  subjectDocumentationPhotos SubjectDocumentationPhoto[]
+  observations               Observation[]
   attendances             Attendance[]
   leaveRequests           LeaveRequest[]
   cocurricularActivities  CocurricularActivity[]
@@ -152,6 +154,7 @@ model AcademicYear {
   promotionDecisions     PromotionDecision[]
   graduationBatches      GraduationBatch[]
   admissionPeriods       AdmissionPeriod[]
+  assessmentTemplates    AssessmentTemplate[]
 
   @@unique([schoolId, name])
   @@map("academic_years")
@@ -175,6 +178,8 @@ model Term {
   calendarEvents             CalendarEvent[]
   teachingAssignments        TeachingAssignment[]
   assessments                Assessment[]
+  assessmentTemplates        AssessmentTemplate[]
+  subjectDocumentationPhotos SubjectDocumentationPhoto[]
   observations               Observation[]
   developmentRatings         DevelopmentRating[]
   cocurricularActivities     CocurricularActivity[]

@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Layers, SlidersHorizontal, Sparkles } from "lucide-react";
+import { BookOpen, Layers, SlidersHorizontal, Sparkles, Target } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
@@ -14,6 +14,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { EducationLevelValue } from "@/config/education-levels";
 import { applyCurriculumPresetAction } from "@/features/settings/actions/curriculum.actions";
+import type { GradeSubjectRowItem } from "@/features/settings/components/grade-subject-dialog";
+import { GradeSubjectsTab } from "@/features/settings/components/grade-subjects-tab";
 import {
   ObjectivesTab,
   type ObjectiveRowItem,
@@ -27,23 +29,30 @@ import { SubjectsTab } from "@/features/settings/components/subjects-tab";
 
 interface CurriculumTabsProps {
   schoolLevel: EducationLevelValue;
+  academicYearId: string | null;
+  academicYearName: string | null;
   curriculumType: "KURIKULUM_NASIONAL" | "KURIKULUM_2013";
   subjects: SubjectRowItem[];
-  gradeLevels: { id: string; name: string; phase: string }[];
+  gradeLevels: { id: string; name: string; phase: string; classNames: string[] }[];
   gradingPolicies: PolicyRowItem[];
+  gradeSubjects: GradeSubjectRowItem[];
   objectives: ObjectiveRowItem[];
 }
 
 export function CurriculumTabs({
   schoolLevel,
+  academicYearId,
+  academicYearName,
   curriculumType,
   subjects,
   gradeLevels,
   gradingPolicies,
+  gradeSubjects,
   objectives,
 }: CurriculumTabsProps): React.JSX.Element {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const activeSubjects = subjects.filter((s) => s.status === "ACTIVE");
 
   function handleApplyPreset(): void {
     startTransition(async () => {
@@ -69,8 +78,8 @@ export function CurriculumTabs({
               Master Kurikulum Jenjang {schoolLevel}
             </CardTitle>
             <CardDescription>
-              Preset jenjang tidak mengunci struktur Anda: Anda bebas menambah,
-              mengubah, atau mengarsipkan mapel dan KKTP kapan saja.
+              Atur mapel dan Bank TP/KD standar pada tingkat kelas agar seluruh
+              rombel paralel mengikuti struktur yang seragam.
             </CardDescription>
           </div>
           <Button
@@ -85,8 +94,16 @@ export function CurriculumTabs({
         </CardHeader>
       </Card>
 
-      <Tabs defaultValue="subjects" className="space-y-4">
+      <Tabs defaultValue="grade-subjects" className="space-y-4">
         <TabsList>
+          <TabsTrigger value="grade-subjects" className="gap-1.5">
+            <Layers className="size-4" />
+            <span>Struktur Tingkat ({gradeSubjects.length})</span>
+          </TabsTrigger>
+          <TabsTrigger value="objectives" className="gap-1.5">
+            <Target className="size-4" />
+            <span>Bank TP / KD ({objectives.length})</span>
+          </TabsTrigger>
           <TabsTrigger value="subjects" className="gap-1.5">
             <BookOpen className="size-4" />
             <span>Master Mapel ({subjects.length})</span>
@@ -95,11 +112,28 @@ export function CurriculumTabs({
             <SlidersHorizontal className="size-4" />
             <span>Kebijakan Nilai ({gradingPolicies.length})</span>
           </TabsTrigger>
-          <TabsTrigger value="objectives" className="gap-1.5">
-            <Layers className="size-4" />
-            <span>Bank TP / KD ({objectives.length})</span>
-          </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="grade-subjects">
+          <GradeSubjectsTab
+            academicYearId={academicYearId}
+            academicYearName={academicYearName}
+            defaultCurriculumType={curriculumType}
+            gradeLevels={gradeLevels}
+            subjects={activeSubjects}
+            policies={gradingPolicies}
+            gradeSubjects={gradeSubjects}
+          />
+        </TabsContent>
+
+        <TabsContent value="objectives">
+          <ObjectivesTab
+            objectives={objectives}
+            subjects={activeSubjects}
+            gradeLevels={gradeLevels}
+            gradeSubjects={gradeSubjects}
+          />
+        </TabsContent>
 
         <TabsContent value="subjects">
           <SubjectsTab subjects={subjects} />
@@ -107,14 +141,6 @@ export function CurriculumTabs({
 
         <TabsContent value="policies">
           <PoliciesTab policies={gradingPolicies} />
-        </TabsContent>
-
-        <TabsContent value="objectives">
-          <ObjectivesTab
-            objectives={objectives}
-            subjects={subjects.filter((s) => s.status === "ACTIVE")}
-            gradeLevels={gradeLevels}
-          />
         </TabsContent>
       </Tabs>
     </div>

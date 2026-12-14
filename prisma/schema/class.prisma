@@ -96,6 +96,7 @@ model TeachingAssignment {
   subject            Subject             @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   scheduleSlots      ScheduleSlot[]
   assessments        Assessment[]
+  documentationPhotos SubjectDocumentationPhoto[]
   subjectSubmissions SubjectSubmission[]
   reportCardSubjects ReportCardSubject[]
 

@@ -1,3 +1,5 @@
+import type { SubjectPhotoItem } from "@/lib/subject-photo-helpers";
+
 export interface HomeroomClassCardItem {
   id: string;
   name: string;
@@ -93,6 +95,7 @@ export interface TeachingAssignmentDetailData {
     phase: string;
     homeroomStaffName: string | null;
   };
+  parallelClassNames: string[];
   subject: {
     id: string;
     code: string;
@@ -103,4 +106,6 @@ export interface TeachingAssignmentDetailData {
   objectives: TeachingObjectiveItem[];
   assessments: TeachingAssessmentPreviewItem[];
   overallAttendanceRate: number | null;
+  isEarlyChildhood: boolean;
+  documentationPhotos: SubjectPhotoItem[];
 }
