@@ -17,12 +17,13 @@ const ICON_BADGE_BASE =
 export function Toaster({
   theme = "light",
   className,
+  style,
   toastOptions,
   gap = 10,
   visibleToasts = 4,
   duration = 4200,
-  offset = 16,
-  mobileOffset = 12,
+  offset = { top: 68, right: 20 },
+  mobileOffset = { top: 64, right: 12, left: 12 },
   ...props
 }: ToasterProps): React.JSX.Element {
   return (
@@ -34,6 +35,13 @@ export function Toaster({
       offset={offset}
       mobileOffset={mobileOffset}
       className={cn("toaster rapora-toaster group", className)}
+      style={
+        {
+          "--normal-bg": "transparent",
+          "--normal-border": "transparent",
+          ...style,
+        } as React.CSSProperties
+      }
       icons={{
         success: (
           <span
@@ -88,16 +96,17 @@ export function Toaster({
         close: <X className="size-3.5" />,
       }}
       toastOptions={{
+        unstyled: false,
         ...toastOptions,
         classNames: {
-          toast: "rapora-toast",
+          ...toastOptions?.classNames,
+          toast: cn("rapora-toast", toastOptions?.classNames?.toast),
           title: "rapora-toast-title",
           description: "rapora-toast-description",
           icon: "rapora-toast-icon",
           closeButton: "rapora-toast-close",
           actionButton: "rapora-toast-action",
           cancelButton: "rapora-toast-cancel",
-          ...toastOptions?.classNames,
         },
       }}
       {...props}
