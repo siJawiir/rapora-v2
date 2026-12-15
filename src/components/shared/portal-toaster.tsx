@@ -1,6 +1,6 @@
 "use client";
 
-import { Toaster } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { useTheme } from "@/providers/theme-provider";
 
 export function PortalToaster(): React.JSX.Element {
@@ -10,7 +10,6 @@ export function PortalToaster(): React.JSX.Element {
     <Toaster
       theme={resolvedTheme}
       position="top-right"
-      richColors
       closeButton
     />
   );
