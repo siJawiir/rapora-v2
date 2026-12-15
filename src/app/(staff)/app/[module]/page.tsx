@@ -1,7 +1,6 @@
 import {
   BarChart3,
   Settings,
-  UserPlus,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,17 +24,6 @@ const MODULE_META = {
     requiredPermissions: [PERMISSIONS.STUDENT_READ, PERMISSIONS.STUDENT_MANAGE],
     description:
       "Profil siswa 360°, penempatan rombel, relasi kakak-adik ke wali murid, impor Excel/Dapodik, dan migrasi data v1.",
-  },
-  admissions: {
-    title: "SPMB (Penerimaan Murid Baru)",
-    phase: "Fase 6 & 7 (Paralel)",
-    icon: UserPlus,
-    requiredPermissions: [
-      PERMISSIONS.ADMISSION_MANAGE,
-      PERMISSIONS.ADMISSION_VERIFY,
-    ],
-    description:
-      "Halaman pendaftaran publik, jalur & kuota Permendikdasmen 3/2025, verifikasi berkas berbantuan AI, seleksi otomatis, dan konversi ke Siswa.",
   },
   analytics: {
     title: "Analitik Sekolah & AI Suite",

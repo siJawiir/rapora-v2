@@ -1,0 +1,236 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState, useTransition } from "react";
+import { useForm, type UseFormReturn } from "react-hook-form";
+import { toast } from "sonner";
+import { submitPublicApplicationAction } from "@/features/admissions/actions/public-spmb.actions";
+import {
+  publicSpmbWizardFormSchema,
+  type PublicSpmbWizardFormValues,
+} from "@/features/admissions/schemas/admission-form.schemas";
+import type { PublicSpmbPeriodOption } from "@/features/admissions/types/admission.types";
+
+export type WizardStepNumber = 1 | 2 | 3 | 4;
+
+export interface UploadedDocFile {
+  type: string;
+  fileId: string;
+  filename: string;
+  size: number;
+}
+
+export interface SubmittedRegistrationReceipt {
+  registrationNumber: string;
+  fullName: string;
+  trackName: string;
+}
+
+export interface UsePublicSpmbWizardReturn {
+  methods: UseFormReturn<PublicSpmbWizardFormValues>;
+  step: WizardStepNumber;
+  setStep: (step: WizardStepNumber) => void;
+  uploadedDocs: Record<string, UploadedDocFile>;
+  uploadingDocType: string | null;
+  locatingGps: boolean;
+  isSubmitting: boolean;
+  receipt: SubmittedRegistrationReceipt | null;
+  handleUploadFile: (docType: string, file: File) => Promise<void>;
+  handleDetectLocation: () => void;
+  handleNextStep: () => Promise<void>;
+  handleSubmitFinal: (values: PublicSpmbWizardFormValues) => void;
+}
+
+async function uploadSpmbFileToApi(
+  periodId: string,
+  docType: string,
+  file: File
+): Promise<UploadedDocFile | null> {
+  const fd = new FormData();
+  fd.append("periodId", periodId);
+  fd.append("file", file);
+
+  const res = await fetch("/api/spmb/upload", { method: "POST", body: fd });
+  const payload = (await res.json()) as {
+    id?: string;
+    filename?: string;
+    size?: number;
+    error?: string;
+  };
+
+  if (!res.ok || !payload.id) {
+    toast.error(payload.error ?? "Gagal mengunggah berkas.");
+    return null;
+  }
+
+  return {
+    type: docType,
+    fileId: payload.id,
+    filename: payload.filename ?? file.name,
+    size: payload.size ?? file.size,
+  };
+}
+
+function buildSubmitPayload(
+  schoolSlug: string,
+  periodId: string,
+  values: PublicSpmbWizardFormValues,
+  documents: { type: string; fileId: string }[]
+): Record<string, unknown> {
+  const parsedLat = values.latitude ? Number(values.latitude) : null;
+  const parsedLon = values.longitude ? Number(values.longitude) : null;
+  const parsedAch = values.achievementScore ? Number(values.achievementScore) : null;
+
+  return {
+    schoolSlug,
+    periodId,
+    trackId: values.trackId,
+    fullName: values.fullName,
+    nik: values.nik,
+    nisn: values.nisn ? values.nisn : undefined,
+    gender: values.gender,
+    birthPlace: values.birthPlace,
+    birthDate: values.birthDate,
+    previousSchool: values.previousSchool ? values.previousSchool : undefined,
+    address: values.address,
+    latitude: parsedLat !== null && Number.isFinite(parsedLat) ? parsedLat : null,
+    longitude: parsedLon !== null && Number.isFinite(parsedLon) ? parsedLon : null,
+    guardianName: values.guardianName,
+    guardianRelation: values.guardianRelation,
+    guardianPhone: values.guardianPhone,
+    guardianEmail: values.guardianEmail ? values.guardianEmail : undefined,
+    guardianOccupation: values.guardianOccupation ? values.guardianOccupation : undefined,
+    achievementScore: parsedAch !== null && Number.isFinite(parsedAch) ? parsedAch : null,
+    documents,
+  };
+}
+
+export function usePublicSpmbWizard(args: {
+  schoolSlug: string;
+  period: PublicSpmbPeriodOption;
+}): UsePublicSpmbWizardReturn {
+  const [step, setStep] = useState<WizardStepNumber>(1);
+  const [uploadedDocs, setUploadedDocs] = useState<Record<string, UploadedDocFile>>({});
+  const [uploadingDocType, setUploadingDocType] = useState<string | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [isSubmitting, startSubmitTransition] = useTransition();
+  const [receipt, setReceipt] = useState<SubmittedRegistrationReceipt | null>(null);
+
+  const methods = useForm<PublicSpmbWizardFormValues>({
+    resolver: zodResolver(publicSpmbWizardFormSchema),
+    defaultValues: {
+      trackId: args.period.tracks.at(0)?.id ?? "",
+      fullName: "",
+      nik: "",
+      nisn: "",
+      gender: "L",
+      birthPlace: "",
+      birthDate: "",
+      previousSchool: "",
+      address: "",
+      latitude: "",
+      longitude: "",
+      guardianName: "",
+      guardianRelation: "IBU",
+      guardianPhone: "",
+      guardianEmail: "",
+      guardianOccupation: "",
+      achievementScore: "",
+    },
+  });
+
+  async function handleUploadFile(docType: string, file: File): Promise<void> {
+    setUploadingDocType(docType);
+    try {
+      const uploaded = await uploadSpmbFileToApi(args.period.id, docType, file);
+      if (uploaded) {
+        setUploadedDocs((prev) => ({ ...prev, [docType]: uploaded }));
+        toast.success("Berkas berhasil diunggah.");
+      }
+    } catch {
+      toast.error("Gagal mengunggah berkas ke server.");
+    } finally {
+      setUploadingDocType(null);
+    }
+  }
+
+  function handleDetectLocation(): void {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      toast.error("Browser Anda tidak mendukung deteksi lokasi GPS.");
+      return;
+    }
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        methods.setValue("latitude", pos.coords.latitude.toFixed(6));
+        methods.setValue("longitude", pos.coords.longitude.toFixed(6));
+        setLocatingGps(false);
+        toast.success("Koordinat rumah berhasil diambil.");
+      },
+      () => {
+        setLocatingGps(false);
+        toast.error("Izin lokasi ditolak atau tidak tersedia.");
+      },
+      { timeout: 10000 }
+    );
+  }
+
+  async function handleNextStep(): Promise<void> {
+    if (step === 1) {
+      const valid = await methods.trigger(["trackId", "fullName", "nik", "gender", "birthPlace", "birthDate"]);
+      if (valid) setStep(2);
+      return;
+    }
+    if (step === 2) {
+      const valid = await methods.trigger(["address", "guardianName", "guardianRelation", "guardianPhone", "guardianEmail"]);
+      if (valid) setStep(3);
+      return;
+    }
+    if (step === 3) {
+      const missing = args.period.requiredDocuments.filter((r) => r.required && !(r.type in uploadedDocs));
+      if (missing.length > 0) {
+        toast.error(`Mohon unggah dokumen wajib: ${missing.map((m) => m.label).join(", ")}`);
+        return;
+      }
+      setStep(4);
+    }
+  }
+
+  function handleSubmitFinal(values: PublicSpmbWizardFormValues): void {
+    const docsList = Object.values(uploadedDocs).map((d) => ({ type: d.type, fileId: d.fileId }));
+    if (docsList.length === 0) {
+      toast.error("Unggah minimal satu dokumen wajib terlebih dahulu.");
+      return;
+    }
+
+    const payload = buildSubmitPayload(args.schoolSlug, args.period.id, values, docsList);
+    startSubmitTransition(async () => {
+      const res = await submitPublicApplicationAction(payload);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success("Pendaftaran SPMB berhasil dikirim!");
+      setReceipt({
+        registrationNumber: res.registrationNumber,
+        fullName: res.fullName,
+        trackName: res.trackName,
+      });
+    });
+  }
+
+  return {
+    methods,
+    step,
+    setStep,
+    uploadedDocs,
+    uploadingDocType,
+    locatingGps,
+    isSubmitting,
+    receipt,
+    handleUploadFile,
+    handleDetectLocation,
+    handleNextStep,
+    handleSubmitFinal,
+  };
+}
