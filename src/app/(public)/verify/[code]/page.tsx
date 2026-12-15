@@ -9,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getPublicReportVerification } from "@/features/report-cards/repositories/report-print.repository";
+import { getPublicDocumentVerification } from "@/server/services/document-verification.service";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export default async function VerifyReportPage({
   params: Promise<{ code: string }>;
 }): Promise<React.JSX.Element> {
   const { code } = await params;
-  const result = await getPublicReportVerification(decodeURIComponent(code));
+  const result = await getPublicDocumentVerification(decodeURIComponent(code));
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 py-12">
@@ -41,10 +41,10 @@ export default async function VerifyReportPage({
             </Badge>
           </div>
           <CardTitle className="pt-2 text-lg">
-            Verifikasi Keaslian Dokumen Rapor / SKL
+            Verifikasi Keaslian Dokumen Sekolah
           </CardTitle>
           <CardDescription>
-            Validasi dokumen resmi digital dengan perlindungan privasi data siswa.
+            Validasi dokumen resmi digital (Rapor, STTB PAUD, SKL, &amp; Surat Pindah) dengan perlindungan privasi siswa.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -52,24 +52,36 @@ export default async function VerifyReportPage({
             <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
               <div className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
                 <ShieldCheck className="size-5 shrink-0" />
-                <span>Dokumen Terverifikasi Resmi</span>
+                <span>{result.documentLabel ?? "Dokumen Terverifikasi Resmi"}</span>
               </div>
               <dl className="grid grid-cols-2 gap-2 text-xs">
                 <dt className="text-muted-foreground">Sekolah</dt>
                 <dd className="font-medium text-foreground">{result.schoolName}</dd>
-                <dt className="text-muted-foreground">Periode</dt>
-                <dd className="font-medium text-foreground">
-                  {result.periodName} ({result.academicYearName})
-                </dd>
+                {result.periodName ? (
+                  <>
+                    <dt className="text-muted-foreground">Periode / Batch</dt>
+                    <dd className="font-medium text-foreground">
+                      {result.periodName}
+                      {result.academicYearName ? ` (${result.academicYearName})` : ""}
+                    </dd>
+                  </>
+                ) : null}
                 <dt className="text-muted-foreground">Inisial Siswa</dt>
                 <dd className="font-medium text-foreground">
-                  {result.maskedStudentName} · Kelas {result.className}
+                  {result.maskedStudentName}
+                  {result.className ? ` · Kelas ${result.className}` : ""}
                 </dd>
-                <dt className="text-muted-foreground">Versi Dokumen</dt>
+                <dt className="text-muted-foreground">Status Terbit</dt>
                 <dd className="font-medium text-foreground">
-                  v{result.version ?? 1}
-                  {result.publishedAt ? ` · Terbit ${result.publishedAt.slice(0, 10)}` : ""}
+                  {result.version ? `v${result.version}` : "Resmi"}
+                  {result.issuedAt ? ` · ${result.issuedAt.slice(0, 10)}` : ""}
                 </dd>
+                {result.extraNote ? (
+                  <>
+                    <dt className="text-muted-foreground">Keterangan</dt>
+                    <dd className="font-medium text-foreground">{result.extraNote}</dd>
+                  </>
+                ) : null}
               </dl>
             </div>
           ) : (
@@ -79,7 +91,7 @@ export default async function VerifyReportPage({
                 <strong className="block pb-1 text-sm font-semibold text-foreground">
                   Kode Verifikasi Tidak Ditemukan
                 </strong>
-                Kode rapor tidak valid atau dokumen belum diterbitkan resmi oleh kepala sekolah.
+                Kode dokumen tidak valid atau dokumen belum diterbitkan resmi oleh kepala sekolah.
               </div>
             </div>
           )}

@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  GraduationCap,
   Settings,
   UserPlus,
   Users,
@@ -26,18 +25,6 @@ const MODULE_META = {
     requiredPermissions: [PERMISSIONS.STUDENT_READ, PERMISSIONS.STUDENT_MANAGE],
     description:
       "Profil siswa 360°, penempatan rombel, relasi kakak-adik ke wali murid, impor Excel/Dapodik, dan migrasi data v1.",
-  },
-  graduation: {
-    title: "Kenaikan Kelas, Kelulusan & Mutasi",
-    phase: "Fase 6 & 7 (Paralel)",
-    icon: GraduationCap,
-    requiredPermissions: [
-      PERMISSIONS.PROMOTION_PROPOSE,
-      PERMISSIONS.PROMOTION_FINALIZE,
-      PERMISSIONS.GRADUATION_MANAGE,
-    ],
-    description:
-      "Usulan kenaikan kelas, rollover tahun ajaran baru, batch kelulusan, DKN, TKA, SKL ber-QR, surat pindah, dan arsip alumni.",
   },
   admissions: {
     title: "SPMB (Penerimaan Murid Baru)",
