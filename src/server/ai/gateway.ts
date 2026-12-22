@@ -1,7 +1,10 @@
 import { createDeepSeek } from "@ai-sdk/deepseek";
 import { generateText, Output } from "ai";
 import { type z } from "zod";
-import { depseudonymizeText, pseudonymizeNames } from "./pseudonymizer";
+import {
+  depseudonymizeValue,
+  pseudonymizeNames,
+} from "@/server/ai/pseudonymizer";
 
 export type SchoolAiTone = "NETRAL" | "ISLAMI" | "KRISTIANI" | "HANGAT_PAUD";
 
@@ -45,6 +48,7 @@ export async function generateStructuredAi<TSchema extends z.ZodType>(args: {
   prompt: string;
   schema: TSchema;
   piiEntities?: { role: "SISWA" | "GURU" | "WALI"; name: string }[];
+  timeoutMs?: number;
 }): Promise<{
   output: z.infer<TSchema>;
   provider: string;
@@ -66,10 +70,12 @@ export async function generateStructuredAi<TSchema extends z.ZodType>(args: {
     system: args.system,
     prompt: sanitized,
     output: Output.object({ schema: args.schema }),
+    abortSignal: AbortSignal.timeout(args.timeoutMs ?? 15_000),
+    maxRetries: 1,
   });
 
-  const restoredJson = depseudonymizeText(JSON.stringify(result.output), map);
-  const parsed = args.schema.parse(JSON.parse(restoredJson));
+  const restored = depseudonymizeValue(result.output, map);
+  const parsed = args.schema.parse(restored);
 
   return {
     output: parsed,

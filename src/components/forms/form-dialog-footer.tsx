@@ -24,7 +24,7 @@ export function FormDialogFooter({
   return (
     <div
       className={cn(
-        "mt-2 flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-end dark:border-slate-800",
+        "mt-2 flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-end",
         className
       )}
     >
@@ -33,18 +33,18 @@ export function FormDialogFooter({
         variant="outline"
         onClick={onCancel}
         disabled={isSubmitting}
-        className="h-10 w-full rounded-xl border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:h-9 sm:w-auto dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+        className="w-full sm:w-auto"
       >
         {cancelLabel}
       </Button>
       <Button
         type="submit"
         disabled={isSubmitting || disabled}
-        className="h-10 w-full rounded-xl bg-primary-solid px-5 text-xs font-semibold text-white shadow-xs hover:bg-primary-solid/90 sm:h-9 sm:w-auto"
+        className="w-full sm:w-auto"
       >
         {isSubmitting ? (
           <>
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="size-4 animate-spin" />
             <span>Menyimpan...</span>
           </>
         ) : (

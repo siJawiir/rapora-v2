@@ -4,13 +4,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-auto w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-md border px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap shadow-none transition-all select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex h-auto w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border px-2.5 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap shadow-none transition-colors select-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 aria-invalid:border-destructive aria-invalid:ring-destructive/20 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       variant: {
-        default: "border-primary-solid/20 bg-primary-solid text-white [a]:hover:bg-primary-solid/90",
+        default:
+          "border-primary-solid/20 bg-primary-solid text-white [a]:hover:bg-primary-solid/90",
         secondary:
-          "border-slate-200/80 bg-slate-100 text-slate-700 [a]:hover:bg-slate-200/70 dark:border-slate-700/80 dark:bg-slate-800 dark:text-slate-200 dark:[a]:hover:bg-slate-700",
+          "border-border bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
           "border-rose-500/20 bg-rose-50 text-rose-700 [a]:hover:bg-rose-100/80 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-300",
         danger:
@@ -26,9 +27,9 @@ const badgeVariants = cva(
         purple:
           "border-indigo-500/20 bg-indigo-50 text-indigo-700 [a]:hover:bg-indigo-100/80 dark:border-indigo-400/25 dark:bg-indigo-500/15 dark:text-indigo-300",
         outline:
-          "border-slate-200 bg-white text-slate-700 [a]:hover:bg-slate-50 dark:border-slate-700 dark:bg-card dark:text-slate-200 dark:[a]:hover:bg-slate-800",
+          "border-border bg-card text-foreground [a]:hover:bg-muted",
         ghost:
-          "border-transparent bg-transparent text-slate-600 shadow-none [a]:hover:bg-slate-100 dark:text-slate-300 dark:[a]:hover:bg-slate-800",
+          "border-transparent bg-transparent text-muted-foreground shadow-none [a]:hover:bg-muted",
         link: "border-transparent text-primary underline-offset-4 shadow-none hover:underline",
       },
     },

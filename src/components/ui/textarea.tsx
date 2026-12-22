@@ -37,7 +37,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ): React.JSX.Element => {
     const innerRef = React.useRef<HTMLTextAreaElement | null>(null);
     const mergedStyle: React.CSSProperties | undefined = rows
-      ? { minHeight: `${rows * 1.45 + 1}rem`, ...style }
+      ? { minHeight: `${rows * 1.45 + 1.25}rem`, ...style }
       : style;
 
     return (
@@ -49,10 +49,10 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           }
         }}
         className={cn(
-          "w-full cursor-text rounded-xl border border-border bg-background transition-colors",
-          "focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20",
-          "has-[textarea[aria-invalid=true]]:border-rose-400 has-[textarea[aria-invalid=true]]:ring-2 has-[textarea[aria-invalid=true]]:ring-rose-500/20",
-          disabled && "cursor-not-allowed bg-muted/50 opacity-70",
+          "w-full cursor-text rounded-3xl border border-border bg-card transition-colors",
+          "focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20",
+          "has-[textarea[aria-invalid=true]]:border-destructive has-[textarea[aria-invalid=true]]:ring-3 has-[textarea[aria-invalid=true]]:ring-destructive/20",
+          disabled && "cursor-not-allowed bg-muted/60 opacity-70",
           !autoGrow && "max-h-56",
           containerClassName
         )}
@@ -66,7 +66,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           style={mergedStyle}
           data-slot="textarea-input"
           className={cn(
-            "textarea-autogrow block w-full resize-none border-0 bg-transparent px-3 py-2 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground",
+            "textarea-autogrow block w-full resize-none border-0 bg-transparent px-4 py-3 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground",
             !rows && "min-h-24",
             className
           )}

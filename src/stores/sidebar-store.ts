@@ -1,13 +1,15 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 export interface SidebarState {
   isCollapsed: boolean;
   isMobileOpen: boolean;
+  closedGroups: string[];
   toggle: () => void;
   setCollapsed: (collapsed: boolean) => void;
   toggleMobile: () => void;
   setMobileOpen: (open: boolean) => void;
+  toggleGroup: (groupId: string) => void;
 }
 
 export const useSidebarStore = create<SidebarState>()(
@@ -15,6 +17,7 @@ export const useSidebarStore = create<SidebarState>()(
     (set) => ({
       isCollapsed: false,
       isMobileOpen: false,
+      closedGroups: [],
       toggle: (): void => {
         set((state) => ({ isCollapsed: !state.isCollapsed }));
       },
@@ -27,10 +30,24 @@ export const useSidebarStore = create<SidebarState>()(
       setMobileOpen: (open: boolean): void => {
         set({ isMobileOpen: open });
       },
+      toggleGroup: (groupId: string): void => {
+        set((state) => {
+          const exists = state.closedGroups.includes(groupId);
+          return {
+            closedGroups: exists
+              ? state.closedGroups.filter((id) => id !== groupId)
+              : [...state.closedGroups, groupId],
+          };
+        });
+      },
     }),
     {
       name: "rapora-v2-sidebar-storage",
-      partialize: (state) => ({ isCollapsed: state.isCollapsed }),
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        isCollapsed: state.isCollapsed,
+        closedGroups: state.closedGroups,
+      }),
     }
   )
 );

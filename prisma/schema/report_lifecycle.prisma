@@ -109,6 +109,7 @@ model ReportPeriod {
   reportCards        ReportCard[]
 
   @@unique([termId, type])
+  @@index([schoolId, termId])
   @@map("report_periods")
 }
 
@@ -170,6 +171,8 @@ model ReportCard {
 
   @@unique([reportPeriodId, studentId])
   @@index([classGroupId, status])
+  @@index([schoolId, status])
+  @@index([schoolId, studentId, status])
   @@map("report_cards")
 }
 
@@ -226,6 +229,7 @@ model ReportCardExtracurricular {
   reportCard      ReportCard      @relation(fields: [reportCardId], references: [id], onDelete: Cascade)
   extracurricular Extracurricular @relation(fields: [extracurricularId], references: [id], onDelete: Restrict)
 
+  @@index([reportCardId])
   @@map("report_card_extracurriculars")
 }
 
@@ -330,6 +334,8 @@ model Graduate {
   student Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@unique([batchId, studentId])
+  @@index([studentId])
+  @@index([sklNumber])
   @@map("graduates")
 }
 
@@ -367,6 +373,8 @@ model StudentTransfer {
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([schoolId, studentId])
+  @@index([letterNumber])
+  @@index([schoolId, date])
   @@map("student_transfers")
 }
 

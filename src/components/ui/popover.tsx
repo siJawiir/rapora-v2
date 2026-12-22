@@ -1,8 +1,8 @@
 "use client";
 
+import type * as React from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "@/lib/utils";
-import type * as React from "react";
 
 function Popover(props: PopoverPrimitive.Root.Props): React.JSX.Element {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />;
@@ -29,12 +29,12 @@ function PopoverContent({
       <PopoverPrimitive.Positioner
         align={align}
         sideOffset={sideOffset}
-        className="z-[110] isolate"
+        className="isolate z-[110]"
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
-            "origin-(--transform-origin) rounded-xl border border-slate-200 bg-white text-slate-800 shadow-lg ring-1 ring-slate-900/5 outline-none duration-100 dark:border-slate-800 dark:bg-popover dark:text-popover-foreground dark:ring-white/10",
+            "origin-(--transform-origin) rounded-3xl border border-border bg-popover text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none",
             "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
             "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className

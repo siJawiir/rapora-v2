@@ -7,13 +7,14 @@ import {
   type FieldPath,
   type FieldValues,
 } from "react-hook-form";
+import { getFieldError } from "@/components/forms/form-utils";
 import {
   InputOption,
   type InputOptionProps,
   type OptionItem,
 } from "@/components/ui/input-option";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { getFieldError } from "@/components/forms/form-utils";
 
 interface FormInputOptionProps<T extends FieldValues>
   extends Omit<InputOptionProps, "value" | "onValueChange" | "invalid" | "name"> {
@@ -44,19 +45,15 @@ export function FormInputOption<T extends FieldValues>({
 
   const errorMsg = getFieldError(errors, name);
   const hasError = Boolean(errorMsg);
-
   const captionText = errorMsg ?? helperText;
 
   return (
     <div className={cn("space-y-1.5", containerClassName)}>
       {label ? (
-        <label
-          htmlFor={name}
-          className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-        >
+        <Label htmlFor={name}>
           <span>{label}</span>
-          {required ? <span className="ml-0.5 text-rose-500">*</span> : null}
-        </label>
+          {required ? <span className="text-destructive">*</span> : null}
+        </Label>
       ) : null}
 
       <Controller
@@ -87,7 +84,7 @@ export function FormInputOption<T extends FieldValues>({
         <p
           className={cn(
             "text-[11px]",
-            hasError ? "font-medium text-rose-500" : "text-slate-500 dark:text-slate-400"
+            hasError ? "font-medium text-destructive" : "text-muted-foreground"
           )}
         >
           {captionText}

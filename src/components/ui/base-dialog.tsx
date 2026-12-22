@@ -1,5 +1,7 @@
 "use client";
 
+import { X } from "lucide-react";
+import type * as React from "react";
 import {
   Dialog,
   DialogClose,
@@ -9,10 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { Scrollable } from "@/components/ui/scrollable";
 import { cn } from "@/lib/utils";
-import { X } from "lucide-react";
-import type * as React from "react";
 
-export type DialogSize = "sm" | "md" | "lg" | "xl" | "2xl";
+export type DialogSize = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
 
 const DIALOG_SIZE_CLASSES: Record<DialogSize, string> = {
   sm: "sm:max-w-md w-full",
@@ -20,6 +20,7 @@ const DIALOG_SIZE_CLASSES: Record<DialogSize, string> = {
   lg: "sm:max-w-xl w-full",
   xl: "sm:max-w-2xl w-full",
   "2xl": "sm:max-w-3xl w-full",
+  "3xl": "sm:max-w-4xl w-full",
 };
 
 export interface BaseDialogProps {
@@ -28,13 +29,16 @@ export interface BaseDialogProps {
   title?: React.ReactNode;
   description?: React.ReactNode;
   headerRight?: React.ReactNode;
+  headerBottom?: React.ReactNode;
   size?: DialogSize;
   maxWidth?: string;
   className?: string;
   children: React.ReactNode;
   showCloseButton?: boolean;
   scrollable?: boolean;
+  footer?: React.ReactNode;
   contentId?: string;
+  viewportRef?: React.Ref<HTMLDivElement>;
 }
 
 export function BaseDialog({
@@ -43,13 +47,16 @@ export function BaseDialog({
   title,
   description,
   headerRight,
+  headerBottom,
   size = "lg",
   maxWidth,
   className,
   children,
   showCloseButton = true,
   scrollable = true,
+  footer,
   contentId,
+  viewportRef,
 }: BaseDialogProps): React.JSX.Element {
   const sizeClass = maxWidth ? cn("w-full", maxWidth) : DIALOG_SIZE_CLASSES[size];
 
@@ -59,47 +66,69 @@ export function BaseDialog({
         id={contentId}
         showCloseButton={false}
         className={cn(
-          "inset-x-0 top-auto bottom-0 left-auto flex max-h-[92dvh] max-w-full translate-x-0 translate-y-0 flex-col rounded-t-2xl rounded-b-none border border-b-0 border-slate-100 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border-b sm:p-6 dark:border-slate-800 dark:bg-card",
+          "inset-x-0 top-auto bottom-0 left-auto flex max-h-[92dvh] max-w-full translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-t-[32px] rounded-b-none border border-b-0 border-border bg-card p-0 pb-[env(safe-area-inset-bottom)] text-card-foreground shadow-2xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[28px] sm:border-b sm:pb-0",
           sizeClass,
           className
         )}
       >
-        <div className="mx-auto mb-1.5 h-1 w-10 shrink-0 rounded-full bg-border sm:hidden" />
+        <div className="mx-auto mt-2.5 h-1.5 w-12 shrink-0 rounded-full bg-muted-foreground/25 sm:hidden" />
         {title ? (
-          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 pb-3.5 dark:border-slate-800">
-            <div className="min-w-0 flex-1">
-              <DialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 sm:text-base dark:text-slate-100">
-                {title}
-              </DialogTitle>
-              {description ? (
-                <DialogDescription className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  {description}
-                </DialogDescription>
-              ) : null}
+          <div className="shrink-0 space-y-2 border-b border-border px-5 pt-4 pb-3.5 sm:px-6 sm:pt-5">
+            <div
+              className={cn(
+                "flex justify-between gap-3",
+                description ? "items-start" : "items-center"
+              )}
+            >
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+                  {title}
+                </DialogTitle>
+                {description ? (
+                  <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
+                    {description}
+                  </DialogDescription>
+                ) : null}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                {headerRight}
+                {showCloseButton ? (
+                  <DialogClose className="flex size-9 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                    <X className="size-4" />
+                    <span className="sr-only">Tutup</span>
+                  </DialogClose>
+                ) : null}
+              </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              {headerRight}
-              {showCloseButton ? (
-                <DialogClose className="flex size-8 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-700 sm:size-7 dark:hover:bg-slate-800 dark:hover:text-slate-200">
-                  <X className="size-4" />
-                  <span className="sr-only">Tutup</span>
-                </DialogClose>
-              ) : null}
-            </div>
+            {headerBottom}
           </div>
         ) : null}
 
         {scrollable ? (
           <Scrollable
-            className="max-h-[calc(92dvh-105px)] min-h-0 flex-1 pr-1"
+            viewportRef={viewportRef}
+            className={cn(
+              "min-h-0 flex-1 px-5 pt-4 sm:px-6",
+              footer ? "pb-4" : "pb-5 sm:pb-6"
+            )}
             scrollbarClassName="z-40"
           >
             {children}
           </Scrollable>
         ) : (
-          children
+          <div
+            className={cn(
+              "min-h-0 flex-1 px-5 pt-4 sm:px-6",
+              footer ? "pb-4" : "pb-5 sm:pb-6"
+            )}
+          >
+            {children}
+          </div>
         )}
+
+        {footer ? <div className="shrink-0">{footer}</div> : null}
       </DialogContent>
     </Dialog>
   );

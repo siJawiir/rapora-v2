@@ -12,7 +12,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 import { cn } from "@/lib/utils";
 
 const ICON_BADGE_BASE =
-  "flex size-8 shrink-0 items-center justify-center rounded-xl ring-1";
+  "flex size-8 shrink-0 items-center justify-center rounded-full ring-1";
 
 export function Toaster({
   theme = "light",

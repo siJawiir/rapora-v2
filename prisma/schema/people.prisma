@@ -45,6 +45,7 @@ model Staff {
   nuptk            String?
   nikEncrypted     String?
   nikHash          String?
+  nikMasked        String?
   gender           Gender
   birthPlace       String?
   birthDate        DateTime?         @db.Date
@@ -86,6 +87,7 @@ model Student {
   nisn                   String?
   nikEncrypted           String?
   nikHash                String?
+  nikMasked              String?
   fullName               String
   nickname               String?
   gender                 Gender
@@ -177,6 +179,7 @@ model Guardian {
   acknowledgements ReportAcknowledgement[]
 
   @@index([schoolId, phone])
+  @@index([userId, schoolId])
   @@map("guardians")
 }
 
@@ -191,5 +194,6 @@ model StudentGuardian {
   guardian Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
 
   @@id([studentId, guardianId])
+  @@index([guardianId])
   @@map("student_guardians")
 }

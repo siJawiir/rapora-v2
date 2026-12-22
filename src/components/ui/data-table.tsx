@@ -148,7 +148,7 @@ function getSortDirectionIcon(sorted: false | "asc" | "desc"): React.ReactNode {
     return <ArrowDown className="h-3.5 w-3.5 text-primary" />;
   }
   return (
-    <ArrowUpDown className="h-3.5 w-3.5 text-slate-300 transition-colors group-hover:text-slate-500" />
+    <ArrowUpDown className="size-3.5 text-muted-foreground/60 transition-colors group-hover:text-foreground" />
   );
 }
 
@@ -180,7 +180,7 @@ function DataTableToolbar({
       <div className="flex flex-1 flex-wrap items-center gap-2.5">
         {showSearch && (
           <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={search}
@@ -188,7 +188,7 @@ function DataTableToolbar({
                 onSearchChange(e.target.value);
               }}
               placeholder={searchPlaceholder}
-              className="h-9 w-full rounded-lg border border-border bg-background pr-8 pl-9 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-3 focus:ring-primary/20"
+              className="h-9 w-full rounded-full border border-border bg-card pr-9 pl-10 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-3 focus:ring-primary/20"
             />
             {search.length > 0 && (
               <button
@@ -197,9 +197,9 @@ function DataTableToolbar({
                 onClick={() => {
                   onSearchChange("");
                 }}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-3.5" />
               </button>
             )}
           </div>
@@ -209,7 +209,7 @@ function DataTableToolbar({
 
       <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
         {toolbarRight}
-        <span className="inline-flex h-8 items-center rounded-lg border border-border bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground tabular-nums">
+        <span className="inline-flex h-9 items-center rounded-full border border-border bg-muted/40 px-3 text-xs font-semibold text-muted-foreground tabular-nums">
           Total: {totalItems}
         </span>
       </div>
@@ -422,7 +422,7 @@ export function DataTable<TData extends RowData>({
       <TableRow key={`skeleton-${rowIdx}`} className="hover:bg-transparent">
         {Array.from({ length: colSpan }, (_, cellIdx) => (
           <TableCell key={`skel-cell-${cellIdx}`}>
-            <div className="h-4 w-full max-w-[180px] animate-pulse rounded-md bg-slate-100 dark:bg-slate-800/80" />
+            <div className="h-4 w-full max-w-[180px] animate-pulse rounded-full bg-muted" />
           </TableCell>
         ))}
       </TableRow>
@@ -432,11 +432,11 @@ export function DataTable<TData extends RowData>({
       <TableRow className="hover:bg-transparent">
         <TableCell colSpan={colSpan} className="py-14 text-center">
           <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
-            <div className="flex size-11 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-slate-400">
-              {emptyIcon ?? <Inbox className="h-5 w-5" />}
+            <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              {emptyIcon ?? <Inbox className="size-5" />}
             </div>
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{emptyTitle}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{emptyDescription}</p>
+            <p className="text-sm font-semibold text-foreground">{emptyTitle}</p>
+            <p className="text-xs text-muted-foreground">{emptyDescription}</p>
           </div>
         </TableCell>
       </TableRow>
@@ -480,7 +480,7 @@ export function DataTable<TData extends RowData>({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-border bg-card shadow-2xs",
+        "overflow-hidden rounded-[28px] border border-border bg-card shadow-2xs",
         className
       )}
     >

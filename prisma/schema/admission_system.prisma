@@ -143,6 +143,7 @@ model AdmissionApplication {
   fullName           String
   nikEncrypted       String?
   nikHash            String?
+  nikMasked          String?
   nisn               String?
   gender             Gender
   birthPlace         String
@@ -174,6 +175,7 @@ model AdmissionApplication {
 
   @@unique([periodId, nikHash])
   @@index([periodId, trackId, status])
+  @@index([schoolId, periodId, rank])
   @@map("admission_applications")
 }
 
@@ -190,6 +192,7 @@ model AdmissionDocument {
 
   application AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
+  @@index([applicationId])
   @@map("admission_documents")
 }
 
@@ -205,6 +208,7 @@ model AdmissionStatusLog {
   application AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
   actor       User?                @relation("AdmissionLogActor", fields: [actorId], references: [id], onDelete: SetNull)
 
+  @@index([applicationId, createdAt])
   @@map("admission_status_logs")
 }
 
@@ -258,6 +262,7 @@ model Notification {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, readAt])
+  @@index([schoolId, userId, createdAt])
   @@map("notifications")
 }
 
@@ -289,6 +294,7 @@ model ThreadParticipant {
   user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([threadId, userId])
+  @@index([userId])
   @@map("thread_participants")
 }
 

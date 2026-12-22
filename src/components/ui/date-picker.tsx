@@ -31,9 +31,9 @@ export interface DatePickerProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<DatePickerProps["size"]>, string> = {
-  sm: "h-9 px-3 text-xs",
-  md: "h-10 px-3.5 text-xs",
-  lg: "h-11 px-4 text-sm",
+  sm: "h-8 px-3.5 text-xs",
+  md: "h-10 px-4 text-sm",
+  lg: "h-12 px-5 text-base",
 };
 
 function parseDateValue(value: string | Date | null | undefined): Date | undefined {
@@ -118,13 +118,13 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
                 data-open={open || undefined}
                 data-invalid={invalid ? "true" : undefined}
                 className={cn(
-                  "flex w-full items-center justify-start rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-card pr-9 text-left font-normal text-slate-800 dark:text-slate-200 transition-all outline-none select-none",
-                  "hover:border-slate-300 dark:hover:border-slate-700 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20",
+                  "flex w-full items-center justify-start rounded-full border border-border bg-card pr-9 text-left font-normal text-foreground transition-colors outline-none select-none",
+                  "hover:border-border/80 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20",
                   "data-[open]:border-primary data-[open]:ring-3 data-[open]:ring-primary/20",
-                  "data-[invalid=true]:border-rose-500 data-[invalid=true]:ring-3 data-[invalid=true]:ring-rose-500/20",
-                  "disabled:cursor-not-allowed disabled:bg-slate-50 dark:disabled:bg-slate-800/50 disabled:opacity-60",
+                  "data-[invalid=true]:border-destructive data-[invalid=true]:ring-3 data-[invalid=true]:ring-destructive/20",
+                  "disabled:cursor-not-allowed disabled:bg-muted/60 disabled:opacity-60",
                   SIZE_CLASSES[size],
-                  !selectedDate && "text-slate-400",
+                  !selectedDate && "text-muted-foreground",
                   buttonClassName
                 )}
               />
@@ -132,7 +132,7 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
           >
             <CalendarIcon
               className={cn(
-                "mr-2 size-4 shrink-0 text-slate-400 transition-colors",
+                "mr-2 size-4 shrink-0 text-muted-foreground transition-colors",
                 selectedDate && "text-primary"
               )}
             />
@@ -140,7 +140,9 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
               {selectedDate ? (
                 format(selectedDate, "dd MMMM yyyy", { locale: idLocale })
               ) : (
-                <span className="font-normal text-slate-400">{placeholder}</span>
+                <span className="font-normal text-muted-foreground">
+                  {placeholder}
+                </span>
               )}
             </span>
           </PopoverTrigger>
@@ -167,7 +169,7 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
             type="button"
             aria-label="Hapus tanggal"
             onClick={handleClear}
-            className="absolute top-1/2 right-2.5 z-10 -translate-y-1/2 rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600"
+            className="absolute top-1/2 right-2.5 z-10 -translate-y-1/2 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>

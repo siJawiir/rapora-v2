@@ -4,7 +4,7 @@ export interface PseudonymMap {
 }
 
 /**
- * Mengganti nama asli siswa/guru menjadi token netral (mis. [SISWA_1])
+ * Mengganti nama asli siswa/guru/wali menjadi token netral (mis. [SISWA_1])
  * sebelum dikirim ke penyedia AI eksternal untuk meminimalkan PII.
  */
 export function pseudonymizeNames(
@@ -40,7 +40,29 @@ export function depseudonymizeText(text: string, map: PseudonymMap): string {
   let restored = text;
   for (const [token, realName] of map.tokenToReal.entries()) {
     const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    restored = restored.replace(new RegExp(escaped, "g"), realName);
+    restored = restored.replace(new RegExp(escaped, "g"), () => realName);
   }
   return restored;
+}
+
+/**
+ * Recursively restores pseudonymized tokens inside structured object string leaves
+ * without serializing/parsing JSON strings (prevents quote/backslash corruption).
+ */
+export function depseudonymizeValue<T>(value: T, map: PseudonymMap): T {
+  if (map.tokenToReal.size === 0) return value;
+  if (typeof value === "string") {
+    return depseudonymizeText(value, map) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item: unknown) => depseudonymizeValue(item, map)) as T;
+  }
+  if (value !== null && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      out[key] = depseudonymizeValue(entry, map);
+    }
+    return out as T;
+  }
+  return value;
 }

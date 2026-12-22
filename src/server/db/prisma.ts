@@ -1,3 +1,4 @@
+import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
 import { PrismaClient, type Prisma } from "@/generated/prisma/client";
@@ -48,9 +49,8 @@ function createPrismaClient(): PrismaClient {
       allowExitOnIdle: true,
     });
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForPrisma.pgPool = pool;
-  }
+  // Always cache pool/client on globalThis so warm runtimes reuse connections.
+  globalForPrisma.pgPool = pool;
 
   const adapter = new PrismaPg(pool, {
     onPoolError: (error: Error): void => {
@@ -64,10 +64,7 @@ function createPrismaClient(): PrismaClient {
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+globalForPrisma.prisma = prisma;
 
 export async function recordAuditLog(args: {
   schoolId?: string | null;

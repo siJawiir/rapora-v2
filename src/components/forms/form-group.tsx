@@ -14,7 +14,7 @@ interface FormGroupProps {
 const GRID_COLUMN_CLASSES: Record<1 | 2 | 3, string> = {
   1: "grid-cols-1",
   2: "grid-cols-1 sm:grid-cols-2",
-  3: "grid-cols-3",
+  3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
 };
 
 export function FormGroup({
@@ -27,17 +27,21 @@ export function FormGroup({
   return (
     <fieldset
       className={cn(
-        "space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/70 p-3.5",
+        "space-y-3 rounded-3xl border border-border bg-muted/25 p-4",
         className
       )}
     >
-      <div className="border-b border-slate-200/80 dark:border-slate-800 pb-2">
-        <legend className="text-xs font-bold text-slate-800 dark:text-slate-200">{label}</legend>
+      <div className="border-b border-border/80 pb-2">
+        <legend className="text-xs font-bold text-foreground">{label}</legend>
         {description ? (
-          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{description}</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            {description}
+          </p>
         ) : null}
       </div>
-      <div className={cn("grid gap-3", GRID_COLUMN_CLASSES[columns])}>{children}</div>
+      <div className={cn("grid gap-3", GRID_COLUMN_CLASSES[columns])}>
+        {children}
+      </div>
     </fieldset>
   );
 }

@@ -23,7 +23,7 @@ const scrollbarClass = (scrollbarClassName?: string): string =>
 
 const thumbClass = (thumbClassName?: string): string =>
   cn(
-    "relative flex-1 rounded-full bg-slate-400/40 hover:bg-slate-500/60 transition-colors",
+    "relative flex-1 rounded-full bg-muted-foreground/30 hover:bg-muted-foreground/50 transition-colors",
     thumbClassName
   );
 

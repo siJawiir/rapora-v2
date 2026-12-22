@@ -85,9 +85,9 @@ export interface InputNumberProps
 }
 
 const INPUT_SIZE_CLASSES: Record<"sm" | "md" | "lg", string> = {
-  sm: "h-9 text-xs",
-  md: "h-10 text-xs",
-  lg: "h-11 text-sm",
+  sm: "h-8 text-xs",
+  md: "h-10 text-sm",
+  lg: "h-12 text-base",
 };
 
 export const InputNumber = React.forwardRef<HTMLInputElement, InputNumberProps>(
@@ -165,16 +165,16 @@ export const InputNumber = React.forwardRef<HTMLInputElement, InputNumberProps>(
     return (
       <div
         className={cn(
-          "flex w-full items-center overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-card transition-all",
+          "flex w-full items-center overflow-hidden rounded-full border border-border bg-card transition-colors",
           "focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20",
-          "has-[input[aria-invalid=true]]:border-rose-500 has-[input[aria-invalid=true]]:ring-3 has-[input[aria-invalid=true]]:ring-rose-500/20",
-          disabled && "cursor-not-allowed bg-slate-50 dark:bg-slate-900/70 opacity-60",
+          "has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]]:ring-3 has-[input[aria-invalid=true]]:ring-destructive/20",
+          disabled && "cursor-not-allowed bg-muted/60 opacity-60",
           INPUT_SIZE_CLASSES[size],
           containerClassName
         )}
       >
         {leftAddon && (
-          <div className="flex h-full shrink-0 items-center border-r border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/70 px-3 text-xs font-medium text-slate-500 dark:text-slate-400 select-none">
+          <div className="flex h-full shrink-0 items-center border-r border-border bg-muted/50 px-3.5 text-xs font-medium text-muted-foreground select-none">
             {leftAddon}
           </div>
         )}
@@ -188,13 +188,13 @@ export const InputNumber = React.forwardRef<HTMLInputElement, InputNumberProps>(
           onChange={handleChange}
           onBlur={handleBlur}
           className={cn(
-            "h-full w-full min-w-0 bg-transparent px-3.5 font-medium text-slate-800 dark:text-slate-200 tabular-nums outline-none placeholder:font-normal placeholder:text-slate-400 disabled:cursor-not-allowed",
+            "h-full w-full min-w-0 bg-transparent px-4 font-medium text-foreground tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground disabled:cursor-not-allowed",
             className
           )}
           {...props}
         />
         {rightAddon && (
-          <div className="flex h-full shrink-0 items-center border-l border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/70 px-3 text-xs font-medium text-slate-500 dark:text-slate-400 select-none">
+          <div className="flex h-full shrink-0 items-center border-l border-border bg-muted/50 px-3.5 text-xs font-medium text-muted-foreground select-none">
             {rightAddon}
           </div>
         )}
@@ -219,15 +219,15 @@ export interface InputNumberStepperProps {
 }
 
 const STEPPER_HEIGHTS: Record<"sm" | "md" | "lg", string> = {
-  sm: "h-9",
+  sm: "h-8",
   md: "h-10",
-  lg: "h-11",
+  lg: "h-12",
 };
 
 const STEPPER_BTN_SIZES: Record<"sm" | "md" | "lg", string> = {
   sm: "w-8",
   md: "w-10",
-  lg: "w-11",
+  lg: "w-12",
 };
 
 export function InputNumberStepper({
@@ -279,10 +279,10 @@ export function InputNumberStepper({
   return (
     <div
       className={cn(
-        "flex w-full items-center overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-card transition-all",
+        "flex w-full items-center overflow-hidden rounded-full border border-border bg-card transition-colors",
         "focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20",
-        ariaInvalid && "border-rose-500 ring-3 ring-rose-500/20",
-        disabled && "cursor-not-allowed bg-slate-50 dark:bg-slate-900/70 opacity-60",
+        ariaInvalid && "border-destructive ring-3 ring-destructive/20",
+        disabled && "cursor-not-allowed bg-muted/60 opacity-60",
         STEPPER_HEIGHTS[size],
         className
       )}
@@ -293,11 +293,11 @@ export function InputNumberStepper({
         onClick={handleDecrement}
         aria-label="Kurangi nilai"
         className={cn(
-          "flex h-full shrink-0 items-center justify-center border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 active:bg-slate-200/70 disabled:cursor-not-allowed disabled:opacity-40",
+          "flex h-full shrink-0 items-center justify-center border-r border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/80 disabled:cursor-not-allowed disabled:opacity-40",
           STEPPER_BTN_SIZES[size]
         )}
       >
-        <Minus className="h-3.5 w-3.5" />
+        <Minus className="size-3.5" />
       </button>
 
       <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 px-2">
@@ -333,10 +333,10 @@ export function InputNumberStepper({
             setIsFocused(false);
           }}
           onKeyDown={handleKeyDown}
-          className="w-full min-w-0 bg-transparent text-center text-xs font-semibold text-slate-800 dark:text-slate-200 tabular-nums outline-none disabled:cursor-not-allowed"
+          className="w-full min-w-0 bg-transparent text-center text-sm font-semibold text-foreground tabular-nums outline-none disabled:cursor-not-allowed"
         />
         {unit && (
-          <span className="shrink-0 text-[11px] font-medium text-slate-400 select-none">
+          <span className="shrink-0 text-xs font-medium text-muted-foreground select-none">
             {unit}
           </span>
         )}
@@ -348,11 +348,11 @@ export function InputNumberStepper({
         onClick={handleIncrement}
         aria-label="Tambah nilai"
         className={cn(
-          "flex h-full shrink-0 items-center justify-center border-l border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 active:bg-slate-200/70 disabled:cursor-not-allowed disabled:opacity-40",
+          "flex h-full shrink-0 items-center justify-center border-l border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:bg-muted/80 disabled:cursor-not-allowed disabled:opacity-40",
           STEPPER_BTN_SIZES[size]
         )}
       >
-        <Plus className="h-3.5 w-3.5" />
+        <Plus className="size-3.5" />
       </button>
     </div>
   );

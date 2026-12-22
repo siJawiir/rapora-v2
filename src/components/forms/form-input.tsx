@@ -6,9 +6,10 @@ import {
   type FieldPath,
   type FieldValues,
 } from "react-hook-form";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import { getFieldError } from "@/components/forms/form-utils";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 interface FormInputProps<T extends FieldValues>
   extends Omit<ComponentProps<typeof Input>, "name"> {
@@ -38,24 +39,20 @@ export function FormInput<T extends FieldValues>({
 
   const errorMsg = getFieldError(errors, name);
   const hasError = Boolean(errorMsg);
-
   const captionText = errorMsg ?? helperText;
 
   return (
     <div className={cn("space-y-1.5", containerClassName)}>
       {label ? (
-        <label
-          htmlFor={name}
-          className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-        >
+        <Label htmlFor={name}>
           <span>{label}</span>
-          {required ? <span className="ml-0.5 text-rose-500">*</span> : null}
-        </label>
+          {required ? <span className="text-destructive">*</span> : null}
+        </Label>
       ) : null}
 
       <div className="relative">
         {leftIcon ? (
-          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400">
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground">
             {leftIcon}
           </span>
         ) : null}
@@ -64,15 +61,14 @@ export function FormInput<T extends FieldValues>({
           {...register(name)}
           aria-invalid={hasError}
           className={cn(
-            leftIcon && "pl-9",
-            rightIcon && "pr-9",
-            hasError && "border-rose-500 focus-visible:ring-rose-500/20",
+            leftIcon && "pl-10",
+            rightIcon && "pr-10",
             className
           )}
           {...props}
         />
         {rightIcon ? (
-          <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-slate-400">
+          <span className="absolute top-1/2 right-3.5 -translate-y-1/2 text-muted-foreground">
             {rightIcon}
           </span>
         ) : null}
@@ -82,7 +78,7 @@ export function FormInput<T extends FieldValues>({
         <p
           className={cn(
             "text-[11px]",
-            hasError ? "font-medium text-rose-500" : "text-slate-500 dark:text-slate-400"
+            hasError ? "font-medium text-destructive" : "text-muted-foreground"
           )}
         >
           {captionText}

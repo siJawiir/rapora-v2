@@ -61,6 +61,7 @@ model Enrollment {
 
   @@unique([studentId, academicYearId, classGroupId])
   @@index([classGroupId, status])
+  @@index([schoolId, academicYearId, status])
   @@map("enrollments")
 }
 
@@ -103,6 +104,7 @@ model TeachingAssignment {
   @@unique([academicYearId, termId, staffId, classGroupId, subjectId])
   @@index([staffId])
   @@index([classGroupId])
+  @@index([schoolId, academicYearId, staffId])
   @@map("teaching_assignments")
 }
 

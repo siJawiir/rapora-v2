@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { depseudonymizeText, pseudonymizeNames } from "./pseudonymizer";
+import {
+  depseudonymizeText,
+  depseudonymizeValue,
+  pseudonymizeNames,
+} from "./pseudonymizer";
 import {
   buildWhatsAppShareLink,
   normalizeIndonesianPhone,
@@ -21,6 +25,26 @@ describe("AI Pseudonymizer & Free WhatsApp Helper", () => {
     expect(depseudonymizeText(aiReply, map)).toBe(
       "Bima Pratama menunjukkan perkembangan sangat baik bersama Ibu Rina."
     );
+  });
+
+  it("mengembalikan nama bertanda kutip/backslash di objek tanpa merusak JSON", () => {
+    const trickyName = 'Bima "Bintang" \\ Pratama';
+    const { map } = pseudonymizeNames(trickyName, [
+      { role: "SISWA", name: trickyName },
+    ]);
+
+    const restored = depseudonymizeValue(
+      {
+        summary: "[SISWA_1] aktif di kelas.",
+        tips: ["Dukung [SISWA_1] membaca."],
+        score: 90,
+      },
+      map
+    );
+
+    expect(restored.summary).toBe(`${trickyName} aktif di kelas.`);
+    expect(restored.tips[0]).toBe(`Dukung ${trickyName} membaca.`);
+    expect(restored.score).toBe(90);
   });
 
   it("menormalisasi nomor Indonesia dan membuat link wa.me gratis", () => {

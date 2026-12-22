@@ -45,7 +45,7 @@ export function PaginationBar({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 border-t border-border bg-muted/30 px-4 py-3 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-3 border-t border-border bg-muted/25 px-4 py-3 sm:flex-row sm:items-center sm:justify-between",
         className
       )}
     >
@@ -86,7 +86,7 @@ export function PaginationBar({
               onPageChange(currentPage - 1);
             }}
             aria-label="Halaman sebelumnya"
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 sm:size-8"
+            className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 sm:size-8"
           >
             <ChevronLeft className="size-4" />
           </button>
@@ -112,10 +112,10 @@ export function PaginationBar({
                     onPageChange(p);
                   }}
                   className={cn(
-                    "inline-flex size-8 items-center justify-center rounded-lg text-xs font-semibold tabular-nums transition-colors",
+                    "inline-flex size-8 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors",
                     p === currentPage
-                      ? "bg-primary text-primary-foreground shadow-2xs"
-                      : "border border-border bg-background text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                      ? "bg-primary-solid text-white shadow-2xs"
+                      : "border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
                   {p}
@@ -131,7 +131,7 @@ export function PaginationBar({
               onPageChange(currentPage + 1);
             }}
             aria-label="Halaman berikutnya"
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 sm:size-8"
+            className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 sm:size-8"
           >
             <ChevronRight className="size-4" />
           </button>
@@ -159,7 +159,7 @@ export function ListSearchInput({
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <div className="relative flex-1 sm:w-64 sm:flex-none">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
           value={value}
@@ -167,7 +167,7 @@ export function ListSearchInput({
             onChange(e.target.value);
           }}
           placeholder={placeholder}
-          className="h-9 w-full rounded-lg border border-border bg-background pr-8 pl-9 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-3 focus:ring-primary/20"
+          className="h-9 w-full rounded-full border border-border bg-card pr-9 pl-10 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-3 focus:ring-primary/20"
         />
         {value.length > 0 && (
           <button
@@ -176,14 +176,14 @@ export function ListSearchInput({
             onClick={() => {
               onChange("");
             }}
-            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="size-3.5" />
           </button>
         )}
       </div>
       {totalCount !== undefined && (
-        <span className="inline-flex h-8 shrink-0 items-center rounded-lg border border-border bg-muted/40 px-2.5 text-xs font-medium text-muted-foreground tabular-nums">
+        <span className="inline-flex h-9 shrink-0 items-center rounded-full border border-border bg-muted/40 px-3 text-xs font-semibold text-muted-foreground tabular-nums">
           Total: {totalCount}
         </span>
       )}

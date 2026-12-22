@@ -80,6 +80,7 @@ model Attendance {
 
   @@unique([studentId, date])
   @@index([enrollmentId, date])
+  @@index([schoolId, date])
   @@map("attendances")
 }
 
@@ -201,6 +202,7 @@ model ExtracurricularMember {
   assessments     ExtracurricularAssessment[]
 
   @@unique([extracurricularId, studentId, academicYearId])
+  @@index([studentId, academicYearId])
   @@map("extracurricular_members")
 }
 
