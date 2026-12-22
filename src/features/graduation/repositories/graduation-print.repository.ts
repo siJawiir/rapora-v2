@@ -48,14 +48,20 @@ export async function getPrintableGraduationCertificate(args: {
             take: 1,
           },
           reportCards: {
-            include: {
-              reportPeriod: { include: { term: { select: { academicYearId: true, type: true } } } },
+            select: {
+              reportPeriod: { select: { term: { select: { academicYearId: true, type: true } } } },
               subjects: {
-                include: { subject: { select: { code: true, name: true } } },
+                select: {
+                  finalScore: true,
+                  predicate: true,
+                  description: true,
+                  subject: { select: { code: true, name: true } },
+                },
                 orderBy: { reportOrder: "asc" },
               },
             },
             orderBy: { createdAt: "desc" },
+            take: 2,
           },
           tkaResults: { orderBy: { subjectName: "asc" } },
         },

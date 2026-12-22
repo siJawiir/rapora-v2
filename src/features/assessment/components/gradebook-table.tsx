@@ -50,26 +50,29 @@ export function GradebookTable({
   onEditAssessment,
   onDeleteAssessment,
 }: GradebookTableProps): React.JSX.Element {
+  const isQualitative = policy.scaleType === "QUALITATIVE";
+
   return (
     <Card padding="none" className="overflow-hidden">
       <Scrollable orientation="horizontal">
         <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="sticky left-0 z-20 max-w-[144px] min-w-[136px] bg-muted/90 backdrop-blur-xs sm:max-w-none sm:min-w-52">
+          <TableHeader className="bg-surface-subtle">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="sticky left-0 z-20 w-[180px] max-w-[200px] min-w-[168px] border-r border-border bg-surface-subtle sm:w-[220px] sm:max-w-[220px] sm:min-w-[220px]">
                 Siswa ({students.length})
               </TableHead>
               {assessments.map((col) => (
                 <GradebookColHead
                   key={col.id}
                   assessment={col}
+                  isQualitative={isQualitative}
                   canWrite={canWrite}
                   onEdit={onEditAssessment}
                   onDelete={onDeleteAssessment}
                 />
               ))}
-              <TableHead className="min-w-36 bg-muted/90 text-right backdrop-blur-xs md:sticky md:right-0 md:z-20">
-                Nilai Akhir Live
+              <TableHead className="w-[128px] min-w-[128px] border-l border-border bg-surface-subtle text-right md:sticky md:right-0 md:z-20">
+                Nilai Akhir
               </TableHead>
             </TableRow>
           </TableHeader>

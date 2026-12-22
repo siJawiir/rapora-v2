@@ -2,34 +2,26 @@
 
 import { Sparkles } from "lucide-react";
 import { FormGroup } from "@/components/forms/form-group";
+import { FormInputNumber } from "@/components/forms/form-input-number";
+import { FormTextarea } from "@/components/forms/form-textarea";
 import { Button } from "@/components/ui/button";
-import { InputNumber } from "@/components/ui/input-number";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+
+export interface ReportCardEditorFormValues {
+  homeroomNote: string;
+  sickDays: number;
+  permitDays: number;
+  absentDays: number;
+  subjectDescriptions: { id: string; description: string }[];
+}
 
 interface ReportHomeroomNoteFieldsProps {
-  homeroomNote: string;
-  sickDays: number | null;
-  permitDays: number | null;
-  absentDays: number | null;
   isGenerating: boolean;
-  onChangeNote: (val: string) => void;
-  onChangeSickDays: (val: number | null) => void;
-  onChangePermitDays: (val: number | null) => void;
-  onChangeAbsentDays: (val: number | null) => void;
   onGenerateAi: () => void;
 }
 
 export function ReportHomeroomNoteFields({
-  homeroomNote,
-  sickDays,
-  permitDays,
-  absentDays,
   isGenerating,
-  onChangeNote,
-  onChangeSickDays,
-  onChangePermitDays,
-  onChangeAbsentDays,
   onGenerateAi,
 }: ReportHomeroomNoteFieldsProps): React.JSX.Element {
   return (
@@ -48,9 +40,8 @@ export function ReportHomeroomNoteFields({
             <span>{isGenerating ? "Menyusun..." : "Buat Draf AI"}</span>
           </Button>
         </div>
-        <Textarea
-          value={homeroomNote}
-          onChange={(e) => { onChangeNote(e.target.value); }}
+        <FormTextarea<ReportCardEditorFormValues>
+          name="homeroomNote"
           placeholder="Tulis catatan perkembangan menyeluruh dan motivasi untuk siswa..."
           rows={6}
           spellCheck={false}
@@ -63,45 +54,39 @@ export function ReportHomeroomNoteFields({
         description="Terisi dari rekap absensi, dapat disesuaikan bila perlu."
         columns={3}
       >
-        <div className="space-y-1">
-          <Label className="text-[11px] text-muted-foreground">Sakit</Label>
-          <InputNumber
-            min={0}
-            max={365}
-            thousandSeparator={false}
-            size="sm"
-            value={sickDays}
-            onValueChange={onChangeSickDays}
-            placeholder="0"
-            className="px-2 text-center font-semibold"
-          />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-[11px] text-muted-foreground">Izin</Label>
-          <InputNumber
-            min={0}
-            max={365}
-            thousandSeparator={false}
-            size="sm"
-            value={permitDays}
-            onValueChange={onChangePermitDays}
-            placeholder="0"
-            className="px-2 text-center font-semibold"
-          />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-[11px] text-muted-foreground">Alpa</Label>
-          <InputNumber
-            min={0}
-            max={365}
-            thousandSeparator={false}
-            size="sm"
-            value={absentDays}
-            onValueChange={onChangeAbsentDays}
-            placeholder="0"
-            className="px-2 text-center font-semibold"
-          />
-        </div>
+        <FormInputNumber<ReportCardEditorFormValues>
+          name="sickDays"
+          label="Sakit"
+          min={0}
+          max={365}
+          thousandSeparator={false}
+          size="sm"
+          fallbackValue={0}
+          placeholder="0"
+          className="px-2 text-center font-semibold"
+        />
+        <FormInputNumber<ReportCardEditorFormValues>
+          name="permitDays"
+          label="Izin"
+          min={0}
+          max={365}
+          thousandSeparator={false}
+          size="sm"
+          fallbackValue={0}
+          placeholder="0"
+          className="px-2 text-center font-semibold"
+        />
+        <FormInputNumber<ReportCardEditorFormValues>
+          name="absentDays"
+          label="Alpa"
+          min={0}
+          max={365}
+          thousandSeparator={false}
+          size="sm"
+          fallbackValue={0}
+          placeholder="0"
+          className="px-2 text-center font-semibold"
+        />
       </FormGroup>
     </div>
   );

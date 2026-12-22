@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InputNumber } from "@/components/ui/input-number";
+import { QualitativeRatingPills } from "@/features/assessment/components/qualitative-rating-pills";
 import type { GradingPolicyConfig } from "@/features/assessment/engine/grading-types";
 import type {
   GradebookAssessmentCol,
@@ -30,8 +32,6 @@ interface FocusedStudentRowProps {
   onChange: (next: GradebookScoreCell) => void;
   onNavigateRow: (nextIndex: number) => void;
 }
-
-const PAUD_CODES = ["BB", "MB", "BSH", "BSB"] as const;
 
 function formatLiveSummary(liveGrade: GradingCalculationResult): string | null {
   if (liveGrade.mode === "NUMERIC_100") {
@@ -90,7 +90,7 @@ export function FocusedStudentRow({
   }
 
   return (
-    <div className={cn("flex flex-col gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-muted/20 sm:flex-row sm:items-center sm:justify-between", needsRemedial && "bg-rose-50/40 dark:bg-rose-950/10")}>
+    <div className={cn("flex flex-col gap-2.5 px-4 py-3 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between", needsRemedial && "bg-rose-50/40 dark:bg-rose-950/10")}>
       <div className="flex min-w-0 items-center justify-between gap-2 sm:flex-1">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-foreground">
@@ -108,27 +108,10 @@ export function FocusedStudentRow({
       </div>
 
       <div className="flex items-center justify-between gap-2 sm:justify-end">
-        {cell.isExcused ? (
-          <span className="inline-flex h-10 items-center rounded-lg bg-muted px-3 text-xs font-medium text-muted-foreground sm:h-9">Izin / Bebas</span>
-        ) : null}
+        {cell.isExcused ? <Badge variant="secondary">Izin / Bebas</Badge> : null}
 
         {isQualitative && !cell.isExcused ? (
-          <div className="grid flex-1 grid-cols-4 gap-1.5 sm:flex sm:flex-none">
-            {PAUD_CODES.map((code) => (
-              <button
-                key={code}
-                type="button"
-                disabled={!canWrite}
-                onClick={() => { onChange({ ...cell, qualitative: cell.qualitative === code ? null : code }); }}
-                className={cn(
-                  "h-10 rounded-lg border px-2.5 text-xs font-semibold transition-colors sm:h-9 sm:min-w-12",
-                  cell.qualitative === code ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:bg-muted"
-                )}
-              >
-                {code}
-              </button>
-            ))}
-          </div>
+          <QualitativeRatingPills size="md" fullWidth value={cell.qualitative} disabled={!canWrite} onChange={(qualitative) => { onChange({ ...cell, qualitative }); }} />
         ) : null}
 
         {!isQualitative && !cell.isExcused ? (
@@ -145,7 +128,7 @@ export function FocusedStudentRow({
               onKeyDown={(e) => { handleRowKeyDown(e, rowIndex, onNavigateRow); }}
               onValueChange={(val) => { updateScoreValue(val, "score"); }}
               placeholder="0–100"
-              containerClassName={cn("h-10 w-24 rounded-lg sm:h-9 sm:w-20", needsRemedial && "border-rose-400 bg-white dark:bg-rose-950/30")}
+              containerClassName={cn("h-9 w-22 rounded-full sm:h-8 sm:w-20", needsRemedial && "border-rose-400 bg-white dark:bg-rose-950/30")}
               className={cn("px-2 text-center text-sm font-semibold", needsRemedial && "text-rose-700 dark:text-rose-300")}
             />
             {showRemedial || cell.remedialScore !== null ? (
@@ -160,7 +143,7 @@ export function FocusedStudentRow({
                 onValueChange={(val) => { updateScoreValue(val, "remedialScore"); }}
                 placeholder="Rem"
                 title="Nilai remedial"
-                containerClassName="h-10 w-20 rounded-lg border-amber-400/80 sm:h-9"
+                containerClassName="h-9 w-20 rounded-full border-amber-400/80 sm:h-8"
                 className="px-2 text-center text-xs font-medium"
               />
             ) : null}
@@ -169,7 +152,7 @@ export function FocusedStudentRow({
 
         <div className="flex shrink-0 items-center gap-2">
           {canWrite ? (
-            <Button type="button" size="xs" variant={cell.isExcused ? "secondary" : "ghost"} onClick={() => { onChange({ ...cell, isExcused: !cell.isExcused }); }} className="h-10 px-2.5 sm:h-8">
+            <Button type="button" size="xs" variant={cell.isExcused ? "secondary" : "outline"} onClick={() => { onChange({ ...cell, isExcused: !cell.isExcused }); }} className="h-9 px-3 sm:h-8">
               {cell.isExcused ? "Batal Izin" : "Izin"}
             </Button>
           ) : null}

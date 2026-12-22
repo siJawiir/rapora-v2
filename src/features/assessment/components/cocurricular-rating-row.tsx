@@ -1,11 +1,11 @@
 "use client";
 
 import { TableCell, TableRow } from "@/components/ui/table";
+import { QualitativeRatingPills } from "@/features/assessment/components/qualitative-rating-pills";
 import type {
   CocurricularStudentRow,
   ProfileDimensionOption,
 } from "@/features/assessment/types/assessment.types";
-import { cn } from "@/lib/utils";
 
 interface CocurricularRatingRowProps {
   student: CocurricularStudentRow;
@@ -15,8 +15,6 @@ interface CocurricularRatingRowProps {
   canWrite: boolean;
   onRate: (studentId: string, dimensionCode: string, rating: string) => void;
 }
-
-const RATING_CODES = ["BB", "MB", "BSH", "BSB"] as const;
 
 export function CocurricularRatingRow({
   student,
@@ -28,7 +26,7 @@ export function CocurricularRatingRow({
 }: CocurricularRatingRowProps): React.JSX.Element {
   return (
     <TableRow>
-      <TableCell className="sticky left-0 z-10 min-w-52 bg-card shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+      <TableCell className="sticky left-0 z-10 min-w-52 border-r border-border bg-card">
         <p className="truncate text-sm font-medium text-foreground">
           {String(student.rollNumber ?? rowIndex + 1).padStart(2, "0")}.{" "}
           {student.fullName}
@@ -39,29 +37,17 @@ export function CocurricularRatingRow({
       </TableCell>
 
       {dimensions.map((dim) => {
-        const current = ratings[dim.code] ?? "";
+        const current = ratings[dim.code] ?? null;
         return (
-          <TableCell key={dim.code}>
-            <div className="flex items-center gap-1">
-              {RATING_CODES.map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  disabled={!canWrite}
-                  onClick={() => {
-                    onRate(student.studentId, dim.code, current === code ? "" : code);
-                  }}
-                  className={cn(
-                    "h-7 rounded border px-1.5 text-[10px] font-semibold transition-colors",
-                    current === code
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background text-muted-foreground hover:bg-muted"
-                  )}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
+          <TableCell key={dim.code} className="align-middle">
+            <QualitativeRatingPills
+              size="sm"
+              value={current}
+              disabled={!canWrite}
+              onChange={(next) => {
+                onRate(student.studentId, dim.code, next ?? "");
+              }}
+            />
           </TableCell>
         );
       })}

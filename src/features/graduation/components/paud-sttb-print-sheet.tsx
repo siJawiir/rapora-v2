@@ -1,3 +1,4 @@
+import { VerificationQrCode } from "@/components/shared/verification-qr-code";
 import { PaudSttbHeader } from "@/features/graduation/components/paud-sttb-header";
 import type { PrintableGraduationCertificateData } from "@/features/graduation/types/graduation.types";
 import {
@@ -93,12 +94,17 @@ export function PaudSttbPrintSheet({
         ) : null}
 
         <div className="flex flex-col items-end justify-between gap-6 pt-4 sm:flex-row sm:items-end">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[11px] text-slate-600">
-            <p className="font-bold text-slate-800">Verifikasi Keaslian Dokumen</p>
-            <p className="mt-0.5 font-mono">Kode: {data.graduate.sklNumber ?? "—"}</p>
-            <p className="mt-0.5 text-slate-500">
-              Cek di /verify/{data.graduate.sklNumber ?? ""}
-            </p>
+          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600">
+            {data.graduate.sklNumber ? (
+              <VerificationQrCode value={`/verify/${data.graduate.sklNumber}`} size={56} />
+            ) : null}
+            <div>
+              <p className="font-bold text-slate-800">Verifikasi Keaslian Dokumen</p>
+              <p className="mt-0.5 font-mono">Kode: {data.graduate.sklNumber ?? "—"}</p>
+              <p className="mt-0.5 text-slate-500">
+                Cek di /verify/{data.graduate.sklNumber ?? ""}
+              </p>
+            </div>
           </div>
 
           <div className="min-w-56 text-center text-xs text-slate-700">

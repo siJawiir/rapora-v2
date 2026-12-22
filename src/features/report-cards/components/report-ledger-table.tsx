@@ -71,7 +71,7 @@ export function ReportLedgerTable({
 
       <ReportLedgerMobileCards cards={cards} subjectCols={subjectCols} />
 
-      <Card className="hidden overflow-hidden md:block">
+      <Card padding="none" className="hidden overflow-hidden md:block">
         <Scrollable orientation="horizontal">
           <Table>
             <ReportLedgerHead subjectCols={subjectCols} />

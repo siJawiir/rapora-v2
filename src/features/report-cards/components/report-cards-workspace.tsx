@@ -1,9 +1,8 @@
 "use client";
 
 import { FileCheck2, Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { parseAsString, useQueryStates } from "nuqs";
+import { useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Button } from "@/components/ui/button";
 import { compileClassReportCardsAction } from "@/features/report-cards/actions/report-compile.actions";
@@ -13,6 +12,7 @@ import { ReportClassDetailPane } from "@/features/report-cards/components/report
 import { ReportClassSidebar } from "@/features/report-cards/components/report-class-sidebar";
 import { ReportPeriodDialog } from "@/features/report-cards/components/report-period-dialog";
 import type { ReportCardsWorkspaceData } from "@/features/report-cards/types/report-card.types";
+import { useAppAction } from "@/hooks/use-app-action";
 import { cn } from "@/lib/utils";
 
 interface ReportCardsWorkspaceProps {
@@ -42,40 +42,39 @@ export function ReportCardsWorkspace({
   canPublish,
   myAssignmentIds,
 }: ReportCardsWorkspaceProps): React.JSX.Element {
-  const router = useRouter();
-  const [isCompiling, startCompile] = useTransition();
+  const [, setQuery] = useQueryStates(
+    {
+      tab: parseAsString,
+      periodId: parseAsString,
+      classId: parseAsString,
+    },
+    { shallow: false }
+  );
   const [periodDialogOpen, setPeriodDialogOpen] = useState(false);
   const [mobileShowDetail, setMobileShowDetail] = useState(
     hasExplicitClass || data.classGroups.length <= 1
   );
 
+  const compileMutation = useAppAction({
+    action: compileClassReportCardsAction,
+    refreshRouter: true,
+    successMessage: (res) =>
+      `Nilai berhasil ditarik untuk ${res?.compiledCount ?? 0} siswa.`,
+  });
+
   function pushQuery(updates: Record<string, string | undefined>): void {
-    const params = new URLSearchParams();
-    params.set("tab", updates.tab ?? activeTab);
-    const pId = updates.periodId ?? data.activePeriod?.id;
-    const cId = updates.classId ?? data.activeClassGroup?.id;
-    if (pId) params.set("periodId", pId);
-    if (cId) params.set("classId", cId);
-    router.push(`/app/report-cards?${params.toString()}`);
+    void setQuery({
+      tab: updates.tab ?? activeTab,
+      periodId: updates.periodId ?? data.activePeriod?.id ?? null,
+      classId: updates.classId ?? data.activeClassGroup?.id ?? null,
+    });
   }
 
   function handleCompile(): void {
     const period = data.activePeriod;
     const cls = data.activeClassGroup;
     if (!period || !cls) return;
-    startCompile(async () => {
-      const res = await compileClassReportCardsAction({
-        reportPeriodId: period.id,
-        classGroupId: cls.id,
-      });
-      if (res.serverError) {
-        toast.error(res.serverError);
-        return;
-      }
-      const count = res.data?.compiledCount ?? 0;
-      toast.success(`Nilai berhasil ditarik untuk ${count} siswa.`);
-      router.refresh();
-    });
+    compileMutation.mutate({ reportPeriodId: period.id, classGroupId: cls.id });
   }
 
   const activePeriod = data.activePeriod;
@@ -150,7 +149,7 @@ export function ReportCardsWorkspace({
               canCompile={canCompile}
               canApprove={canApprove}
               canPublish={canPublish}
-              isCompiling={isCompiling}
+              isCompiling={compileMutation.isPending}
               myAssignmentIds={myAssignmentIds}
               onTabChange={(nextTab) => { pushQuery({ tab: nextTab }); }}
               onBackToList={() => { setMobileShowDetail(false); }}

@@ -13,9 +13,9 @@ export function CocurricularTableHead({
   dimensions,
 }: CocurricularTableHeadProps): React.JSX.Element {
   return (
-    <TableHeader>
-      <TableRow>
-        <TableHead className="sticky left-0 z-20 min-w-52 bg-muted/80 backdrop-blur-xs">
+    <TableHeader className="bg-surface-subtle">
+      <TableRow className="hover:bg-transparent">
+        <TableHead className="sticky left-0 z-20 min-w-52 border-r border-border bg-surface-subtle">
           Siswa ({studentCount})
         </TableHead>
         {dimensions.map((dim) => (

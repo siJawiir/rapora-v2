@@ -12,6 +12,7 @@ import { ActionError, createPermissionAction } from "@/server/actions/safe-actio
 import { PERMISSIONS } from "@/server/authz/permissions";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
 import { notifyUsers } from "@/server/notifications/dispatch";
+import { resolveStudentAndGuardianRecipients } from "@/server/notifications/recipients";
 
 const gradAction = createPermissionAction(PERMISSIONS.GRADUATION_MANAGE);
 
@@ -188,16 +189,22 @@ export const updateBatchStatusAction = gradAction
           data: { status: "COMPLETED" },
         });
 
-        for (const grad of graduatedRows) {
-          await tx.alumniProfile.upsert({
-            where: { studentId: grad.studentId },
-            update: grad.nextSchool ? { institution: grad.nextSchool } : {},
-            create: {
-              studentId: grad.studentId,
-              institution: grad.nextSchool ?? null,
-            },
-          });
-        }
+        await tx.alumniProfile.createMany({
+          data: graduatedRows.map((grad) => ({
+            studentId: grad.studentId,
+            institution: grad.nextSchool ?? null,
+          })),
+          skipDuplicates: true,
+        });
+        const withNextSchool = graduatedRows.filter((g) => Boolean(g.nextSchool));
+        await Promise.all(
+          withNextSchool.map((grad) =>
+            tx.alumniProfile.update({
+              where: { studentId: grad.studentId },
+              data: { institution: grad.nextSchool },
+            })
+          )
+        );
       }
     });
 
@@ -212,18 +219,10 @@ export const updateBatchStatusAction = gradAction
     });
 
     if (parsedInput.status === "ANNOUNCED" && graduatedStudentIds.length > 0) {
-      const studentsWithGuardians = await prisma.student.findMany({
-        where: { id: { in: graduatedStudentIds }, schoolId: ctx.schoolId },
-        select: {
-          userId: true,
-          guardians: { select: { guardian: { select: { userId: true } } } },
-        },
-      });
-      const recipientIds: (string | null)[] = [];
-      for (const s of studentsWithGuardians) {
-        recipientIds.push(s.userId);
-        for (const sg of s.guardians) recipientIds.push(sg.guardian.userId);
-      }
+      const recipientIds = await resolveStudentAndGuardianRecipients(
+        ctx.schoolId,
+        graduatedStudentIds
+      );
       await notifyUsers({
         schoolId: ctx.schoolId,
         userIds: recipientIds,

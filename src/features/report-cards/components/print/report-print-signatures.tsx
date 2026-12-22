@@ -1,3 +1,4 @@
+import { VerificationQrCode } from "@/components/shared/verification-qr-code";
 import { formatIndonesianDate } from "@/features/report-cards/utils/report-print-helpers";
 
 interface ReportPrintSignaturesProps {
@@ -27,7 +28,7 @@ export function ReportPrintSignatures({
 
   return (
     <div className="space-y-3">
-      <footer className="report-print-avoid-break grid grid-cols-3 gap-6 pt-3 text-center text-xs text-slate-800">
+      <footer className="report-print-avoid-break grid grid-cols-1 gap-6 pt-3 text-center text-xs text-slate-800 sm:grid-cols-3 print:grid-cols-3">
         <div>
           <p>Mengetahui,</p>
           <p className="font-medium">Orang Tua / Wali</p>
@@ -60,9 +61,14 @@ export function ReportPrintSignatures({
       </footer>
 
       {verificationCode ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 font-mono text-[10px] text-slate-500">
-          <span>Dokumen Rapor Resmi · Versi {version ?? 1}</span>
-          <span>Verifikasi Keaslian: /verify/{verificationCode}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-2.5 font-mono text-[10px] text-slate-500">
+          <div className="space-y-0.5">
+            <p className="font-semibold text-slate-700">
+              Dokumen Rapor Resmi · Versi {version ?? 1}
+            </p>
+            <p>Verifikasi Keaslian: /verify/{verificationCode}</p>
+          </div>
+          <VerificationQrCode value={`/verify/${verificationCode}`} size={56} />
         </div>
       ) : null}
     </div>

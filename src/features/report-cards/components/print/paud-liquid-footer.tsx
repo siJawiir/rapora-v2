@@ -1,3 +1,5 @@
+import { VerificationQrCode } from "@/components/shared/verification-qr-code";
+
 interface PaudLiquidFooterProps {
   version: number;
   verificationCode: string | null;
@@ -33,9 +35,12 @@ export function PaudLiquidFooter({
       </svg>
 
       {verificationCode ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 px-7 py-2 font-mono text-[10px] text-emerald-900">
-          <span>Dokumen Rapor PAUD/TK Resmi · Versi {version}</span>
-          <span>Verifikasi Digital: /verify/{verificationCode}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-50 px-7 py-2.5 font-mono text-[10px] text-emerald-900">
+          <div className="space-y-0.5">
+            <p className="font-semibold">Dokumen Rapor PAUD/TK Resmi · Versi {version}</p>
+            <p>Verifikasi Digital: /verify/{verificationCode}</p>
+          </div>
+          <VerificationQrCode value={`/verify/${verificationCode}`} size={52} />
         </div>
       ) : null}
     </div>

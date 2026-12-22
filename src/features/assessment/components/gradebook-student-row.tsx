@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { GradebookScoreCellInput } from "@/features/assessment/components/gradebook-score-cell";
@@ -11,7 +12,6 @@ import type {
   GradebookStudentRow,
 } from "@/features/assessment/types/assessment.types";
 import { buildStudentLiveGrade } from "@/features/assessment/utils/policy-resolver";
-import { useMemo } from "react";
 
 interface GradebookStudentRowViewProps {
   student: GradebookStudentRow;
@@ -69,7 +69,7 @@ export function GradebookStudentRowView({
 
   return (
     <TableRow>
-      <TableCell className="sticky left-0 z-10 max-w-[144px] min-w-[136px] bg-card shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)] sm:max-w-none sm:min-w-52">
+      <TableCell className="sticky left-0 z-10 w-[180px] max-w-[200px] min-w-[168px] border-r border-border bg-card sm:w-[220px] sm:max-w-[220px] sm:min-w-[220px]">
         <p className="truncate text-sm font-medium text-foreground">
           {String(student.rollNumber ?? rowIndex + 1).padStart(2, "0")}.{" "}
           {student.fullName}
@@ -80,7 +80,7 @@ export function GradebookStudentRowView({
       </TableCell>
 
       {assessments.map((col, colIndex) => (
-        <TableCell key={col.id} className="align-top">
+        <TableCell key={col.id} className="align-middle">
           <GradebookScoreCellInput
             rowIndex={rowIndex}
             colIndex={colIndex}
@@ -96,7 +96,7 @@ export function GradebookStudentRowView({
         </TableCell>
       ))}
 
-      <TableCell className="min-w-36 bg-card text-right md:sticky md:right-0 md:z-10 md:shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+      <TableCell className="w-[128px] min-w-[128px] border-l border-border bg-card text-right md:sticky md:right-0 md:z-10">
         {liveGrade.mode === "QUALITATIVE" && (
           <Badge variant="outline" className="tabular-nums">
             {qualCount}/{assessments.length} terisi

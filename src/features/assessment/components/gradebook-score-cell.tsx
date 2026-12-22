@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { InputNumber } from "@/components/ui/input-number";
+import { QualitativeRatingPills } from "@/features/assessment/components/qualitative-rating-pills";
 import type { GradebookScoreCell } from "@/features/assessment/types/assessment.types";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +16,6 @@ interface GradebookScoreCellProps {
   canWrite: boolean;
   onChange: (next: GradebookScoreCell) => void;
 }
-
-const PAUD_CODES = ["BB", "MB", "BSH", "BSB"] as const;
 
 function handleGridKeyDown(
   e: React.KeyboardEvent<HTMLInputElement>,
@@ -57,29 +56,14 @@ export function GradebookScoreCellInput({
 
   if (isQualitative) {
     return (
-      <div className="flex items-center gap-1">
-        {PAUD_CODES.map((code) => (
-          <button
-            key={code}
-            type="button"
-            disabled={!canWrite}
-            onClick={() => {
-              onChange({
-                ...cell,
-                qualitative: cell.qualitative === code ? null : code,
-              });
-            }}
-            className={cn(
-              "h-7 rounded border px-1.5 text-[10px] font-semibold transition-colors",
-              cell.qualitative === code
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-background text-muted-foreground hover:bg-muted"
-            )}
-          >
-            {code}
-          </button>
-        ))}
-      </div>
+      <QualitativeRatingPills
+        size="sm"
+        value={cell.qualitative}
+        disabled={!canWrite}
+        onChange={(qualitative) => {
+          onChange({ ...cell, qualitative });
+        }}
+      />
     );
   }
 
@@ -99,7 +83,9 @@ export function GradebookScoreCellInput({
           disabled={!canWrite}
           data-gb-pos={`${rowIndex}-${colIndex}`}
           value={cell.score}
-          onKeyDown={(e) => { handleGridKeyDown(e, rowIndex, colIndex); }}
+          onKeyDown={(e) => {
+            handleGridKeyDown(e, rowIndex, colIndex);
+          }}
           onValueChange={(val) => {
             onChange({
               ...cell,
@@ -108,7 +94,7 @@ export function GradebookScoreCellInput({
           }}
           placeholder="—"
           containerClassName={cn(
-            "h-8 w-20 rounded-lg",
+            "h-8 w-20 rounded-full",
             belowKktp && "border-rose-400 bg-rose-50 dark:bg-rose-950/30"
           )}
           className={cn(
@@ -120,9 +106,11 @@ export function GradebookScoreCellInput({
           <button
             type="button"
             title="Nilai Remedial"
-            onClick={() => { setShowRemedial((prev) => !prev); }}
+            onClick={() => {
+              setShowRemedial((prev) => !prev);
+            }}
             className={cn(
-              "rounded border px-1.5 py-1 text-[10px] font-medium",
+              "inline-flex h-7 cursor-pointer items-center rounded-full border px-2 text-[10px] font-semibold transition-colors",
               cell.remedialScore !== null
                 ? "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300"
                 : "border-border text-muted-foreground hover:text-foreground"
@@ -150,7 +138,7 @@ export function GradebookScoreCellInput({
             });
           }}
           placeholder="Remedial..."
-          containerClassName="h-7 w-20 rounded-lg border-amber-400/70"
+          containerClassName="h-7 w-20 rounded-full border-amber-400/70"
           className="px-2 text-center text-[11px]"
         />
       ) : null}

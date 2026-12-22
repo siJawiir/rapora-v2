@@ -9,10 +9,13 @@ import type {
 } from "@/features/graduation/types/graduation.types";
 import { prisma } from "@/server/db/prisma";
 
+export type GraduationTab = "promotion" | "rollover" | "graduation" | "transfers";
+
 interface WorkspaceParams {
   schoolId: string;
   academicYearId: string;
   selectedClassId?: string;
+  activeTab?: GraduationTab;
   canAccessAll: boolean;
   homeroomClassGroupIds: readonly string[];
 }
@@ -22,7 +25,23 @@ async function loadRolloverPreview(args: {
   academicYearId: string;
   sourceYear: AcademicYearOption | null;
   allClasses: ClassGroupOption[];
+  fetchCounts: boolean;
 }): Promise<RolloverPreviewData> {
+  const nextStartYear = (args.sourceYear?.startYear ?? 2026) + 1;
+  if (!args.fetchCounts) {
+    return {
+      sourceYear: args.sourceYear,
+      gradeSubjectsCount: 0,
+      classGroupsCount: args.allClasses.length,
+      teachingAssignmentsCount: 0,
+      finalizedPromotionsCount: 0,
+      pendingPromotionsCount: 0,
+      suggestedNewYearName: `${nextStartYear}/${nextStartYear + 1}`,
+      suggestedStartYear: nextStartYear,
+      suggestedEndYear: nextStartYear + 1,
+    };
+  }
+
   const [gradeSubjectsCount, teachingAssignmentsCount, finalizedPromotionsCount] =
     await Promise.all([
       prisma.gradeSubject.count({
@@ -39,7 +58,6 @@ async function loadRolloverPreview(args: {
   const nonFinalStudentsTotal = args.allClasses
     .filter((c) => !c.isFinalGrade)
     .reduce((sum, c) => sum + c.studentCount, 0);
-  const nextStartYear = (args.sourceYear?.startYear ?? 2026) + 1;
 
   return {
     sourceYear: args.sourceYear,
@@ -57,35 +75,46 @@ async function loadRolloverPreview(args: {
 export async function getGraduationWorkspaceData(
   params: WorkspaceParams
 ): Promise<GraduationWorkspaceData> {
-  const [school, academicYears, gradeLevels, rawClasses] = await Promise.all([
-    prisma.school.findUniqueOrThrow({
-      where: { id: params.schoolId },
-      select: { id: true, name: true, level: true, city: true },
-    }),
-    prisma.academicYear.findMany({
-      where: { schoolId: params.schoolId },
-      orderBy: { startYear: "desc" },
-      select: { id: true, name: true, startYear: true, endYear: true, status: true },
-    }),
-    prisma.gradeLevel.findMany({
-      where: { schoolId: params.schoolId },
-      orderBy: { order: "asc" },
-      select: { id: true, name: true, numericLevel: true, phase: true, isFinal: true, order: true },
-    }),
-    prisma.classGroup.findMany({
-      where: {
-        schoolId: params.schoolId,
-        academicYearId: params.academicYearId,
-        ...(params.canAccessAll ? {} : { id: { in: [...params.homeroomClassGroupIds] } }),
-      },
-      include: {
-        gradeLevel: { select: { id: true, name: true, phase: true, isFinal: true } },
-        homeroomStaff: { select: { fullName: true } },
-        _count: { select: { enrollments: { where: { status: { in: ["ACTIVE", "COMPLETED"] } } } } },
-      },
-      orderBy: [{ gradeLevel: { order: "asc" } }, { name: "asc" }],
-    }),
-  ]);
+  const activeTab = params.activeTab ?? "promotion";
+  const [school, academicYears, gradeLevels, rawClasses, batchesCount, alumniCount, transfersCount] =
+    await Promise.all([
+      prisma.school.findUniqueOrThrow({
+        where: { id: params.schoolId },
+        select: { id: true, name: true, level: true, city: true },
+      }),
+      prisma.academicYear.findMany({
+        where: { schoolId: params.schoolId },
+        orderBy: { startYear: "desc" },
+        select: { id: true, name: true, startYear: true, endYear: true, status: true },
+      }),
+      prisma.gradeLevel.findMany({
+        where: { schoolId: params.schoolId },
+        orderBy: { order: "asc" },
+        select: { id: true, name: true, numericLevel: true, phase: true, isFinal: true, order: true },
+      }),
+      prisma.classGroup.findMany({
+        where: {
+          schoolId: params.schoolId,
+          academicYearId: params.academicYearId,
+          ...(params.canAccessAll ? {} : { id: { in: [...params.homeroomClassGroupIds] } }),
+        },
+        include: {
+          gradeLevel: { select: { id: true, name: true, phase: true, isFinal: true } },
+          homeroomStaff: { select: { fullName: true } },
+          _count: { select: { enrollments: { where: { status: { in: ["ACTIVE", "COMPLETED"] } } } } },
+        },
+        orderBy: [{ gradeLevel: { order: "asc" } }, { name: "asc" }],
+      }),
+      prisma.graduationBatch.count({
+        where: { schoolId: params.schoolId, academicYearId: params.academicYearId },
+      }),
+      prisma.alumniProfile.count({
+        where: { student: { schoolId: params.schoolId, deletedAt: null } },
+      }),
+      prisma.studentTransfer.count({
+        where: { schoolId: params.schoolId },
+      }),
+    ]);
 
   const activeAcademicYear =
     academicYears.find((ay) => ay.id === params.academicYearId) ?? academicYears.at(0) ?? null;
@@ -107,9 +136,9 @@ export async function getGraduationWorkspaceData(
       ? params.selectedClassId
       : nonFinalClasses.at(0)?.id) ?? null;
 
-  const [promotionRows, rolloverPreview, batchesAndAlumni, rawTransfers, rawActiveStudents] =
+  const [promotionRows, rolloverPreview, batchesAndAlumni, rawTransfers] =
     await Promise.all([
-      chosenClassId
+      activeTab === "promotion" && chosenClassId
         ? loadPromotionRowsForClass({
             schoolId: params.schoolId,
             academicYearId: params.academicYearId,
@@ -121,26 +150,19 @@ export async function getGraduationWorkspaceData(
         academicYearId: params.academicYearId,
         sourceYear: activeAcademicYear,
         allClasses: allActiveClasses,
+        fetchCounts: activeTab === "rollover",
       }),
-      loadBatchesAndAlumni({ schoolId: params.schoolId, academicYearId: params.academicYearId }),
-      prisma.studentTransfer.findMany({
-        where: { schoolId: params.schoolId },
-        include: { student: { select: { fullName: true, nis: true, status: true } } },
-        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-        take: 80,
-      }),
-      prisma.student.findMany({
-        where: { schoolId: params.schoolId, status: "ACTIVE", deletedAt: null },
-        include: {
-          enrollments: {
-            where: { academicYearId: params.academicYearId, status: "ACTIVE" },
-            take: 1,
-            include: { classGroup: { select: { name: true } } },
-          },
-        },
-        orderBy: { fullName: "asc" },
-        take: 250,
-      }),
+      activeTab === "graduation"
+        ? loadBatchesAndAlumni({ schoolId: params.schoolId, academicYearId: params.academicYearId })
+        : Promise.resolve({ batches: [], alumni: [] }),
+      activeTab === "transfers"
+        ? prisma.studentTransfer.findMany({
+            where: { schoolId: params.schoolId },
+            include: { student: { select: { fullName: true, nis: true, status: true } } },
+            orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+            take: 80,
+          })
+        : Promise.resolve([]),
     ]);
 
   return {
@@ -174,11 +196,11 @@ export async function getGraduationWorkspaceData(
       letterNumber: tr.letterNumber,
       studentStatus: tr.student.status,
     })),
-    activeStudents: rawActiveStudents.map((s) => ({
-      id: s.id,
-      fullName: s.fullName,
-      nis: s.nis,
-      className: s.enrollments.at(0)?.classGroup.name ?? null,
-    })),
+    activeStudents: [],
+    counts: {
+      batches: batchesCount,
+      alumni: alumniCount,
+      transfers: transfersCount,
+    },
   };
 }

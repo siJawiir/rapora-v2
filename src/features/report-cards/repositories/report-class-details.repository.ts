@@ -4,82 +4,89 @@ import type {
 } from "@/features/report-cards/types/report-card.types";
 import { prisma } from "@/server/db/prisma";
 
-export async function fetchClassReportDetails(args: {
-  schoolId: string;
-  termId: string;
-  periodId: string;
-  classGroupId: string;
-}): Promise<{
-  subjectSubmissions: SubjectSubmissionItem[];
-  reportCards: ReportCardItem[];
-  uncompiledStudentCount: number;
-}> {
-  const [assignments, enrollments, rawCards] = await Promise.all([
-    prisma.teachingAssignment.findMany({
-      where: { schoolId: args.schoolId, classGroupId: args.classGroupId },
-      include: {
-        subject: { select: { id: true, code: true, name: true } },
-        staff: { select: { fullName: true } },
-        subjectSubmissions: { where: { reportPeriodId: args.periodId }, take: 1 },
-        _count: { select: { assessments: { where: { termId: args.termId } } } },
-      },
-      orderBy: { subject: { name: "asc" } },
-    }),
-    prisma.enrollment.findMany({
-      where: {
-        schoolId: args.schoolId,
-        classGroupId: args.classGroupId,
-        status: "ACTIVE",
-      },
-      select: { studentId: true, rollNumber: true },
-    }),
-    prisma.reportCard.findMany({
-      where: {
-        schoolId: args.schoolId,
-        reportPeriodId: args.periodId,
-        classGroupId: args.classGroupId,
-      },
-      include: {
-        student: {
-          select: { id: true, fullName: true, nis: true, nisn: true, gender: true },
-        },
-        enrollment: { select: { rollNumber: true } },
-        approvedBy: { select: { name: true } },
-        cocurricular: { select: { description: true } },
-        subjects: {
-          include: { subject: { select: { code: true, name: true } } },
-          orderBy: { reportOrder: "asc" },
-        },
-        extracurriculars: {
-          include: { extracurricular: { select: { name: true } } },
-        },
-        _count: { select: { acknowledgements: true } },
-      },
-      orderBy: [{ enrollment: { rollNumber: "asc" } }, { student: { fullName: "asc" } }],
-    }),
-  ]);
+interface RawAssignmentRow {
+  id: string;
+  subject: { id: string; code: string; name: string };
+  staff: { fullName: string };
+  subjectSubmissions: {
+    status: SubjectSubmissionItem["submissionStatus"];
+    submittedAt: Date | null;
+    revisionNote: string | null;
+  }[];
+  _count: { assessments: number };
+}
 
-  const compiledIds = new Set(rawCards.map((c) => c.studentId));
-  const uncompiledStudentCount = enrollments.filter(
-    (e) => !compiledIds.has(e.studentId)
-  ).length;
+interface RawReportCardRow {
+  id: string;
+  studentId: string;
+  enrollmentId: string;
+  curriculumType: ReportCardItem["curriculumType"];
+  status: ReportCardItem["status"];
+  version: number;
+  homeroomNote: string | null;
+  spiritualPredicate: string | null;
+  spiritualDescription: string | null;
+  socialPredicate: string | null;
+  socialDescription: string | null;
+  sickDays: number | null;
+  permitDays: number | null;
+  absentDays: number | null;
+  verificationCode: string | null;
+  publishedAt: Date | null;
+  student: {
+    id: string;
+    fullName: string;
+    nis: string | null;
+    nisn: string | null;
+    gender: ReportCardItem["gender"];
+  };
+  enrollment: { rollNumber: number | null };
+  approvedBy: { name: string } | null;
+  cocurricular: { description: string | null } | null;
+  subjects: {
+    id: string;
+    subjectId: string;
+    reportOrder: number;
+    finalScore: unknown;
+    predicate: string | null;
+    description: string | null;
+    kkm: unknown;
+    knowledgeScore: unknown;
+    knowledgePredicate: string | null;
+    knowledgeDescription: string | null;
+    skillScore: unknown;
+    skillPredicate: string | null;
+    skillDescription: string | null;
+    descriptionSource: ReportCardItem["subjects"][number]["descriptionSource"];
+    subject: { code: string; name: string };
+  }[];
+  extracurriculars: {
+    id: string;
+    extracurricularId: string;
+    predicate: string;
+    description: string | null;
+    extracurricular: { name: string };
+  }[];
+  _count: { acknowledgements: number };
+}
 
-  const subjectSubmissions: SubjectSubmissionItem[] = assignments.map((ta) => {
-    const sub = ta.subjectSubmissions.at(0);
-    return {
-      teachingAssignmentId: ta.id,
-      subjectId: ta.subject.id,
-      subjectCode: ta.subject.code,
-      subjectName: ta.subject.name,
-      staffName: ta.staff.fullName,
-      assessmentCount: ta._count.assessments,
-      submissionStatus: sub?.status ?? "NOT_STARTED",
-      submittedAt: sub?.submittedAt ? sub.submittedAt.toISOString() : null,
-      revisionNote: sub?.revisionNote ?? null,
-    };
-  });
+function mapSubjectSubmission(ta: RawAssignmentRow): SubjectSubmissionItem {
+  const sub = ta.subjectSubmissions.at(0);
+  return {
+    teachingAssignmentId: ta.id,
+    subjectId: ta.subject.id,
+    subjectCode: ta.subject.code,
+    subjectName: ta.subject.name,
+    staffName: ta.staff.fullName,
+    assessmentCount: ta._count.assessments,
+    submissionStatus: sub?.status ?? "NOT_STARTED",
+    submittedAt: sub?.submittedAt ? sub.submittedAt.toISOString() : null,
+    revisionNote: sub?.revisionNote ?? null,
+  };
+}
 
-  const reportCards: ReportCardItem[] = rawCards.map((rc) => ({
+function mapReportCardItem(rc: RawReportCardRow): ReportCardItem {
+  return {
     id: rc.id,
     studentId: rc.student.id,
     enrollmentId: rc.enrollmentId,
@@ -129,7 +136,110 @@ export async function fetchClassReportDetails(args: {
       predicate: ex.predicate,
       description: ex.description,
     })),
-  }));
+  };
+}
 
-  return { subjectSubmissions, reportCards, uncompiledStudentCount };
+export async function fetchClassReportDetails(args: {
+  schoolId: string;
+  termId: string;
+  periodId: string;
+  classGroupId: string;
+}): Promise<{
+  subjectSubmissions: SubjectSubmissionItem[];
+  reportCards: ReportCardItem[];
+  uncompiledStudentCount: number;
+}> {
+  const [assignments, enrollments, rawCards] = await Promise.all([
+    prisma.teachingAssignment.findMany({
+      where: { schoolId: args.schoolId, classGroupId: args.classGroupId },
+      include: {
+        subject: { select: { id: true, code: true, name: true } },
+        staff: { select: { fullName: true } },
+        subjectSubmissions: { where: { reportPeriodId: args.periodId }, take: 1 },
+        _count: { select: { assessments: { where: { termId: args.termId } } } },
+      },
+      orderBy: { subject: { name: "asc" } },
+    }),
+    prisma.enrollment.findMany({
+      where: {
+        schoolId: args.schoolId,
+        classGroupId: args.classGroupId,
+        status: "ACTIVE",
+      },
+      select: { studentId: true, rollNumber: true },
+    }),
+    prisma.reportCard.findMany({
+      where: {
+        schoolId: args.schoolId,
+        reportPeriodId: args.periodId,
+        classGroupId: args.classGroupId,
+      },
+      select: {
+        id: true,
+        studentId: true,
+        enrollmentId: true,
+        curriculumType: true,
+        status: true,
+        version: true,
+        homeroomNote: true,
+        spiritualPredicate: true,
+        spiritualDescription: true,
+        socialPredicate: true,
+        socialDescription: true,
+        sickDays: true,
+        permitDays: true,
+        absentDays: true,
+        verificationCode: true,
+        publishedAt: true,
+        student: {
+          select: { id: true, fullName: true, nis: true, nisn: true, gender: true },
+        },
+        enrollment: { select: { rollNumber: true } },
+        approvedBy: { select: { name: true } },
+        cocurricular: { select: { description: true } },
+        subjects: {
+          select: {
+            id: true,
+            subjectId: true,
+            reportOrder: true,
+            finalScore: true,
+            predicate: true,
+            description: true,
+            kkm: true,
+            knowledgeScore: true,
+            knowledgePredicate: true,
+            knowledgeDescription: true,
+            skillScore: true,
+            skillPredicate: true,
+            skillDescription: true,
+            descriptionSource: true,
+            subject: { select: { code: true, name: true } },
+          },
+          orderBy: { reportOrder: "asc" },
+        },
+        extracurriculars: {
+          select: {
+            id: true,
+            extracurricularId: true,
+            predicate: true,
+            description: true,
+            extracurricular: { select: { name: true } },
+          },
+        },
+        _count: { select: { acknowledgements: true } },
+      },
+      orderBy: [{ enrollment: { rollNumber: "asc" } }, { student: { fullName: "asc" } }],
+    }),
+  ]);
+
+  const compiledIds = new Set(rawCards.map((c) => c.studentId));
+  const uncompiledStudentCount = enrollments.filter(
+    (e) => !compiledIds.has(e.studentId)
+  ).length;
+
+  return {
+    subjectSubmissions: assignments.map(mapSubjectSubmission),
+    reportCards: rawCards.map(mapReportCardItem),
+    uncompiledStudentCount,
+  };
 }

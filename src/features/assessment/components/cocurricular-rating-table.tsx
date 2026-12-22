@@ -36,7 +36,7 @@ export function CocurricularRatingTable({
         onRate={onRate}
       />
 
-      <Card className="hidden overflow-hidden md:block">
+      <Card padding="none" className="hidden overflow-hidden md:block">
         <Scrollable orientation="horizontal">
           <Table>
             <CocurricularTableHead

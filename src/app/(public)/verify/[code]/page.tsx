@@ -1,5 +1,6 @@
 import { ArrowLeft, QrCode, ShieldAlert, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,17 +24,18 @@ export default async function VerifyReportPage({
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 py-12">
-      <div className="w-full max-w-lg">
+      <div className="flex w-full max-w-lg items-center justify-between">
         <Button variant="ghost" size="sm" render={<Link href="/" />}>
           <ArrowLeft className="size-4" />
           <span>Kembali ke Beranda</span>
         </Button>
+        <ThemeToggle variant="icon" />
       </div>
 
       <Card className="w-full max-w-lg">
         <CardHeader>
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span className="inline-flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
               <QrCode className="size-5" />
             </span>
             <Badge variant={result.valid ? "success" : "danger"}>
@@ -49,7 +51,7 @@ export default async function VerifyReportPage({
         </CardHeader>
         <CardContent>
           {result.valid ? (
-            <div className="space-y-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm">
+            <div className="space-y-3 rounded-3xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-sm">
               <div className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
                 <ShieldCheck className="size-5 shrink-0" />
                 <span>{result.documentLabel ?? "Dokumen Terverifikasi Resmi"}</span>
@@ -85,7 +87,7 @@ export default async function VerifyReportPage({
               </dl>
             </div>
           ) : (
-            <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-sm">
+            <div className="flex items-start gap-2.5 rounded-3xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm">
               <ShieldAlert className="mt-0.5 size-5 shrink-0 text-rose-600" />
               <div className="text-xs leading-relaxed text-muted-foreground">
                 <strong className="block pb-1 text-sm font-semibold text-foreground">

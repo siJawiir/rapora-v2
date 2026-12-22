@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { parseAsString, useQueryStates } from "nuqs";
 import type { OptionItem } from "@/components/ui/input-option";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { GraduationPanel } from "@/features/graduation/components/graduation-panel";
@@ -36,20 +36,28 @@ export function GraduationWorkspace({
   canFinalizePromotion,
   canManageGraduation,
 }: GraduationWorkspaceProps): React.JSX.Element {
-  const router = useRouter();
+  const [, setQuery] = useQueryStates(
+    {
+      tab: parseAsString,
+      yearId: parseAsString,
+      classId: parseAsString,
+    },
+    { shallow: false }
+  );
 
   function pushQuery(updates: {
     tab?: string;
     yearId?: string;
-    classId?: string;
+    classId?: string | null;
   }): void {
-    const params = new URLSearchParams();
-    params.set("tab", updates.tab ?? activeTab);
-    const yId = updates.yearId ?? data.activeAcademicYear?.id;
-    const cId = updates.classId ?? data.selectedClassId ?? undefined;
-    if (yId) params.set("yearId", yId);
-    if (cId) params.set("classId", cId);
-    router.push(`/app/graduation?${params.toString()}`);
+    void setQuery({
+      tab: updates.tab ?? activeTab,
+      yearId: updates.yearId ?? data.activeAcademicYear?.id ?? null,
+      classId:
+        updates.classId !== undefined
+          ? updates.classId
+          : (data.selectedClassId ?? null),
+    });
   }
 
   const finalStudentsCount = data.finalClasses.reduce(
@@ -69,8 +77,8 @@ export function GraduationWorkspace({
         nonFinalClassesCount={data.nonFinalClasses.length}
         finalStudentsCount={finalStudentsCount}
         finalClassesCount={data.finalClasses.length}
-        alumniCount={data.alumniRows.length}
-        transfersCount={data.transfers.length}
+        alumniCount={data.counts.alumni}
+        transfersCount={data.counts.transfers}
       />
 
       <Tabs
@@ -83,10 +91,10 @@ export function GraduationWorkspace({
         <GraduationTabsBar
           yearOptions={yearOptions}
           activeYearId={data.activeAcademicYear?.id ?? ""}
-          batchesCount={data.graduationBatches.length}
-          transfersCount={data.transfers.length}
+          batchesCount={data.counts.batches}
+          transfersCount={data.counts.transfers}
           onYearChange={(yearId) => {
-            pushQuery({ yearId, classId: "" });
+            pushQuery({ yearId, classId: null });
           }}
         />
 

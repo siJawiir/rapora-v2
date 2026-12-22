@@ -6,7 +6,7 @@ import {
   type ReportQaAuditResult,
 } from "@/features/report-cards/utils/report-qa-helpers";
 import { ActionError, createAnyPermissionAction } from "@/server/actions/safe-action";
-import { generateStructuredAi } from "@/server/ai/gateway";
+import { executeSchoolAiTask } from "@/server/ai/execute-task";
 import { PERMISSIONS } from "@/server/authz/permissions";
 import { prisma } from "@/server/db/prisma";
 
@@ -32,10 +32,17 @@ export const runReportCardsQaAction = qaAction
         id: { in: parsedInput.reportCardIds },
         schoolId: ctx.schoolId,
       },
-      include: {
+      select: {
+        id: true,
+        homeroomNote: true,
         student: { select: { fullName: true } },
         subjects: {
-          include: { subject: { select: { name: true } } },
+          select: {
+            description: true,
+            knowledgeDescription: true,
+            skillDescription: true,
+            subject: { select: { name: true } },
+          },
         },
       },
     });
@@ -68,28 +75,18 @@ export const runReportCardsQaAction = qaAction
         "Berikan ringkasan editorial singkat (2 kalimat) untuk membantu wali kelas merapikan rapor sebelum diajukan.",
       ].join("\n");
 
-      const aiRes = await generateStructuredAi({
+      const aiRes = await executeSchoolAiTask({
+        schoolId: ctx.schoolId,
+        userId: ctx.userId,
+        feature: "REPORT_QA",
         system:
           "Anda adalah editor penjamin mutu rapor sekolah di Indonesia. Berikan ringkasan evaluatif yang singkat dan konstruktif tanpa menyebut nama siswa.",
         prompt,
         schema: aiQaSummarySchema,
-      });
-
-      await prisma.aiGeneration.create({
-        data: {
-          schoolId: ctx.schoolId,
-          userId: ctx.userId,
-          feature: "REPORT_QA",
-          provider: aiRes.provider,
-          model: aiRes.modelId,
-          promptVersion: 1,
-          input: { totalChecked: baseAudit.totalChecked, issuesCount: baseAudit.issues.length },
-          output: aiRes.output.summary,
-          tokensIn: aiRes.tokensIn,
-          tokensOut: aiRes.tokensOut,
-          latencyMs: aiRes.latencyMs,
-          outcome: "PENDING",
-          entityType: "ReportCard",
+        entityType: "ReportCard",
+        inputSummary: {
+          totalChecked: baseAudit.totalChecked,
+          issuesCount: baseAudit.issues.length,
         },
       });
 

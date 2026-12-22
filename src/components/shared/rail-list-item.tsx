@@ -1,5 +1,3 @@
-"use client";
-
 import type * as React from "react";
 import { ProgressMeter } from "@/components/ui/progress-meter";
 import { cn } from "@/lib/utils";
@@ -32,7 +30,7 @@ export function RailListItem({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "block w-full cursor-pointer rounded-3xl border px-4 py-3 text-left transition-all outline-none focus-visible:ring-3 focus-visible:ring-primary/20",
+        "block w-full cursor-pointer rounded-[20px] border px-3.5 py-2.5 text-left transition-all outline-none focus-visible:ring-3 focus-visible:ring-primary/20",
         active
           ? "border-primary bg-primary/8 shadow-xs"
           : "border-border bg-card hover:border-primary/40 hover:bg-muted/40",
@@ -60,7 +58,7 @@ export function RailListItem({
       ) : null}
 
       {progress !== undefined ? (
-        <ProgressMeter value={progress} size="xs" tone="auto" className="mt-2.5" />
+        <ProgressMeter value={progress} size="xs" tone="auto" className="mt-2" />
       ) : null}
     </button>
   );

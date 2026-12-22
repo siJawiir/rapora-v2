@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { InputOption } from "@/components/ui/input-option";
 import type { ExtracurricularMemberRow } from "@/features/assessment/types/assessment.types";
@@ -38,8 +38,8 @@ export function ExtracurricularGradingList({
   onRemoveMember,
 }: ExtracurricularGradingListProps): React.JSX.Element {
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="divide-y divide-border/70 p-0">
+    <Card padding="none" className="overflow-hidden">
+      <div className="divide-y divide-border/70">
         {members.map((m) => {
           const val = draft[m.memberId] ?? {
             predicate: m.predicate,
@@ -102,7 +102,7 @@ export function ExtracurricularGradingList({
             </div>
           );
         })}
-      </CardContent>
+      </div>
     </Card>
   );
 }

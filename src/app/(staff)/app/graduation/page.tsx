@@ -58,10 +58,12 @@ export default async function GraduationPage({
     canManageGraduation ||
     hasPermission(ctx, PERMISSIONS.ALL);
 
+  const activeTab = resolveTab(query.tab);
   const data = await getGraduationWorkspaceData({
     schoolId: ctx.schoolId,
     academicYearId: targetYearId,
     selectedClassId: query.classId,
+    activeTab,
     canAccessAll,
     homeroomClassGroupIds: ctx.homeroomClassGroupIds ?? [],
   });
@@ -74,7 +76,7 @@ export default async function GraduationPage({
       />
       <GraduationWorkspace
         data={data}
-        activeTab={resolveTab(query.tab)}
+        activeTab={activeTab}
         canFinalizePromotion={canFinalizePromotion}
         canManageGraduation={canManageGraduation}
       />

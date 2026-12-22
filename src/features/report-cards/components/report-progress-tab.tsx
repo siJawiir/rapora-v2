@@ -1,9 +1,7 @@
 "use client";
 
 import { FileCheck2, Sparkles } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
-import { toast } from "sonner";
+import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/feedback/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -19,6 +17,7 @@ import type {
   SubjectSubmissionItem,
 } from "@/features/report-cards/types/report-card.types";
 import type { ReportCardWorkflowStatus } from "@/features/report-cards/workflow";
+import { useAppAction } from "@/hooks/use-app-action";
 
 interface ReportProgressTabProps {
   periodId: string;
@@ -34,10 +33,19 @@ interface ReportProgressTabProps {
   onCompileClass: () => void;
 }
 
+interface ReportMetricsSummary {
+  inReviewIds: string[];
+  submittedIds: string[];
+  approvedIds: string[];
+  publishedCount: number;
+  missingNotesCount: number;
+  submittedSubjectsCount: number;
+}
+
 function summarizeReportCards(
   cards: readonly ReportCardItem[],
   submissions: readonly SubjectSubmissionItem[]
-) {
+): ReportMetricsSummary {
   return {
     inReviewIds: cards
       .filter((c) => c.status === "IN_REVIEW" || c.status === "REVISION_REQUESTED")
@@ -63,12 +71,22 @@ export function ReportProgressTab({
   myAssignmentIds,
   onCompileClass,
 }: ReportProgressTabProps): React.JSX.Element {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const [search, setSearch] = useState("");
   const [showSubjects, setShowSubjects] = useState(() => cards.length === 0);
   const [editingCard, setEditingCard] = useState<ReportCardItem | null>(null);
   const [qaOpen, setQaOpen] = useState(false);
+
+  const transitionMutation = useAppAction({
+    action: transitionReportCardsAction,
+    refreshRouter: true,
+    successMessage: (_data, input) => {
+      const count = input.reportCardIds.length;
+      if (input.toStatus === "SUBMITTED") return `${count} rapor diajukan ke Kepala Sekolah.`;
+      if (input.toStatus === "APPROVED") return `${count} rapor disetujui Kepala Sekolah.`;
+      if (input.toStatus === "PUBLISHED") return `${count} rapor resmi diterbitkan untuk orang tua.`;
+      return `${count} status rapor diperbarui.`;
+    },
+  });
 
   const filteredCards = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -80,17 +98,9 @@ export function ReportProgressTab({
 
   const metrics = useMemo(() => summarizeReportCards(cards, submissions), [cards, submissions]);
 
-  function runBatchTransition(ids: string[], toStatus: ReportCardWorkflowStatus, successText: string): void {
+  function runBatchTransition(ids: string[], toStatus: ReportCardWorkflowStatus): void {
     if (ids.length === 0) return;
-    startTransition(async () => {
-      const res = await transitionReportCardsAction({ reportCardIds: ids, toStatus });
-      if (res.serverError) {
-        toast.error(res.serverError);
-        return;
-      }
-      toast.success(successText);
-      router.refresh();
-    });
+    transitionMutation.mutate({ reportCardIds: ids, toStatus });
   }
 
   return (
@@ -110,19 +120,13 @@ export function ReportProgressTab({
         canApprove={canApprove}
         canPublish={canPublish}
         isCompiling={isCompiling}
-        isTransitioning={isPending}
+        isTransitioning={transitionMutation.isPending}
         showSubjects={showSubjects}
         onToggleSubjects={() => { setShowSubjects((prev) => !prev); }}
         onCompileClass={onCompileClass}
-        onSubmitToPrincipal={() => {
-          runBatchTransition(metrics.inReviewIds, "SUBMITTED", `${metrics.inReviewIds.length} rapor diajukan ke Kepala Sekolah.`);
-        }}
-        onApproveAll={() => {
-          runBatchTransition(metrics.submittedIds, "APPROVED", `${metrics.submittedIds.length} rapor disetujui Kepala Sekolah.`);
-        }}
-        onPublishAll={() => {
-          runBatchTransition(metrics.approvedIds, "PUBLISHED", `${metrics.approvedIds.length} rapor resmi diterbitkan untuk orang tua.`);
-        }}
+        onSubmitToPrincipal={() => { runBatchTransition(metrics.inReviewIds, "SUBMITTED"); }}
+        onApproveAll={() => { runBatchTransition(metrics.submittedIds, "APPROVED"); }}
+        onPublishAll={() => { runBatchTransition(metrics.approvedIds, "PUBLISHED"); }}
       />
 
       {showSubjects ? (
@@ -141,7 +145,7 @@ export function ReportProgressTab({
           description='Klik tombol "Tarik Nilai ke Rapor" di atas untuk mengumpulkan nilai penilaian, absensi, kokurikuler, dan ekskul siswa secara otomatis.'
         />
       ) : (
-        <Card className="overflow-hidden">
+        <Card padding="none" className="overflow-hidden">
           <CardHeader className="flex flex-col gap-2.5 border-b border-border p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
             <ListSearchInput value={search} onChange={setSearch} placeholder="Cari nama atau NIS siswa..." totalCount={filteredCards.length} />
             <Button

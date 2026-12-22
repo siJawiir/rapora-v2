@@ -1,6 +1,10 @@
+import type { Prisma } from "@/generated/prisma/client";
 import { PROFILE_DIMENSIONS_SEED } from "@/config/curriculum-presets";
+import {
+  batchCompileClassCards,
+  buildAbsenceMapFromGroups,
+} from "@/features/report-cards/services/report-compile-batch";
 import { toRawPolicyRecord } from "@/features/report-cards/services/report-compile-helpers";
-import { compileSingleStudentCard } from "@/features/report-cards/services/report-compile-student";
 import type { GradingPolicyConfig } from "@/lib/grading/grading-types";
 import {
   resolveGradingPolicyConfig,
@@ -42,6 +46,114 @@ function buildPolicyMap(args: {
   return map;
 }
 
+function groupByKey<T>(
+  items: readonly T[],
+  keyFn: (item: T) => string
+): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyFn(item);
+    const list = map.get(key);
+    if (list) list.push(item);
+    else map.set(key, [item]);
+  }
+  return map;
+}
+
+interface CompileBatchSources {
+  gradeSubjects: Prisma.GradeSubjectGetPayload<{ include: { gradingPolicy: true } }>[];
+  assessments: Prisma.AssessmentGetPayload<{ include: { objectives: { include: { learningObjective: true } }; scores: true } }>[];
+  attendanceGroups: { studentId: string; status: string; _count: { _all: number } }[];
+  cocurriculars: { studentId: string; dimensionCode: string; rating: string }[];
+  extraMembers: Prisma.ExtracurricularMemberGetPayload<{ include: { assessments: true } }>[];
+  existingCards: Prisma.ReportCardGetPayload<{
+    select: {
+      id: true; studentId: true; status: true;
+      subjects: { select: { id: true; subjectId: true; descriptionSource: true; description: true; knowledgeDescription: true; skillDescription: true } };
+    };
+  }>[];
+}
+
+async function fetchCompileBatchSources(args: {
+  schoolId: string; academicYearId: string; gradeLevelId: string; classGroupId: string;
+  termId: string; periodId: string; termStartDate: Date; termEndDate: Date;
+  assignmentIds: string[]; studentIds: string[];
+}): Promise<CompileBatchSources> {
+  const [gradeSubjects, assessments, attendanceGroups, cocurriculars, extraMembers, existingCards] = await Promise.all([
+    prisma.gradeSubject.findMany({
+      where: {
+        schoolId: args.schoolId,
+        academicYearId: args.academicYearId,
+        gradeLevelId: args.gradeLevelId,
+      },
+      include: { gradingPolicy: true },
+    }),
+    args.assignmentIds.length > 0
+      ? prisma.assessment.findMany({
+          where: {
+            schoolId: args.schoolId,
+            teachingAssignmentId: { in: args.assignmentIds },
+            termId: args.termId,
+          },
+          include: {
+            objectives: { include: { learningObjective: true } },
+            scores: true,
+          },
+        })
+      : Promise.resolve([]),
+    prisma.attendance.groupBy({
+      by: ["studentId", "status"],
+      where: {
+        schoolId: args.schoolId,
+        enrollment: { classGroupId: args.classGroupId, status: "ACTIVE" },
+        date: { gte: args.termStartDate, lte: args.termEndDate },
+      },
+      _count: { _all: true },
+    }),
+    args.studentIds.length > 0
+      ? prisma.cocurricularAssessment.findMany({
+          where: {
+            studentId: { in: args.studentIds },
+            activity: { schoolId: args.schoolId, termId: args.termId },
+          },
+          select: { studentId: true, dimensionCode: true, rating: true },
+        })
+      : Promise.resolve([]),
+    args.studentIds.length > 0
+      ? prisma.extracurricularMember.findMany({
+          where: {
+            studentId: { in: args.studentIds },
+            academicYearId: args.academicYearId,
+          },
+          include: { assessments: { where: { termId: args.termId }, take: 1 } },
+        })
+      : Promise.resolve([]),
+    prisma.reportCard.findMany({
+      where: {
+        schoolId: args.schoolId,
+        reportPeriodId: args.periodId,
+        classGroupId: args.classGroupId,
+      },
+      select: {
+        id: true,
+        studentId: true,
+        status: true,
+        subjects: {
+          select: {
+            id: true,
+            subjectId: true,
+            descriptionSource: true,
+            description: true,
+            knowledgeDescription: true,
+            skillDescription: true,
+          },
+        },
+      },
+    }),
+  ]);
+  return { gradeSubjects, assessments, attendanceGroups, cocurriculars, extraMembers, existingCards };
+}
+
 export async function compileClassReportCardsService(args: {
   schoolId: string;
   schoolLevel: string;
@@ -77,63 +189,25 @@ export async function compileClassReportCardsService(args: {
     throw new Error("Periode rapor atau rombel tidak ditemukan.");
   }
 
-  const assignmentIds = classGroup.teachingAssignments.map((ta) => ta.id);
-  const studentIds = classGroup.enrollments.map((e) => e.studentId);
-
-  const [
+  const {
     gradeSubjects,
     assessments,
-    attendances,
+    attendanceGroups,
     cocurriculars,
     extraMembers,
     existingCards,
-  ] = await Promise.all([
-    prisma.gradeSubject.findMany({
-      where: {
-        schoolId: args.schoolId,
-        academicYearId: classGroup.academicYearId,
-        gradeLevelId: classGroup.gradeLevelId,
-      },
-      include: { gradingPolicy: true },
-    }),
-    assignmentIds.length > 0
-      ? prisma.assessment.findMany({
-          where: {
-            schoolId: args.schoolId,
-            teachingAssignmentId: { in: assignmentIds },
-            termId: period.termId,
-          },
-          include: {
-            objectives: { include: { learningObjective: true } },
-            scores: true,
-          },
-        })
-      : Promise.resolve([]),
-    prisma.attendance.findMany({
-      where: {
-        schoolId: args.schoolId,
-        enrollment: { classGroupId: classGroup.id, status: "ACTIVE" },
-        date: { gte: period.term.startDate, lte: period.term.endDate },
-      },
-      select: { studentId: true, status: true },
-    }),
-    studentIds.length > 0
-      ? prisma.cocurricularAssessment.findMany({
-          where: { studentId: { in: studentIds }, activity: { schoolId: args.schoolId, termId: period.termId } },
-          select: { studentId: true, dimensionCode: true, rating: true },
-        })
-      : Promise.resolve([]),
-    studentIds.length > 0
-      ? prisma.extracurricularMember.findMany({
-          where: { studentId: { in: studentIds }, academicYearId: classGroup.academicYearId },
-          include: { assessments: { where: { termId: period.termId }, take: 1 } },
-        })
-      : Promise.resolve([]),
-    prisma.reportCard.findMany({
-      where: { schoolId: args.schoolId, reportPeriodId: period.id, classGroupId: classGroup.id },
-      include: { subjects: true },
-    }),
-  ]);
+  } = await fetchCompileBatchSources({
+    schoolId: args.schoolId,
+    academicYearId: classGroup.academicYearId,
+    gradeLevelId: classGroup.gradeLevelId,
+    classGroupId: classGroup.id,
+    termId: period.termId,
+    periodId: period.id,
+    termStartDate: period.term.startDate,
+    termEndDate: period.term.endDate,
+    assignmentIds: classGroup.teachingAssignments.map((ta) => ta.id),
+    studentIds: classGroup.enrollments.map((e) => e.studentId),
+  });
 
   const rawPolicies = schoolPolicies.map(toRawPolicyRecord);
   const existingByStudent = new Map(existingCards.map((c) => [c.studentId, c]));
@@ -146,37 +220,21 @@ export async function compileClassReportCardsService(args: {
     schoolLevel: args.schoolLevel,
   });
 
-  let compiledCount = 0;
-  let skippedFinalCount = 0;
-
-  await prisma.$transaction(async (tx) => {
-    for (const en of classGroup.enrollments) {
-      const prevCard = existingByStudent.get(en.studentId);
-      if (
-        prevCard &&
-        (prevCard.status === "APPROVED" || prevCard.status === "PUBLISHED")
-      ) {
-        skippedFinalCount++;
-        continue;
-      }
-      await compileSingleStudentCard(tx, {
-        schoolId: args.schoolId,
-        periodId: period.id,
-        classGroupId: classGroup.id,
-        curriculumType: classGroup.academicYear.curriculumType,
-        enrollment: en,
-        prevCard,
-        teachingAssignments: classGroup.teachingAssignments,
-        policyBySubject,
-        assessments,
-        attendances,
-        cocurriculars,
-        extraMembers,
-        dimNameMap,
-      });
-      compiledCount++;
-    }
-  });
-
-  return { compiledCount, skippedFinalCount };
+  return prisma.$transaction(async (tx) =>
+    batchCompileClassCards(tx, {
+      schoolId: args.schoolId,
+      periodId: period.id,
+      classGroupId: classGroup.id,
+      curriculumType: classGroup.academicYear.curriculumType,
+      enrollments: classGroup.enrollments,
+      existingByStudent,
+      teachingAssignments: classGroup.teachingAssignments,
+      policyBySubject,
+      assessmentsByAssignment: groupByKey(assessments, (a) => a.teachingAssignmentId),
+      absencesByStudent: buildAbsenceMapFromGroups(attendanceGroups),
+      cocurricularsByStudent: groupByKey(cocurriculars, (c) => c.studentId),
+      extrasByStudent: groupByKey(extraMembers, (m) => m.studentId),
+      dimNameMap,
+    })
+  );
 }

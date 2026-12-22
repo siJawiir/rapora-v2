@@ -1,3 +1,4 @@
+import { VerificationQrCode } from "@/components/shared/verification-qr-code";
 import type { PrintableGraduationCertificateData } from "@/features/graduation/types/graduation.types";
 import {
   formatBirthPlaceDateId,
@@ -123,9 +124,14 @@ export function FormalSklPrintSheet({
         ) : null}
 
         <div className="flex flex-col items-end justify-between gap-6 pt-4 sm:flex-row">
-          <div className="rounded border border-slate-300 px-3 py-2 text-[11px] text-slate-600">
-            <p className="font-semibold text-slate-800">Kode Verifikasi QR</p>
-            <p className="font-mono">/verify/{data.graduate.sklNumber ?? ""}</p>
+          <div className="flex items-center gap-3 rounded-xl border border-slate-300 px-3 py-2 text-[11px] text-slate-600">
+            {data.graduate.sklNumber ? (
+              <VerificationQrCode value={`/verify/${data.graduate.sklNumber}`} size={56} />
+            ) : null}
+            <div>
+              <p className="font-semibold text-slate-800">Kode Verifikasi QR</p>
+              <p className="font-mono">/verify/{data.graduate.sklNumber ?? ""}</p>
+            </div>
           </div>
           <div className="min-w-56 text-center text-xs text-slate-700">
             <p>

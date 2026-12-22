@@ -158,6 +158,11 @@ export interface GraduationWorkspaceData {
   alumniRows: AlumniRowItem[];
   transfers: TransferRowItem[];
   activeStudents: ActiveStudentOption[];
+  counts: {
+    batches: number;
+    alumni: number;
+    transfers: number;
+  };
 }
 
 export interface CertificateSubjectSummary {
