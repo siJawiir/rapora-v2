@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { parseAsString, useQueryStates } from "nuqs";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { AchievementDistributionCard } from "@/features/analytics/components/achievement-distribution-card";
 import { AnalyticsAssistantPanel } from "@/features/analytics/components/analytics-assistant-panel";
@@ -20,16 +20,20 @@ export function AnalyticsWorkspace({
   data,
   activeTab,
 }: AnalyticsWorkspaceProps): React.JSX.Element {
-  const router = useRouter();
+  const [, setQuery] = useQueryStates(
+    {
+      tab: parseAsString,
+      classId: parseAsString,
+    },
+    { shallow: false }
+  );
 
   function pushQuery(updates: { tab?: string; classId?: string }): void {
-    const params = new URLSearchParams();
-    params.set("tab", updates.tab ?? activeTab);
     const nextClass = updates.classId ?? data.selectedClassId;
-    if (nextClass && nextClass !== "ALL") {
-      params.set("classId", nextClass);
-    }
-    router.push(`/app/analytics?${params.toString()}`);
+    void setQuery({
+      tab: updates.tab ?? activeTab,
+      classId: nextClass && nextClass !== "ALL" ? nextClass : null,
+    });
   }
 
   const openEwsCount = data.overview.openHighEwsCount + data.overview.openMediumEwsCount;

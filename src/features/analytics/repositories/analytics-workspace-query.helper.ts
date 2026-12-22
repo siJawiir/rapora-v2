@@ -1,9 +1,7 @@
 import {
-  buildAttendanceMetrics,
-  buildSubjectAndObjectiveMetrics,
-  type RawAttendanceMetricRow,
-  type RawScoreMetricRow,
-} from "@/features/analytics/repositories/analytics-metrics.helper";
+  queryAttendanceAggregates,
+  querySubjectAndObjectiveAggregates,
+} from "@/features/analytics/repositories/analytics-sql.helper";
 import type {
   AttendanceDayPoint,
   AttendanceRiskStudent,
@@ -85,49 +83,19 @@ export async function queryAnalyticsMetricsData(args: {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 86400_000);
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
-  const [rawAttendances, rawScores, rawReportCards, rawInsights, aiMonthAgg] =
+  const [attMetrics, subObjMetrics, rawReportCards, rawInsights, aiMonthAgg] =
     await Promise.all([
-      args.scopedClassIds.length > 0
-        ? prisma.attendance.findMany({
-            where: {
-              schoolId: args.schoolId,
-              date: { gte: thirtyDaysAgo },
-              enrollment: { classGroupId: { in: args.scopedClassIds } },
-            },
-            include: {
-              student: { select: { fullName: true } },
-              enrollment: { include: { classGroup: { select: { name: true } } } },
-            },
-          })
-        : Promise.resolve([]),
-      args.scopedClassIds.length > 0
-        ? prisma.assessmentScore.findMany({
-            where: {
-              assessment: {
-                schoolId: args.schoolId,
-                ...(args.activeTermId ? { termId: args.activeTermId } : {}),
-                teachingAssignment: { classGroupId: { in: args.scopedClassIds } },
-              },
-            },
-            include: {
-              assessment: {
-                include: {
-                  teachingAssignment: {
-                    include: {
-                      subject: { select: { id: true, name: true } },
-                      classGroup: { include: { gradeLevel: { select: { name: true } } } },
-                    },
-                  },
-                  objectives: {
-                    include: {
-                      learningObjective: { select: { id: true, code: true, description: true } },
-                    },
-                  },
-                },
-              },
-            },
-          })
-        : Promise.resolve([]),
+      queryAttendanceAggregates({
+        schoolId: args.schoolId,
+        scopedClassIds: args.scopedClassIds,
+        thirtyDaysAgo,
+      }),
+      querySubjectAndObjectiveAggregates({
+        schoolId: args.schoolId,
+        activeTermId: args.activeTermId,
+        scopedClassIds: args.scopedClassIds,
+        isEarlyChildhood: args.isEarlyChildhood,
+      }),
       args.scopedStudentIds.length > 0
         ? prisma.reportCard.findMany({
             where: {
@@ -155,31 +123,9 @@ export async function queryAnalyticsMetricsData(args: {
       }),
     ]);
 
-  const attRows: RawAttendanceMetricRow[] = rawAttendances.map((a) => ({
-    studentId: a.studentId,
-    studentName: a.student.fullName,
-    className: a.enrollment.classGroup.name,
-    date: a.date,
-    status: a.status,
-  }));
-
-  const scoreRows: RawScoreMetricRow[] = rawScores.map((s) => ({
-    subjectId: s.assessment.teachingAssignment.subject.id,
-    subjectName: s.assessment.teachingAssignment.subject.name,
-    numericScore: s.score !== null ? Number(s.score) : null,
-    qualitative: s.qualitative,
-    kktp: null,
-    objectiveLinks: s.assessment.objectives.map((o) => ({
-      objectiveId: o.learningObjective.id,
-      code: o.learningObjective.code,
-      description: o.learningObjective.description,
-      gradeLevelName: s.assessment.teachingAssignment.classGroup.gradeLevel.name,
-    })),
-  }));
-
   return {
-    attMetrics: buildAttendanceMetrics(attRows),
-    subObjMetrics: buildSubjectAndObjectiveMetrics(scoreRows, args.isEarlyChildhood),
+    attMetrics,
+    subObjMetrics,
     rawReportCards,
     rawInsights,
     aiMonthAgg,

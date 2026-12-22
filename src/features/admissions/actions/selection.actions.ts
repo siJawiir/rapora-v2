@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { Prisma } from "@/generated/prisma/client";
 import { parseAchievementScore } from "@/features/admissions/repositories/admissions-public.repository";
 import {
   convertApplicantSchema,
@@ -22,14 +23,23 @@ const convertAction = createAnyPermissionAction([
   PERMISSIONS.STUDENT_MANAGE,
 ]);
 
+const CHUNK_SIZE = 15;
+
+async function runInChunks<T>(
+  items: readonly T[],
+  fn: (item: T) => Promise<unknown>
+): Promise<void> {
+  for (let i = 0; i < items.length; i += CHUNK_SIZE) {
+    await Promise.all(items.slice(i, i + CHUNK_SIZE).map(fn));
+  }
+}
+
 export const runAutoSelectionAction = manageAction
   .inputSchema(runSelectionSchema)
   .action(async ({ parsedInput, ctx }) => {
     const period = await prisma.admissionPeriod.findFirst({
       where: { id: parsedInput.periodId, schoolId: ctx.schoolId },
-      include: {
-        tracks: { orderBy: { createdAt: "asc" } },
-      },
+      include: { tracks: { orderBy: { createdAt: "asc" } } },
     });
     if (!period) {
       throw new ActionError("Periode SPMB tidak ditemukan.");
@@ -57,55 +67,69 @@ export const runAutoSelectionAction = manageAction
       throw new ActionError("Belum ada pendaftar berstatus Terverifikasi untuk diseleksi.");
     }
 
+    const appsByTrack = new Map<string, typeof verifiedApps>();
+    for (const app of verifiedApps) {
+      const list = appsByTrack.get(app.trackId);
+      if (list) list.push(app);
+      else appsByTrack.set(app.trackId, [app]);
+    }
+
+    const updates: {
+      id: string;
+      rank: number;
+      score: number;
+      nextStatus: "ACCEPTED" | "WAITLISTED";
+    }[] = [];
+    const logs: Prisma.AdmissionStatusLogCreateManyInput[] = [];
     let acceptedCount = 0;
     let waitlistedCount = 0;
 
-    await prisma.$transaction(async (tx) => {
-      for (const track of period.tracks) {
-        const trackApps = verifiedApps.filter((a) => a.trackId === track.id);
-        if (trackApps.length === 0) continue;
+    for (const track of period.tracks) {
+      const trackApps = appsByTrack.get(track.id) ?? [];
+      if (trackApps.length === 0) continue;
+      const appById = new Map(trackApps.map((a) => [a.id, a]));
 
-        const ranked = rankTrackApplicants(
-          track.type,
-          track.quotaCount ?? period.capacity,
-          trackApps.map((a) => ({
-            id: a.id,
-            distanceMeters: a.distanceMeters,
-            birthDateMs: a.birthDate.getTime(),
-            achievementScore: parseAchievementScore(a.studentData),
-            submittedAtMs: (a.submittedAt ?? a.createdAt).getTime(),
-          }))
-        );
+      const ranked = rankTrackApplicants(
+        track.type,
+        track.quotaCount ?? period.capacity,
+        trackApps.map((a) => ({
+          id: a.id,
+          distanceMeters: a.distanceMeters,
+          birthDateMs: a.birthDate.getTime(),
+          achievementScore: parseAchievementScore(a.studentData),
+          submittedAtMs: (a.submittedAt ?? a.createdAt).getTime(),
+        }))
+      );
 
-        for (const item of ranked) {
-          const nextStatus = item.accepted ? "ACCEPTED" : "WAITLISTED";
-          if (item.accepted) acceptedCount += 1;
-          else waitlistedCount += 1;
+      for (const item of ranked) {
+        const nextStatus = item.accepted ? "ACCEPTED" : "WAITLISTED";
+        if (item.accepted) acceptedCount += 1;
+        else waitlistedCount += 1;
 
-          const currentApp = trackApps.find((a) => a.id === item.id);
-          await tx.admissionApplication.update({
-            where: { id: item.id },
-            data: {
-              rank: item.rank,
-              score: item.score,
-              status: nextStatus,
-            },
+        updates.push({ id: item.id, rank: item.rank, score: item.score, nextStatus });
+        const currentApp = appById.get(item.id);
+        if (currentApp && currentApp.status !== nextStatus) {
+          logs.push({
+            applicationId: item.id,
+            fromStatus: currentApp.status,
+            toStatus: nextStatus,
+            actorId: ctx.userId,
+            note: `Hasil seleksi otomatis (${track.name}, Peringkat #${item.rank}).`,
           });
-
-          if (currentApp && currentApp.status !== nextStatus) {
-            await tx.admissionStatusLog.create({
-              data: {
-                applicationId: item.id,
-                fromStatus: currentApp.status,
-                toStatus: nextStatus,
-                actorId: ctx.userId,
-                note: `Hasil seleksi otomatis (${track.name}, Peringkat #${item.rank}).`,
-              },
-            });
-          }
         }
       }
+    }
 
+    await prisma.$transaction(async (tx) => {
+      await runInChunks(updates, (u) =>
+        tx.admissionApplication.update({
+          where: { id: u.id },
+          data: { rank: u.rank, score: u.score, status: u.nextStatus },
+        })
+      );
+      if (logs.length > 0) {
+        await tx.admissionStatusLog.createMany({ data: logs });
+      }
       if (period.status === "OPEN" || period.status === "CLOSED") {
         await tx.admissionPeriod.update({
           where: { id: period.id },

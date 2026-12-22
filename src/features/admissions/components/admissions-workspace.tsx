@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { parseAsString, useQueryStates } from "nuqs";
 import type { OptionItem } from "@/components/ui/input-option";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { AdmissionsStatsGrid } from "@/features/admissions/components/admissions-stats-grid";
@@ -24,14 +24,19 @@ export function AdmissionsWorkspace({
   canManage,
   canVerify,
 }: AdmissionsWorkspaceProps): React.JSX.Element {
-  const router = useRouter();
+  const [, setQuery] = useQueryStates(
+    {
+      tab: parseAsString,
+      periodId: parseAsString,
+    },
+    { shallow: false }
+  );
 
   function pushQuery(updates: { tab?: string; periodId?: string }): void {
-    const params = new URLSearchParams();
-    params.set("tab", updates.tab ?? activeTab);
-    const pId = updates.periodId ?? data.selectedPeriod?.id;
-    if (pId) params.set("periodId", pId);
-    router.push(`/app/admissions?${params.toString()}`);
+    void setQuery({
+      tab: updates.tab ?? activeTab,
+      periodId: updates.periodId ?? data.selectedPeriod?.id ?? null,
+    });
   }
 
   const pendingVerifyCount = data.applicants.filter(

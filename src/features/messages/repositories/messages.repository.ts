@@ -32,9 +32,12 @@ export async function getStaffMessagesData(args: {
   schoolId: string;
   userId: string;
   canManageAnnouncements: boolean;
+  activeTab?: "announcements" | "threads";
   selectedThreadId?: string | null;
 }): Promise<MessagesWorkspaceData> {
-  const [rawAnnouncements, rawThreads, rawStudents, rawClasses] = await Promise.all([
+  const activeTab = args.activeTab ?? "announcements";
+
+  const [rawAnnouncements, rawThreads, rawClasses] = await Promise.all([
     prisma.announcement.findMany({
       where: { schoolId: args.schoolId },
       include: {
@@ -60,17 +63,13 @@ export async function getStaffMessagesData(args: {
       orderBy: { lastMessageAt: "desc" },
       take: 40,
     }),
-    prisma.student.findMany({
-      where: { schoolId: args.schoolId, deletedAt: null, status: "ACTIVE" },
-      select: { id: true, fullName: true, nis: true },
-      orderBy: { fullName: "asc" },
-      take: 200,
-    }),
-    prisma.classGroup.findMany({
-      where: { schoolId: args.schoolId, academicYear: { status: "ACTIVE" } },
-      include: { gradeLevel: { select: { name: true } } },
-      orderBy: { name: "asc" },
-    }),
+    args.canManageAnnouncements
+      ? prisma.classGroup.findMany({
+          where: { schoolId: args.schoolId, academicYear: { status: "ACTIVE" } },
+          include: { gradeLevel: { select: { name: true } } },
+          orderBy: { name: "asc" },
+        })
+      : Promise.resolve([]),
   ]);
 
   const announcements: AnnouncementItem[] = rawAnnouncements.map((a) => {
@@ -107,29 +106,30 @@ export async function getStaffMessagesData(args: {
     threads.at(0) ??
     null;
 
-  const activeMessages: ThreadMessageItem[] = activeThread
-    ? (
-        await prisma.message.findMany({
-          where: { threadId: activeThread.id },
-          include: { sender: { select: { id: true, name: true } } },
-          orderBy: { createdAt: "asc" },
-          take: 80,
-        })
-      ).map((m) => ({
-        id: m.id,
-        senderId: m.sender.id,
-        senderName: m.sender.name,
-        body: m.body,
-        createdAt: m.createdAt.toISOString(),
-      }))
-    : [];
+  const activeMessages: ThreadMessageItem[] =
+    activeTab === "threads" && activeThread
+      ? (
+          await prisma.message.findMany({
+            where: { threadId: activeThread.id },
+            include: { sender: { select: { id: true, name: true } } },
+            orderBy: { createdAt: "asc" },
+            take: 80,
+          })
+        ).map((m) => ({
+          id: m.id,
+          senderId: m.sender.id,
+          senderName: m.sender.name,
+          body: m.body,
+          createdAt: m.createdAt.toISOString(),
+        }))
+      : [];
 
   return {
     announcements,
     threads,
     activeThread,
     activeMessages,
-    students: rawStudents,
+    students: [],
     classes: rawClasses.map((c) => ({
       id: c.id,
       name: c.name,

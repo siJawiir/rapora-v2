@@ -16,6 +16,29 @@ import { evaluateAgeEligibility } from "@/features/admissions/utils/admission-he
 import type { EducationLevel } from "@/generated/prisma/client";
 import { prisma } from "@/server/db/prisma";
 
+interface TrackStatusCounts {
+  filled: number;
+  verified: number;
+  accepted: number;
+}
+
+function buildTrackCountsMap(
+  groups: readonly { trackId: string; status: string; _count: { _all: number } }[]
+): Map<string, TrackStatusCounts> {
+  const map = new Map<string, TrackStatusCounts>();
+  for (const grp of groups) {
+    const count = grp._count._all;
+    const cur = map.get(grp.trackId) ?? { filled: 0, verified: 0, accepted: 0 };
+    if (grp.status !== "DRAFT" && grp.status !== "WITHDRAWN") cur.filled += count;
+    if (grp.status === "VERIFIED") cur.verified += count;
+    if (grp.status === "ACCEPTED" || grp.status === "RE_REGISTERED" || grp.status === "ENROLLED") {
+      cur.accepted += count;
+    }
+    map.set(grp.trackId, cur);
+  }
+  return map;
+}
+
 async function fetchApplicantsForPeriod(args: {
   schoolId: string;
   schoolLevel: EducationLevel;
@@ -74,7 +97,7 @@ async function fetchApplicantsForPeriod(args: {
       trackType: app.track.type,
       trackName: app.track.name,
       fullName: app.fullName,
-      maskedNik: safeMaskNik(app.nikEncrypted),
+      maskedNik: app.nikMasked ?? safeMaskNik(app.nikEncrypted),
       nisn: app.nisn,
       gender: app.gender,
       birthPlace: app.birthPlace,
@@ -110,53 +133,58 @@ export async function getAdmissionsWorkspaceData(
   schoolId: string,
   requestedPeriodId?: string
 ): Promise<AdmissionsWorkspaceData> {
-  const [school, academicYears, gradeLevels, classGroups, rawPeriods] = await Promise.all([
-    prisma.school.findUniqueOrThrow({
-      where: { id: schoolId },
-      select: { id: true, slug: true, name: true, level: true, city: true, latitude: true, longitude: true },
-    }),
-    prisma.academicYear.findMany({
-      where: { schoolId },
-      orderBy: { startYear: "desc" },
-      select: { id: true, name: true, status: true },
-    }),
-    prisma.gradeLevel.findMany({
-      where: { schoolId },
-      orderBy: { order: "asc" },
-      select: { id: true, name: true, phase: true },
-    }),
-    prisma.classGroup.findMany({
-      where: { schoolId, academicYear: { status: "ACTIVE" } },
-      include: { gradeLevel: { select: { name: true } } },
-      orderBy: { name: "asc" },
-    }),
-    prisma.admissionPeriod.findMany({
-      where: { schoolId },
-      orderBy: { createdAt: "desc" },
-      include: {
-        academicYear: { select: { name: true, startYear: true } },
-        gradeLevel: { select: { name: true } },
-        tracks: {
-          orderBy: { createdAt: "asc" },
-          include: { applications: { select: { status: true } } },
+  const [school, academicYears, gradeLevels, classGroups, rawPeriods, trackGroups] =
+    await Promise.all([
+      prisma.school.findUniqueOrThrow({
+        where: { id: schoolId },
+        select: { id: true, slug: true, name: true, level: true, city: true, latitude: true, longitude: true },
+      }),
+      prisma.academicYear.findMany({
+        where: { schoolId },
+        orderBy: { startYear: "desc" },
+        select: { id: true, name: true, status: true },
+      }),
+      prisma.gradeLevel.findMany({
+        where: { schoolId },
+        orderBy: { order: "asc" },
+        select: { id: true, name: true, phase: true },
+      }),
+      prisma.classGroup.findMany({
+        where: { schoolId, academicYear: { status: "ACTIVE" } },
+        include: { gradeLevel: { select: { name: true } } },
+        orderBy: { name: "asc" },
+      }),
+      prisma.admissionPeriod.findMany({
+        where: { schoolId },
+        orderBy: { createdAt: "desc" },
+        include: {
+          academicYear: { select: { name: true, startYear: true } },
+          gradeLevel: { select: { name: true } },
+          tracks: { orderBy: { createdAt: "asc" } },
         },
-      },
-    }),
-  ]);
+      }),
+      prisma.admissionApplication.groupBy({
+        by: ["trackId", "status"],
+        where: { schoolId },
+        _count: { _all: true },
+      }),
+    ]);
 
+  const trackCountsMap = buildTrackCountsMap(trackGroups);
   const periods: AdmissionPeriodItem[] = rawPeriods.map((p) => {
-    const tracks = p.tracks.map((t) => ({
-      id: t.id,
-      type: t.type,
-      name: t.name,
-      quotaPercent: t.quotaPercent !== null ? Number(t.quotaPercent) : 0,
-      quotaCount: t.quotaCount ?? 0,
-      filledCount: t.applications.filter((a) => a.status !== "DRAFT" && a.status !== "WITHDRAWN").length,
-      verifiedCount: t.applications.filter((a) => a.status === "VERIFIED").length,
-      acceptedCount: t.applications.filter(
-        (a) => a.status === "ACCEPTED" || a.status === "RE_REGISTERED" || a.status === "ENROLLED"
-      ).length,
-    }));
+    const tracks = p.tracks.map((t) => {
+      const c = trackCountsMap.get(t.id) ?? { filled: 0, verified: 0, accepted: 0 };
+      return {
+        id: t.id,
+        type: t.type,
+        name: t.name,
+        quotaPercent: t.quotaPercent !== null ? Number(t.quotaPercent) : 0,
+        quotaCount: t.quotaCount ?? 0,
+        filledCount: c.filled,
+        verifiedCount: c.verified,
+        acceptedCount: c.accepted,
+      };
+    });
 
     return {
       id: p.id,
@@ -180,7 +208,6 @@ export async function getAdmissionsWorkspaceData(
 
   const selectedPeriod =
     periods.find((p) => p.id === requestedPeriodId) ?? periods.at(0) ?? null;
-
   const selectedRawPeriod = selectedPeriod
     ? rawPeriods.find((p) => p.id === selectedPeriod.id)
     : undefined;
@@ -204,21 +231,9 @@ export async function getAdmissionsWorkspaceData(
       city: school.city,
       hasCoordinates: school.latitude !== null && school.longitude !== null,
     },
-    academicYears: academicYears.map<AdmissionSelectOption>((ay) => ({
-      id: ay.id,
-      name: ay.name,
-      detail: ay.status,
-    })),
-    gradeLevels: gradeLevels.map<AdmissionSelectOption>((gl) => ({
-      id: gl.id,
-      name: gl.name,
-      detail: `Fase ${gl.phase}`,
-    })),
-    activeClasses: classGroups.map<AdmissionSelectOption>((cg) => ({
-      id: cg.id,
-      name: cg.name,
-      detail: cg.gradeLevel.name,
-    })),
+    academicYears: academicYears.map<AdmissionSelectOption>((ay) => ({ id: ay.id, name: ay.name, detail: ay.status })),
+    gradeLevels: gradeLevels.map<AdmissionSelectOption>((gl) => ({ id: gl.id, name: gl.name, detail: `Fase ${gl.phase}` })),
+    activeClasses: classGroups.map<AdmissionSelectOption>((cg) => ({ id: cg.id, name: cg.name, detail: cg.gradeLevel.name })),
     periods,
     selectedPeriod,
     applicants,

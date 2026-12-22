@@ -1,7 +1,7 @@
 "use client";
 
 import { Megaphone, MessageSquare } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { parseAsString, useQueryStates } from "nuqs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AnnouncementsPanel } from "@/features/messages/components/announcements-panel";
 import { ThreadsPanel } from "@/features/messages/components/threads-panel";
@@ -20,20 +20,27 @@ export function MessagesWorkspace({
   activeTab,
   data,
 }: MessagesWorkspaceProps): React.JSX.Element {
-  const router = useRouter();
+  const [query, setQuery] = useQueryStates(
+    {
+      tab: parseAsString,
+      threadId: parseAsString,
+    },
+    { shallow: false }
+  );
 
   function pushQuery(nextTab: string, threadId?: string): void {
-    const params = new URLSearchParams();
-    params.set("tab", nextTab);
-    const tId = threadId ?? data.activeThread?.id;
-    if (tId) params.set("threadId", tId);
-    router.push(`/app/messages?${params.toString()}`);
+    void setQuery({
+      tab: nextTab,
+      threadId: threadId ?? data.activeThread?.id ?? null,
+    });
   }
 
   return (
     <Tabs
       value={activeTab}
-      onValueChange={(val) => { pushQuery(String(val)); }}
+      onValueChange={(val) => {
+        pushQuery(String(val));
+      }}
       className="space-y-4"
     >
       <TabsList>
@@ -61,8 +68,10 @@ export function MessagesWorkspace({
           threads={data.threads}
           activeThread={data.activeThread}
           activeMessages={data.activeMessages}
-          students={data.students}
-          onSelectThread={(threadId) => { pushQuery("threads", threadId); }}
+          hasExplicitThread={Boolean(query.threadId)}
+          onSelectThread={(threadId) => {
+            pushQuery("threads", threadId);
+          }}
         />
       </TabsContent>
     </Tabs>

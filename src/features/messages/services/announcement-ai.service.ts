@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AnnouncementTarget } from "@/features/messages/types/message.types";
-import { generateStructuredAi } from "@/server/ai/gateway";
+import { executeSchoolAiTask } from "@/server/ai/execute-task";
 import { prisma } from "@/server/db/prisma";
 
 const draftOutputSchema = z.object({
@@ -84,29 +84,16 @@ export async function draftAnnouncementWithAi(args: {
   }
 
   try {
-    const aiRes = await generateStructuredAi({
+    const aiRes = await executeSchoolAiTask({
+      schoolId: args.schoolId,
+      userId: args.userId,
+      feature: "HOMEROOM_NOTE",
       system:
         "Anda adalah admin komunikasi sekolah di Indonesia. Susun judul singkat dan isi pengumuman yang sopan, hangat, jelas, dan siap dikirim tanpa format markdown.",
       prompt: `Buatkan pengumuman untuk ${audienceDesc} berdasarkan poin berikut: "${args.topic}"`,
       schema: draftOutputSchema,
-    });
-
-    await prisma.aiGeneration.create({
-      data: {
-        schoolId: args.schoolId,
-        userId: args.userId,
-        feature: "HOMEROOM_NOTE",
-        provider: aiRes.provider,
-        model: aiRes.modelId,
-        promptVersion: 1,
-        input: { kind: "ANNOUNCEMENT_DRAFT", target: args.target },
-        output: aiRes.output.title,
-        tokensIn: aiRes.tokensIn,
-        tokensOut: aiRes.tokensOut,
-        latencyMs: aiRes.latencyMs,
-        outcome: "PENDING",
-        entityType: "Announcement",
-      },
+      entityType: "Announcement",
+      inputSummary: { kind: "ANNOUNCEMENT_DRAFT", target: args.target },
     });
 
     return {

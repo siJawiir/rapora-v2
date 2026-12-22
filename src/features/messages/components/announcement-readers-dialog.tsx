@@ -1,8 +1,7 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Loader2 } from "lucide-react";
-import { useEffect, useState, useTransition } from "react";
-import { toast } from "sonner";
 import { BaseDialog } from "@/components/ui/base-dialog";
 import { ListSearchInput, PaginationBar } from "@/components/ui/pagination-bar";
 import { Scrollable } from "@/components/ui/scrollable";
@@ -12,6 +11,7 @@ import type {
   AnnouncementReaderItem,
 } from "@/features/messages/types/message.types";
 import { useClientPagination } from "@/hooks/use-client-pagination";
+import { queryKeys } from "@/lib/query-keys";
 
 interface AnnouncementReadersDialogProps {
   announcement: AnnouncementItem | null;
@@ -22,20 +22,20 @@ export function AnnouncementReadersDialog({
   announcement,
   onClose,
 }: AnnouncementReadersDialogProps): React.JSX.Element {
-  const [isPending, startTransition] = useTransition();
-  const [readers, setReaders] = useState<AnnouncementReaderItem[]>([]);
+  const announcementId = announcement?.id ?? "";
 
-  useEffect(() => {
-    if (!announcement) return;
-    startTransition(async () => {
-      const res = await getAnnouncementReadersAction({ announcementId: announcement.id });
+  const { data: readers = [], isFetching, isError } = useQuery<AnnouncementReaderItem[]>({
+    queryKey: queryKeys.messages.readers(announcementId),
+    enabled: Boolean(announcementId),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const res = await getAnnouncementReadersAction({ announcementId });
       if (res.serverError || !res.data) {
-        toast.error(res.serverError ?? "Gagal memuat daftar pembaca.");
-        return;
+        throw new Error(res.serverError ?? "Gagal memuat daftar pembaca.");
       }
-      setReaders(res.data);
-    });
-  }, [announcement]);
+      return res.data;
+    },
+  });
 
   const pagination = useClientPagination(readers, {
     defaultPageSize: 10,
@@ -43,12 +43,18 @@ export function AnnouncementReadersDialog({
   });
 
   let listContent: React.ReactNode;
-  if (isPending) {
+  if (isFetching) {
     listContent = (
       <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
         <Loader2 className="size-4 animate-spin" />
         <span>Memuat data pembaca...</span>
       </div>
+    );
+  } else if (isError) {
+    listContent = (
+      <p className="py-8 text-center text-xs text-destructive">
+        Gagal memuat daftar pembaca pengumuman.
+      </p>
     );
   } else if (pagination.paginatedItems.length === 0) {
     listContent = (
@@ -59,11 +65,11 @@ export function AnnouncementReadersDialog({
   } else {
     listContent = (
       <Scrollable className="max-h-72">
-        <div className="divide-y divide-border/70 rounded-xl border border-border">
+        <div className="divide-y divide-border/70 rounded-[20px] border border-border">
           {pagination.paginatedItems.map((reader) => (
             <div
               key={reader.userId}
-              className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs"
+              className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
             >
               <span className="inline-flex items-center gap-2 font-medium text-foreground">
                 <CheckCircle2 className="size-3.5 text-emerald-600" />

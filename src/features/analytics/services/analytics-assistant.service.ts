@@ -2,8 +2,7 @@ import { z } from "zod";
 import { getAnalyticsWorkspaceData } from "@/features/analytics/repositories/analytics-workspace.repository";
 import type { AnalyticsAssistantReply } from "@/features/analytics/types/analytics.types";
 import { buildFallbackAssistantReply } from "@/features/analytics/utils/ews-engine";
-import { generateStructuredAi } from "@/server/ai/gateway";
-import { prisma } from "@/server/db/prisma";
+import { executeSchoolAiTask } from "@/server/ai/execute-task";
 
 const assistantOutputSchema = z.object({
   answer: z.string(),
@@ -50,30 +49,17 @@ export async function askAnalyticsAssistant(args: {
   ].join("\n");
 
   try {
-    const aiRes = await generateStructuredAi({
+    const aiRes = await executeSchoolAiTask({
+      schoolId: args.schoolId,
+      userId: args.userId,
+      feature: "ANALYTICS_ASSISTANT",
       system:
         "Anda adalah asisten analitik pendidikan berbasis data agregat. Gunakan Bahasa Indonesia yang jernih, ringkas, dan dapat langsung ditindaklanjuti.",
       prompt: aggregatedPrompt,
       schema: assistantOutputSchema,
-    });
-
-    await prisma.aiGeneration.create({
-      data: {
-        schoolId: args.schoolId,
-        userId: args.userId,
-        feature: "ANALYTICS_ASSISTANT",
-        provider: aiRes.provider,
-        model: aiRes.modelId,
-        promptVersion: 1,
-        input: { question: args.question, classGroupId: workspace.selectedClassId },
-        output: aiRes.output.answer,
-        tokensIn: aiRes.tokensIn,
-        tokensOut: aiRes.tokensOut,
-        latencyMs: aiRes.latencyMs,
-        outcome: "PENDING",
-        entityType: "School",
-        entityId: args.schoolId,
-      },
+      entityType: "School",
+      entityId: args.schoolId,
+      inputSummary: { question: args.question, classGroupId: workspace.selectedClassId },
     });
 
     return {

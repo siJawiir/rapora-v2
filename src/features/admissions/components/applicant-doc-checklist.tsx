@@ -30,55 +30,55 @@ export function ApplicantDocChecklist({
       {documents.map((doc) => (
         <div
           key={doc.id}
-          onClick={() => {
-            onSelectDoc(doc.id);
-          }}
           className={cn(
-            "flex cursor-pointer items-center justify-between gap-2 rounded-lg border p-2 transition-colors",
+            "flex items-center justify-between gap-2 rounded-[18px] border p-2 transition-colors",
             doc.id === selectedDocId
               ? "border-primary/40 bg-primary/5"
               : "border-border bg-background hover:bg-muted/40"
           )}
         >
-          <div className="min-w-0">
-            <p className="truncate text-xs font-medium">{doc.label}</p>
+          <button
+            type="button"
+            onClick={() => {
+              onSelectDoc(doc.id);
+            }}
+            aria-pressed={doc.id === selectedDocId}
+            className="min-w-0 flex-1 cursor-pointer rounded-xl text-left outline-none focus-visible:ring-3 focus-visible:ring-primary/20"
+          >
+            <p className="truncate text-xs font-medium text-foreground">{doc.label}</p>
             <Badge
               variant={doc.status === "VALID" ? "success" : "secondary"}
               className="mt-0.5 text-[10px]"
             >
               {doc.status}
             </Badge>
-          </div>
-          {canVerify && (
+          </button>
+          {canVerify ? (
             <div className="flex shrink-0 items-center gap-1">
               <Button
                 type="button"
-                size="sm"
+                size="xs"
                 variant={doc.status === "VALID" ? "default" : "outline"}
                 disabled={isPending}
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={() => {
                   onDecideDoc(doc.id, "VALID");
                 }}
-                className="h-7 px-2 text-[11px]"
               >
                 Valid
               </Button>
               <Button
                 type="button"
-                size="sm"
+                size="xs"
                 variant={doc.status === "INVALID" ? "destructive" : "outline"}
                 disabled={isPending}
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={() => {
                   onDecideDoc(doc.id, "INVALID");
                 }}
-                className="h-7 px-2 text-[11px]"
               >
                 Revisi
               </Button>
             </div>
-          )}
+          ) : null}
         </div>
       ))}
     </div>

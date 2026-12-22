@@ -5,8 +5,10 @@ import {
   DEFAULT_REQUIRED_DOCS,
 } from "@/features/admissions/utils/admission-helpers";
 import type { Prisma } from "@/generated/prisma/client";
-import { ActionError } from "@/server/actions/safe-action";
-import { generateStructuredAi } from "@/server/ai/gateway";
+import {
+  ActionError,
+} from "@/server/actions/safe-action";
+import { executeSchoolAiTask } from "@/server/ai/execute-task";
 import { prisma } from "@/server/db/prisma";
 
 const aiResponseSchema = z.object({
@@ -101,31 +103,18 @@ export async function runAiConsistencyCheck(args: {
       "Berikan ringkasan singkat dan 1 rekomendasi tindakan panitia dalam Bahasa Indonesia yang ringkas.",
     ].join("\n");
 
-    const aiRes = await generateStructuredAi({
+    const aiRes = await executeSchoolAiTask({
+      schoolId: args.schoolId,
+      userId: args.userId,
+      feature: "DOCUMENT_EXTRACTION",
       system:
         "Anda adalah asisten panitia SPMB sekolah di Indonesia. Jawab singkat, faktual, dan objektif tanpa menyebut data sensitif.",
       prompt,
       schema: aiResponseSchema,
       piiEntities: [{ role: "SISWA", name: app.fullName }],
-    });
-
-    await prisma.aiGeneration.create({
-      data: {
-        schoolId: args.schoolId,
-        userId: args.userId,
-        feature: "DOCUMENT_EXTRACTION",
-        provider: aiRes.provider,
-        model: aiRes.modelId,
-        promptVersion: 1,
-        input: { applicationId: app.id, risk: baseReport.overallRisk },
-        output: aiRes.output.summary,
-        tokensIn: aiRes.tokensIn,
-        tokensOut: aiRes.tokensOut,
-        latencyMs: aiRes.latencyMs,
-        outcome: "PENDING",
-        entityType: "AdmissionApplication",
-        entityId: app.id,
-      },
+      entityType: "AdmissionApplication",
+      entityId: app.id,
+      inputSummary: { applicationId: app.id, risk: baseReport.overallRisk },
     });
 
     const extraIssues = aiRes.output.extraFlags.map((flag) => ({

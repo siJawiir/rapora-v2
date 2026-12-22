@@ -1,16 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FormProvider, useForm } from "react-hook-form";
+import { z } from "zod";
+import { FormDatePicker } from "@/components/forms/form-date-picker";
 import { FormDialogFooter } from "@/components/forms/form-dialog-footer";
+import { FormInputOption } from "@/components/forms/form-input-option";
+import { FormTextarea } from "@/components/forms/form-textarea";
 import { BaseDialog } from "@/components/ui/base-dialog";
-import { DatePicker } from "@/components/ui/date-picker";
-import { InputOption } from "@/components/ui/input-option";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { submitPortalLeaveAction } from "@/features/portal/actions/portal-activity.actions";
 import { getLocalTodayKey } from "@/features/portal/utils/habit-helpers";
+import { useAppAction } from "@/hooks/use-app-action";
 
 interface PortalLeaveDialogProps {
   open: boolean;
@@ -19,83 +19,112 @@ interface PortalLeaveDialogProps {
   studentName: string;
 }
 
+const leaveFormSchema = z.object({
+  type: z.enum(["SICK", "PERMIT"]),
+  dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal mulai tidak valid."),
+  dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal selesai tidak valid."),
+  reason: z.string().trim().min(3, "Alasan minimal 3 karakter.").max(500),
+});
+
+type LeaveFormValues = z.infer<typeof leaveFormSchema>;
+
+function buildDefaultLeaveValues(): LeaveFormValues {
+  const today = getLocalTodayKey();
+  return { type: "SICK", dateFrom: today, dateTo: today, reason: "" };
+}
+
 export function PortalLeaveDialog({
   open,
   onOpenChange,
   studentId,
   studentName,
 }: PortalLeaveDialogProps): React.JSX.Element {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [type, setType] = useState<"SICK" | "PERMIT">("SICK");
-  const [dateFrom, setDateFrom] = useState(() => getLocalTodayKey());
-  const [dateTo, setDateTo] = useState(() => getLocalTodayKey());
-  const [reason, setReason] = useState("");
+  const methods = useForm<LeaveFormValues>({
+    resolver: zodResolver(leaveFormSchema),
+    defaultValues: buildDefaultLeaveValues(),
+  });
 
-  function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>): void {
-    e.preventDefault();
-    startTransition(async () => {
-      const res = await submitPortalLeaveAction({
-        studentId,
-        type,
-        dateFrom,
-        dateTo,
-        reason,
-      });
-      if (res.serverError) {
-        toast.error(res.serverError);
-        return;
-      }
-      toast.success("Pengajuan izin dikirim ke wali kelas.");
-      setReason("");
-      onOpenChange(false);
-      router.refresh();
+  function handleOpenChange(nextOpen: boolean): void {
+    if (!nextOpen) {
+      methods.reset(buildDefaultLeaveValues());
+    }
+    onOpenChange(nextOpen);
+  }
+
+  const leaveMutation = useAppAction({
+    action: submitPortalLeaveAction,
+    refreshRouter: true,
+    successMessage: "Pengajuan izin dikirim ke wali kelas.",
+    onSuccess: () => {
+      handleOpenChange(false);
+    },
+  });
+
+  function onSubmit(values: LeaveFormValues): void {
+    leaveMutation.mutate({
+      studentId,
+      type: values.type,
+      dateFrom: values.dateFrom,
+      dateTo: values.dateTo,
+      reason: values.reason,
     });
   }
 
   return (
     <BaseDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       title={`Ajukan Izin · ${studentName}`}
       description="Pengajuan akan ditinjau wali kelas dan otomatis mengisi daftar hadir saat disetujui."
       size="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label>Jenis</Label>
-            <InputOption
-              value={type}
-              onValueChange={(v) => { setType(v === "PERMIT" ? "PERMIT" : "SICK"); }}
+      <FormProvider {...methods}>
+        <form
+          onSubmit={(e) => void methods.handleSubmit(onSubmit)(e)}
+          className="space-y-4 pt-3"
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <FormInputOption<LeaveFormValues>
+              name="type"
+              label="Jenis"
               clearable={false}
               searchable={false}
-              options={[{ value: "SICK", label: "Sakit" }, { value: "PERMIT", label: "Izin" }]}
+              options={[
+                { value: "SICK", label: "Sakit" },
+                { value: "PERMIT", label: "Izin" },
+              ]}
+            />
+            <FormDatePicker<LeaveFormValues>
+              name="dateFrom"
+              label="Dari Tanggal"
+              clearable={false}
+              required
+            />
+            <FormDatePicker<LeaveFormValues>
+              name="dateTo"
+              label="Sampai Tanggal"
+              clearable={false}
+              required
             />
           </div>
-          <div className="space-y-1.5">
-            <Label>Dari Tanggal</Label>
-            <DatePicker value={dateFrom} onChange={(d) => { if (d) setDateFrom(d); }} clearable={false} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Sampai Tanggal</Label>
-            <DatePicker value={dateTo} onChange={(d) => { if (d) setDateTo(d); }} clearable={false} />
-          </div>
-        </div>
 
-        <div className="space-y-1.5">
-          <Label>Alasan / Keterangan</Label>
-          <Textarea
-            value={reason}
-            onChange={(e) => { setReason(e.target.value); }}
+          <FormTextarea<LeaveFormValues>
+            name="reason"
+            label="Alasan / Keterangan"
             placeholder="Contoh: Demam sejak malam, istirahat di rumah."
             rows={3}
             required
           />
-        </div>
 
-        <FormDialogFooter isSubmitting={isPending} submitLabel="Kirim Pengajuan" onCancel={() => { onOpenChange(false); }} />
-      </form>
+          <FormDialogFooter
+            isSubmitting={leaveMutation.isPending}
+            submitLabel="Kirim Pengajuan"
+            onCancel={() => {
+              handleOpenChange(false);
+            }}
+          />
+        </form>
+      </FormProvider>
     </BaseDialog>
   );
 }

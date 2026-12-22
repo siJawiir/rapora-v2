@@ -22,14 +22,15 @@ export default async function MessagesPage({
     PERMISSIONS.ANNOUNCEMENT_MANAGE
   );
 
+  const activeTab = query.tab === "threads" ? "threads" : "announcements";
+
   const data = await getStaffMessagesData({
     schoolId: ctx.schoolId,
     userId: ctx.userId,
     canManageAnnouncements,
+    activeTab,
     selectedThreadId: query.threadId,
   });
-
-  const activeTab = query.tab === "threads" ? "threads" : "announcements";
 
   return (
     <div className="space-y-6">

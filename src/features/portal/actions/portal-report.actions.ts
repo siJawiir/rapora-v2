@@ -8,7 +8,7 @@ import {
 } from "@/features/portal/schemas/portal.schemas";
 import { emptyToNull } from "@/lib/utils";
 import { ActionError, authedActionClient } from "@/server/actions/safe-action";
-import { generateStructuredAi } from "@/server/ai/gateway";
+import { executeSchoolAiTask } from "@/server/ai/execute-task";
 import { canAccessStudent } from "@/server/authz/permissions";
 import { prisma } from "@/server/db/prisma";
 
@@ -104,40 +104,26 @@ export const explainReportCardAiAction = authedActionClient
       .filter(Boolean)
       .join("\n");
 
-    let aiResult: Awaited<ReturnType<typeof generateStructuredAi<typeof parentExplainerSchema>>>;
     try {
-      aiResult = await generateStructuredAi({
-        system: "Anda adalah konselor pendidikan ramah yang menjelaskan capaian belajar anak kepada orang tua.",
+      const aiResult = await executeSchoolAiTask({
+        schoolId: ctx.schoolId,
+        userId: ctx.userId,
+        feature: "PARENT_EXPLAINER",
+        system:
+          "Anda adalah konselor pendidikan ramah yang menjelaskan capaian belajar anak kepada orang tua.",
         prompt,
         schema: parentExplainerSchema,
         piiEntities: [{ role: "SISWA", name: callName }],
+        entityType: "ReportCard",
+        entityId: rc.id,
+        inputSummary: { reportCardId: rc.id },
       });
+      return aiResult.output;
     } catch (err) {
       throw new ActionError(
         err instanceof Error
           ? err.message
-          : "Gagal membuat penjelasan AI. Pastikan DEEPSEEK_API_KEY aktif."
+          : "Gagal membuat penjelasan AI. Pastikan layanan AI aktif."
       );
     }
-
-    await prisma.aiGeneration.create({
-      data: {
-        schoolId: ctx.schoolId,
-        userId: ctx.userId,
-        feature: "PARENT_EXPLAINER",
-        provider: aiResult.provider,
-        model: aiResult.modelId,
-        promptVersion: 1,
-        input: { reportCardId: rc.id },
-        output: aiResult.output.summary,
-        tokensIn: aiResult.tokensIn,
-        tokensOut: aiResult.tokensOut,
-        latencyMs: aiResult.latencyMs,
-        outcome: "PENDING",
-        entityType: "ReportCard",
-        entityId: rc.id,
-      },
-    });
-
-    return aiResult.output;
   });

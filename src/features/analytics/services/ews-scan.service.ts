@@ -5,13 +5,25 @@ import {
   type StudentRiskEvaluation,
 } from "@/features/analytics/utils/ews-engine";
 import type { EducationLevel } from "@/generated/prisma/client";
-import { generateStructuredAi } from "@/server/ai/gateway";
+import { executeSchoolAiTask } from "@/server/ai/execute-task";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
 
 const aiEwsSchema = z.object({
   explanation: z.string(),
   recommendations: z.array(z.string()).min(1).max(3),
 });
+
+function groupByStudentId<T extends { studentId: string }>(
+  items: readonly T[]
+): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const item of items) {
+    const list = map.get(item.studentId);
+    if (list) list.push(item);
+    else map.set(item.studentId, [item]);
+  }
+  return map;
+}
 
 async function persistEvaluatedInsight(args: {
   schoolId: string;
@@ -32,34 +44,21 @@ async function persistEvaluatedInsight(args: {
   if (args.allowAiEnrich && Boolean(process.env.DEEPSEEK_API_KEY)) {
     usedAi = true;
     try {
-      const aiRes = await generateStructuredAi({
+      const aiRes = await executeSchoolAiTask({
+        schoolId: args.schoolId,
+        userId: args.actorId,
+        feature: "EARLY_WARNING",
         system:
           "Anda adalah konselor pedagogik sekolah di Indonesia. Berikan penjelasan singkat internal untuk wali kelas dan maksimal 3 langkah pendampingan positif.",
         prompt: `Siswa ${args.studentName} (rombel ${args.className}, jenjang ${args.level}) memiliki skor risiko ${args.evalRes.riskScore}. Faktor: ${args.evalRes.factors.join(" ")}`,
         schema: aiEwsSchema,
         piiEntities: [{ role: "SISWA", name: args.studentName }],
+        entityType: "Student",
+        entityId: args.studentId,
+        inputSummary: { studentId: args.studentId, riskScore: args.evalRes.riskScore },
       });
       finalExplanation = aiRes.output.explanation;
       finalRecommendations = aiRes.output.recommendations;
-
-      await prisma.aiGeneration.create({
-        data: {
-          schoolId: args.schoolId,
-          userId: args.actorId,
-          feature: "EARLY_WARNING",
-          provider: aiRes.provider,
-          model: aiRes.modelId,
-          promptVersion: 1,
-          input: { studentId: args.studentId, riskScore: args.evalRes.riskScore },
-          output: aiRes.output.explanation,
-          tokensIn: aiRes.tokensIn,
-          tokensOut: aiRes.tokensOut,
-          latencyMs: aiRes.latencyMs,
-          outcome: "PENDING",
-          entityType: "Student",
-          entityId: args.studentId,
-        },
-      });
     } catch {
       // Fallback ke penjelasan deterministik
     }
@@ -107,24 +106,30 @@ export async function scanAndPersistEwsInsights(args: {
   allowedClassGroupIds?: readonly string[] | null;
   targetClassGroupId?: string;
 }): Promise<{ scannedCount: number; flaggedCount: number }> {
-  const school = await prisma.school.findUniqueOrThrow({
-    where: { id: args.schoolId },
-    select: { level: true },
-  });
-
-  const enrollments = await prisma.enrollment.findMany({
-    where: {
-      schoolId: args.schoolId,
-      status: "ACTIVE",
-      academicYear: { status: "ACTIVE" },
-      ...(args.allowedClassGroupIds ? { classGroupId: { in: [...args.allowedClassGroupIds] } } : {}),
-      ...(args.targetClassGroupId ? { classGroupId: args.targetClassGroupId } : {}),
-    },
-    include: {
-      student: { select: { id: true, fullName: true } },
-      classGroup: { include: { gradeLevel: { select: { phase: true } } } },
-    },
-  });
+  const [school, activeTerm, enrollments] = await Promise.all([
+    prisma.school.findUniqueOrThrow({
+      where: { id: args.schoolId },
+      select: { level: true },
+    }),
+    prisma.term.findFirst({
+      where: { schoolId: args.schoolId, status: "ACTIVE", academicYear: { status: "ACTIVE" } },
+      orderBy: { startDate: "desc" },
+      select: { id: true },
+    }),
+    prisma.enrollment.findMany({
+      where: {
+        schoolId: args.schoolId,
+        status: "ACTIVE",
+        academicYear: { status: "ACTIVE" },
+        ...(args.allowedClassGroupIds ? { classGroupId: { in: [...args.allowedClassGroupIds] } } : {}),
+        ...(args.targetClassGroupId ? { classGroupId: args.targetClassGroupId } : {}),
+      },
+      include: {
+        student: { select: { id: true, fullName: true } },
+        classGroup: { include: { gradeLevel: { select: { phase: true } } } },
+      },
+    }),
+  ]);
 
   if (enrollments.length === 0) return { scannedCount: 0, flaggedCount: 0 };
 
@@ -137,7 +142,13 @@ export async function scanAndPersistEwsInsights(args: {
       select: { studentId: true, status: true },
     }),
     prisma.assessmentScore.findMany({
-      where: { studentId: { in: studentIds }, assessment: { schoolId: args.schoolId } },
+      where: {
+        studentId: { in: studentIds },
+        assessment: {
+          schoolId: args.schoolId,
+          ...(activeTerm ? { termId: activeTerm.id } : {}),
+        },
+      },
       select: { studentId: true, score: true, qualitative: true },
     }),
     prisma.behaviorRecord.findMany({
@@ -150,6 +161,9 @@ export async function scanAndPersistEwsInsights(args: {
     }),
   ]);
 
+  const attByStudent = groupByStudentId(attendances);
+  const scoresByStudent = groupByStudentId(scores);
+  const behByStudent = groupByStudentId(behaviors);
   const existingByStudent = new Map<string, string>();
   for (const row of existingOpen) {
     if (row.studentId) existingByStudent.set(row.studentId, row.id);
@@ -160,9 +174,9 @@ export async function scanAndPersistEwsInsights(args: {
   const isPaud = isEarlyChildhoodScope(school.level, enrollments.at(0)?.classGroup.gradeLevel.phase);
 
   for (const enr of enrollments) {
-    const stuAtt = attendances.filter((a) => a.studentId === enr.studentId);
-    const stuScores = scores.filter((s) => s.studentId === enr.studentId);
-    const stuBeh = behaviors.filter((b) => b.studentId === enr.studentId);
+    const stuAtt = attByStudent.get(enr.studentId) ?? [];
+    const stuScores = scoresByStudent.get(enr.studentId) ?? [];
+    const stuBeh = behByStudent.get(enr.studentId) ?? [];
 
     const evalRes = evaluateStudentRisk({
       isEarlyChildhood: isPaud,
