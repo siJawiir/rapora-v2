@@ -24,6 +24,7 @@ import {
   PERMISSIONS,
 } from "@/server/authz/permissions";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
+import { notifyUsers } from "@/server/notifications/dispatch";
 
 const homeroomAiOutputSchema = z.object({
   homeroomNote: z.string().min(15).max(600),
@@ -129,7 +130,33 @@ export const transitionReportCardsAction = createAnyPermissionAction([
       after: { toStatus: parsedInput.toStatus, updatedCount },
     });
 
+    if (parsedInput.toStatus === "PUBLISHED") {
+      const studentIds = cards.map((c) => c.studentId);
+      const studentsWithGuardians = await prisma.student.findMany({
+        where: { id: { in: studentIds }, schoolId: ctx.schoolId },
+        select: {
+          userId: true,
+          guardians: { select: { guardian: { select: { userId: true } } } },
+        },
+      });
+      const recipientIds: (string | null)[] = [];
+      for (const s of studentsWithGuardians) {
+        recipientIds.push(s.userId);
+        for (const sg of s.guardians) recipientIds.push(sg.guardian.userId);
+      }
+      await notifyUsers({
+        schoolId: ctx.schoolId,
+        userIds: recipientIds,
+        excludeUserId: ctx.userId,
+        type: "REPORT_PUBLISHED",
+        title: "Rapor Digital Telah Terbit",
+        body: "Rapor belajar anak Anda sudah resmi diterbitkan dan dapat dilihat di Portal.",
+        link: "/portal/report-cards",
+      });
+    }
+
     revalidatePath("/app/report-cards");
+    revalidatePath("/portal/report-cards");
     revalidatePath("/verify");
     return { updatedCount };
   });

@@ -2,12 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  announcementReadersSchema,
   createAnnouncementSchema,
   createMessageThreadSchema,
   deleteAnnouncementSchema,
+  draftAnnouncementAiSchema,
   markAnnouncementReadSchema,
   sendThreadMessageSchema,
 } from "@/features/messages/schemas/message.schemas";
+import {
+  draftAnnouncementWithAi,
+  resolveAnnouncementRecipientUserIds,
+} from "@/features/messages/services/announcement-ai.service";
+import type { AnnouncementReaderItem } from "@/features/messages/types/message.types";
 import { emptyToNull } from "@/lib/utils";
 import {
   ActionError,
@@ -17,21 +24,51 @@ import {
 } from "@/server/actions/safe-action";
 import { hasPermission, PERMISSIONS } from "@/server/authz/permissions";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
+import { notifyUsers } from "@/server/notifications/dispatch";
 
 export const createAnnouncementAction = createPermissionAction(
   PERMISSIONS.ANNOUNCEMENT_MANAGE
 )
   .inputSchema(createAnnouncementSchema)
   .action(async ({ parsedInput, ctx }) => {
+    let classGroupName: string | null = null;
+    if (parsedInput.target === "CLASS_GROUP" && parsedInput.classGroupId) {
+      const cg = await prisma.classGroup.findFirst({
+        where: { id: parsedInput.classGroupId, schoolId: ctx.schoolId },
+        select: { name: true },
+      });
+      if (!cg) throw new ActionError("Rombel tujuan tidak ditemukan.");
+      classGroupName = cg.name;
+    }
+
     const created = await prisma.announcement.create({
       data: {
         schoolId: ctx.schoolId,
         title: parsedInput.title,
         body: parsedInput.body,
-        audience: { target: parsedInput.target },
+        audience: {
+          target: parsedInput.target,
+          classGroupId: parsedInput.classGroupId ?? null,
+          classGroupName,
+        },
         isPinned: parsedInput.isPinned,
         createdById: ctx.userId,
       },
+    });
+
+    const recipientIds = await resolveAnnouncementRecipientUserIds({
+      schoolId: ctx.schoolId,
+      target: parsedInput.target,
+      classGroupId: parsedInput.classGroupId,
+    });
+    await notifyUsers({
+      schoolId: ctx.schoolId,
+      userIds: recipientIds,
+      excludeUserId: ctx.userId,
+      type: "ANNOUNCEMENT",
+      title: created.title,
+      body: created.body,
+      link: parsedInput.target === "STAFF" ? "/app/messages" : "/portal",
     });
 
     await recordAuditLog({
@@ -40,13 +77,52 @@ export const createAnnouncementAction = createPermissionAction(
       action: "announcement.create",
       entityType: "Announcement",
       entityId: created.id,
-      after: { title: created.title, target: parsedInput.target },
+      after: { title: created.title, target: parsedInput.target, classGroupName },
     });
 
     revalidatePath("/app/messages");
     revalidatePath("/app");
     revalidatePath("/portal");
     return { id: created.id };
+  });
+
+export const getAnnouncementReadersAction = createAnyPermissionAction([
+  PERMISSIONS.ANNOUNCEMENT_MANAGE,
+  PERMISSIONS.MESSAGE_USE,
+])
+  .inputSchema(announcementReadersSchema)
+  .action(async ({ parsedInput, ctx }): Promise<AnnouncementReaderItem[]> => {
+    const ann = await prisma.announcement.findFirst({
+      where: { id: parsedInput.announcementId, schoolId: ctx.schoolId },
+      select: { id: true },
+    });
+    if (!ann) throw new ActionError("Pengumuman tidak ditemukan.");
+
+    const reads = await prisma.announcementRead.findMany({
+      where: { announcementId: ann.id },
+      include: { user: { select: { id: true, name: true } } },
+      orderBy: { readAt: "desc" },
+    });
+
+    return reads.map((r) => ({
+      userId: r.user.id,
+      userName: r.user.name,
+      readAt: r.readAt.toISOString(),
+    }));
+  });
+
+export const draftAnnouncementAiAction = createPermissionAction(
+  PERMISSIONS.ANNOUNCEMENT_MANAGE
+)
+  .inputSchema(draftAnnouncementAiSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    return draftAnnouncementWithAi({
+      schoolId: ctx.schoolId,
+      userId: ctx.userId,
+      topic: parsedInput.topic,
+      target: parsedInput.target,
+      classGroupName: parsedInput.classGroupName,
+    });
   });
 
 export const deleteAnnouncementAction = createPermissionAction(
@@ -87,9 +163,7 @@ export const markAnnouncementReadAction = authedActionClient
     if (!ann) throw new ActionError("Pengumuman tidak ditemukan.");
 
     await prisma.announcementRead.upsert({
-      where: {
-        announcementId_userId: { announcementId: ann.id, userId: ctx.userId },
-      },
+      where: { announcementId_userId: { announcementId: ann.id, userId: ctx.userId } },
       create: { announcementId: ann.id, userId: ctx.userId },
       update: {},
     });
@@ -135,15 +209,21 @@ export const createMessageThreadAction = createAnyPermissionAction([
           subject: parsedInput.subject,
           studentId,
           createdById: ctx.userId,
-          participants: {
-            create: Array.from(participantIds).map((userId) => ({ userId })),
-          },
-          messages: {
-            create: { senderId: ctx.userId, body: parsedInput.body },
-          },
+          participants: { create: Array.from(participantIds).map((userId) => ({ userId })) },
+          messages: { create: { senderId: ctx.userId, body: parsedInput.body } },
         },
       });
       return thread.id;
+    });
+
+    await notifyUsers({
+      schoolId: ctx.schoolId,
+      userIds: Array.from(participantIds),
+      excludeUserId: ctx.userId,
+      type: "MESSAGE",
+      title: `Pesan Baru: ${parsedInput.subject}`,
+      body: parsedInput.body,
+      link: `/portal/messages`,
     });
 
     revalidatePath("/app/messages");
@@ -170,21 +250,20 @@ export const sendThreadMessageAction = createAnyPermissionAction([
 
     await prisma.$transaction(async (tx) => {
       if (!isParticipant) {
-        await tx.threadParticipant.create({
-          data: { threadId: thread.id, userId: ctx.userId },
-        });
+        await tx.threadParticipant.create({ data: { threadId: thread.id, userId: ctx.userId } });
       }
-      await tx.message.create({
-        data: {
-          threadId: thread.id,
-          senderId: ctx.userId,
-          body: parsedInput.body,
-        },
-      });
-      await tx.messageThread.update({
-        where: { id: thread.id },
-        data: { lastMessageAt: new Date() },
-      });
+      await tx.message.create({ data: { threadId: thread.id, senderId: ctx.userId, body: parsedInput.body } });
+      await tx.messageThread.update({ where: { id: thread.id }, data: { lastMessageAt: new Date() } });
+    });
+
+    await notifyUsers({
+      schoolId: ctx.schoolId,
+      userIds: thread.participants.map((p) => p.userId),
+      excludeUserId: ctx.userId,
+      type: "MESSAGE",
+      title: `Balasan: ${thread.subject}`,
+      body: parsedInput.body,
+      link: `/portal/messages`,
     });
 
     revalidatePath("/app/messages");

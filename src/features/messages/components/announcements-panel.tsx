@@ -12,20 +12,27 @@ import {
 } from "@/features/messages/actions/messages.actions";
 import { AnnouncementCard } from "@/features/messages/components/announcement-card";
 import { AnnouncementDialog } from "@/features/messages/components/announcement-dialog";
-import type { AnnouncementItem } from "@/features/messages/types/message.types";
+import { AnnouncementReadersDialog } from "@/features/messages/components/announcement-readers-dialog";
+import type {
+  AnnouncementClassOption,
+  AnnouncementItem,
+} from "@/features/messages/types/message.types";
 
 interface AnnouncementsPanelProps {
   announcements: AnnouncementItem[];
+  classes: AnnouncementClassOption[];
   canManage: boolean;
 }
 
 export function AnnouncementsPanel({
   announcements,
+  classes,
   canManage,
 }: AnnouncementsPanelProps): React.JSX.Element {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [readersItem, setReadersItem] = useState<AnnouncementItem | null>(null);
 
   function handleMarkRead(id: string): void {
     startTransition(async () => {
@@ -77,12 +84,22 @@ export function AnnouncementsPanel({
               disabled={isPending}
               onMarkRead={handleMarkRead}
               onDelete={handleDelete}
+              onViewReaders={setReadersItem}
             />
           ))}
         </div>
       )}
 
-      <AnnouncementDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+      <AnnouncementDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        classes={classes}
+      />
+
+      <AnnouncementReadersDialog
+        announcement={readersItem}
+        onClose={() => { setReadersItem(null); }}
+      />
     </div>
   );
 }

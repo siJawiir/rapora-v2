@@ -1,10 +1,24 @@
-export type AnnouncementTarget = "ALL" | "STAFF" | "GUARDIANS";
+export type AnnouncementTarget = "ALL" | "STAFF" | "GUARDIANS" | "CLASS_GROUP";
+
+export interface AnnouncementClassOption {
+  id: string;
+  name: string;
+  gradeLevelName: string;
+}
+
+export interface AnnouncementReaderItem {
+  userId: string;
+  userName: string;
+  readAt: string;
+}
 
 export interface AnnouncementItem {
   id: string;
   title: string;
   body: string;
   target: AnnouncementTarget;
+  classGroupId: string | null;
+  classGroupName: string | null;
   isPinned: boolean;
   publishAt: string;
   createdByName: string;
@@ -42,4 +56,5 @@ export interface MessagesWorkspaceData {
   activeThread: ThreadSummaryItem | null;
   activeMessages: ThreadMessageItem[];
   students: ThreadStudentOption[];
+  classes: AnnouncementClassOption[];
 }

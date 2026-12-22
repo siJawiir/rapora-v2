@@ -1,46 +1,106 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormDialogFooter } from "@/components/forms/form-dialog-footer";
+import { FormInput } from "@/components/forms/form-input";
+import { FormInputOption } from "@/components/forms/form-input-option";
+import { FormSwitch } from "@/components/forms/form-switch";
+import { FormTextarea } from "@/components/forms/form-textarea";
 import { BaseDialog } from "@/components/ui/base-dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { InputOption } from "@/components/ui/input-option";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { createAnnouncementAction } from "@/features/messages/actions/messages.actions";
-import type { AnnouncementTarget } from "@/features/messages/types/message.types";
+import type { OptionItem } from "@/components/ui/input-option";
+import {
+  createAnnouncementAction,
+  draftAnnouncementAiAction,
+} from "@/features/messages/actions/messages.actions";
+import {
+  announcementFormSchema,
+  type AnnouncementFormValues,
+} from "@/features/messages/schemas/message.schemas";
+import type { AnnouncementClassOption } from "@/features/messages/types/message.types";
 
 interface AnnouncementDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  classes: AnnouncementClassOption[];
 }
+
+const TARGET_OPTIONS: OptionItem[] = [
+  { value: "ALL", label: "Semua (Guru, Staf & Orang Tua)" },
+  { value: "GUARDIANS", label: "Khusus Orang Tua & Siswa" },
+  { value: "CLASS_GROUP", label: "Khusus 1 Rombel Tertentu" },
+  { value: "STAFF", label: "Khusus Guru & Staf" },
+];
 
 export function AnnouncementDialog({
   open,
   onOpenChange,
+  classes,
 }: AnnouncementDialogProps): React.JSX.Element {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [target, setTarget] = useState<AnnouncementTarget>("ALL");
-  const [isPinned, setIsPinned] = useState(false);
+  const [isDrafting, startDraftTransition] = useTransition();
+  const [aiTopic, setAiTopic] = useState("");
 
-  function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>): void {
-    e.preventDefault();
+  const methods = useForm<AnnouncementFormValues>({
+    resolver: zodResolver(announcementFormSchema),
+    defaultValues: { title: "", body: "", target: "ALL", classGroupId: "", isPinned: false },
+  });
+
+  const targetValue = useWatch({ control: methods.control, name: "target" });
+  const classGroupId = useWatch({ control: methods.control, name: "classGroupId" });
+
+  const classOptions: OptionItem[] = classes.map((c) => ({
+    value: c.id,
+    label: c.name,
+    description: c.gradeLevelName,
+  }));
+
+  function handleDraftAi(): void {
+    const topic = aiTopic.trim();
+    if (topic.length < 3) {
+      toast.error("Tulis poin singkat minimal 3 karakter untuk membuat draf AI.");
+      return;
+    }
+    const selectedClass = classes.find((c) => c.id === classGroupId);
+    startDraftTransition(async () => {
+      const res = await draftAnnouncementAiAction({
+        topic,
+        target: targetValue,
+        classGroupName: targetValue === "CLASS_GROUP" ? selectedClass?.name : undefined,
+      });
+      if (res.serverError || !res.data) {
+        toast.error(res.serverError ?? "Gagal membuat draf pengumuman.");
+        return;
+      }
+      methods.setValue("title", res.data.title, { shouldValidate: true });
+      methods.setValue("body", res.data.body, { shouldValidate: true });
+      toast.success(res.data.usedAi ? "Draf pengumuman AI siap ditinjau." : "Draf template lokal siap ditinjau.");
+    });
+  }
+
+  function handleSubmit(values: AnnouncementFormValues): void {
     startTransition(async () => {
-      const res = await createAnnouncementAction({ title, body, target, isPinned });
+      const res = await createAnnouncementAction({
+        title: values.title,
+        body: values.body,
+        target: values.target,
+        classGroupId: values.target === "CLASS_GROUP" ? values.classGroupId : undefined,
+        isPinned: values.isPinned,
+      });
       if (res.serverError) {
         toast.error(res.serverError);
         return;
       }
-      toast.success("Pengumuman dipublikasikan.");
-      setTitle("");
-      setBody("");
-      setIsPinned(false);
+      toast.success("Pengumuman dipublikasikan & notifikasi dikirim.");
+      methods.reset();
+      setAiTopic("");
       onOpenChange(false);
       router.refresh();
     });
@@ -51,46 +111,61 @@ export function AnnouncementDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Buat Pengumuman Sekolah"
-      description="Informasi langsung tampil pada Beranda Staf maupun Portal Orang Tua sesuai target audiens."
+      description="Kirim informasi langsung ke notifikasi in-app dan beranda sesuai target audiens."
       size="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-        <div className="space-y-1.5">
-          <Label>Judul Pengumuman</Label>
-          <Input value={title} onChange={(e) => { setTitle(e.target.value); }} placeholder="Contoh: Jadwal Pembagian Rapor Semester Ganjil" required />
-        </div>
+      <FormProvider {...methods}>
+        <form onSubmit={(e) => void methods.handleSubmit(handleSubmit)(e)} className="space-y-4 pt-3">
+          <div className="flex flex-col gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3 sm:flex-row sm:items-center">
+            <Input
+              value={aiTopic}
+              onChange={(e) => { setAiTopic(e.target.value); }}
+              placeholder="Poin singkat: mis. Jumat outing class bawa botol minum..."
+              className="h-9 bg-background text-xs"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isDrafting}
+              onClick={handleDraftAi}
+              className="h-9 shrink-0 gap-1.5 text-xs"
+            >
+              <Sparkles className="size-3.5 text-primary" />
+              <span>{isDrafting ? "Menyusun..." : "Buat Draf AI"}</span>
+            </Button>
+          </div>
 
-        <div className="space-y-1.5">
-          <Label>Target Audiens</Label>
-          <InputOption
-            value={target}
-            onValueChange={(v) => {
-              const next: AnnouncementTarget =
-                v === "STAFF" || v === "GUARDIANS" ? v : "ALL";
-              setTarget(next);
-            }}
-            clearable={false}
+          <FormInputOption<AnnouncementFormValues>
+            name="target"
+            label="Target Audiens"
+            options={TARGET_OPTIONS}
             searchable={false}
-            options={[
-              { value: "ALL", label: "Semua (Guru, Staf & Orang Tua)" },
-              { value: "GUARDIANS", label: "Khusus Orang Tua & Siswa" },
-              { value: "STAFF", label: "Khusus Guru & Staf" },
-            ]}
+            required
           />
-        </div>
 
-        <div className="space-y-1.5">
-          <Label>Isi Pengumuman</Label>
-          <Textarea value={body} onChange={(e) => { setBody(e.target.value); }} rows={4} required />
-        </div>
+          {targetValue === "CLASS_GROUP" && (
+            <FormInputOption<AnnouncementFormValues>
+              name="classGroupId"
+              label="Pilih Rombel Tujuan"
+              options={classOptions}
+              placeholder="Cari rombel..."
+              searchPlaceholder="Ketik nama rombel..."
+              required
+            />
+          )}
 
-        <div className="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3 py-2.5">
-          <span className="text-xs font-medium text-foreground">Sematkan di bagian paling atas</span>
-          <Switch checked={isPinned} onCheckedChange={setIsPinned} />
-        </div>
+          <FormInput<AnnouncementFormValues> name="title" label="Judul Pengumuman" placeholder="Contoh: Jadwal Pembagian Rapor Semester Ganjil" required />
+          <FormTextarea<AnnouncementFormValues> name="body" label="Isi Pengumuman" placeholder="Tuliskan isi pengumuman secara jelas..." rows={4} required />
+          <FormSwitch<AnnouncementFormValues> name="isPinned" label="Sematkan di bagian paling atas" description="Tampilkan pengumuman ini lebih dulu pada beranda." />
 
-        <FormDialogFooter isSubmitting={isPending} submitLabel="Terbitkan Pengumuman" onCancel={() => { onOpenChange(false); }} />
-      </form>
+          <FormDialogFooter
+            isSubmitting={isPending}
+            submitLabel="Terbitkan Pengumuman"
+            onCancel={() => { onOpenChange(false); }}
+          />
+        </form>
+      </FormProvider>
     </BaseDialog>
   );
 }

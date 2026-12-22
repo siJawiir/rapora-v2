@@ -11,6 +11,7 @@ import { buildDocumentCode } from "@/features/graduation/utils/promotion-engine"
 import { ActionError, createPermissionAction } from "@/server/actions/safe-action";
 import { PERMISSIONS } from "@/server/authz/permissions";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
+import { notifyUsers } from "@/server/notifications/dispatch";
 
 const gradAction = createPermissionAction(PERMISSIONS.GRADUATION_MANAGE);
 
@@ -209,6 +210,30 @@ export const updateBatchStatusAction = gradAction
       before: { status: batch.status },
       after: { status: parsedInput.status, graduatedCount: graduatedStudentIds.length },
     });
+
+    if (parsedInput.status === "ANNOUNCED" && graduatedStudentIds.length > 0) {
+      const studentsWithGuardians = await prisma.student.findMany({
+        where: { id: { in: graduatedStudentIds }, schoolId: ctx.schoolId },
+        select: {
+          userId: true,
+          guardians: { select: { guardian: { select: { userId: true } } } },
+        },
+      });
+      const recipientIds: (string | null)[] = [];
+      for (const s of studentsWithGuardians) {
+        recipientIds.push(s.userId);
+        for (const sg of s.guardians) recipientIds.push(sg.guardian.userId);
+      }
+      await notifyUsers({
+        schoolId: ctx.schoolId,
+        userIds: recipientIds,
+        excludeUserId: ctx.userId,
+        type: "GRADUATION_ANNOUNCED",
+        title: `Pengumuman Kelulusan: ${batch.name}`,
+        body: "Selamat! Pengumuman kelulusan telah resmi diterbitkan oleh sekolah.",
+        link: "/portal",
+      });
+    }
 
     revalidatePath("/app/graduation");
     revalidatePath("/app/students");

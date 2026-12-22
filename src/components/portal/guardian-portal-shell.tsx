@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NotificationBell } from "@/components/portal/notification-bell";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,7 @@ export function GuardianPortalShell({
               {activePeriodLabel}
             </Badge>
             <ThemeToggle variant="icon" />
+            <NotificationBell />
             {isStaffUser ? (
               <Button variant="outline" size="xs" render={<Link href="/app" />}>
                 Area Guru

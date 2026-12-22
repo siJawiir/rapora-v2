@@ -34,6 +34,20 @@ export function buildWhatsAppShareLink(phone: string, message: string): string {
 }
 
 /**
+ * Membuat tautan siaran WhatsApp (tanpa nomor tujuan) agar guru/admin dapat
+ * langsung meneruskan pengumuman ke grup kelas atau wali murid.
+ */
+export function buildWhatsAppBroadcastLink(
+  title: string,
+  body: string,
+  schoolName?: string
+): string {
+  const header = schoolName ? `*${title}*\n_${schoolName}_` : `*${title}*`;
+  const text = `${header}\n\n${body}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+/**
  * Adapter WhatsApp yang fleksibel:
  * - "link" (default, 100% gratis): menghasilkan link wa.me
  * - "waha" (open-source gratis, self-hosted): kirim lewat REST API WAHA

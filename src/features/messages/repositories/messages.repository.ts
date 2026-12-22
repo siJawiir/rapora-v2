@@ -7,12 +7,25 @@ import type {
 } from "@/features/messages/types/message.types";
 import { prisma } from "@/server/db/prisma";
 
-function extractAudienceTarget(audience: unknown): AnnouncementTarget {
-  if (typeof audience === "object" && audience !== null && "target" in audience) {
-    const raw = (audience as Record<string, unknown>).target;
-    if (raw === "STAFF" || raw === "GUARDIANS") return raw;
+function extractAudience(audience: unknown): {
+  target: AnnouncementTarget;
+  classGroupId: string | null;
+  classGroupName: string | null;
+} {
+  if (typeof audience === "object" && audience !== null) {
+    const obj = audience as Record<string, unknown>;
+    const rawTarget = obj.target;
+    const target: AnnouncementTarget =
+      rawTarget === "STAFF" || rawTarget === "GUARDIANS" || rawTarget === "CLASS_GROUP"
+        ? rawTarget
+        : "ALL";
+    return {
+      target,
+      classGroupId: typeof obj.classGroupId === "string" ? obj.classGroupId : null,
+      classGroupName: typeof obj.classGroupName === "string" ? obj.classGroupName : null,
+    };
   }
-  return "ALL";
+  return { target: "ALL", classGroupId: null, classGroupName: null };
 }
 
 export async function getStaffMessagesData(args: {
@@ -21,7 +34,7 @@ export async function getStaffMessagesData(args: {
   canManageAnnouncements: boolean;
   selectedThreadId?: string | null;
 }): Promise<MessagesWorkspaceData> {
-  const [rawAnnouncements, rawThreads, rawStudents] = await Promise.all([
+  const [rawAnnouncements, rawThreads, rawStudents, rawClasses] = await Promise.all([
     prisma.announcement.findMany({
       where: { schoolId: args.schoolId },
       include: {
@@ -53,19 +66,29 @@ export async function getStaffMessagesData(args: {
       orderBy: { fullName: "asc" },
       take: 200,
     }),
+    prisma.classGroup.findMany({
+      where: { schoolId: args.schoolId, academicYear: { status: "ACTIVE" } },
+      include: { gradeLevel: { select: { name: true } } },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
-  const announcements: AnnouncementItem[] = rawAnnouncements.map((a) => ({
-    id: a.id,
-    title: a.title,
-    body: a.body,
-    target: extractAudienceTarget(a.audience),
-    isPinned: a.isPinned,
-    publishAt: a.publishAt.toISOString(),
-    createdByName: a.createdBy.name,
-    readCount: a._count.reads,
-    isReadByMe: a.reads.length > 0,
-  }));
+  const announcements: AnnouncementItem[] = rawAnnouncements.map((a) => {
+    const audience = extractAudience(a.audience);
+    return {
+      id: a.id,
+      title: a.title,
+      body: a.body,
+      target: audience.target,
+      classGroupId: audience.classGroupId,
+      classGroupName: audience.classGroupName,
+      isPinned: a.isPinned,
+      publishAt: a.publishAt.toISOString(),
+      createdByName: a.createdBy.name,
+      readCount: a._count.reads,
+      isReadByMe: a.reads.length > 0,
+    };
+  });
 
   const threads: ThreadSummaryItem[] = rawThreads.map((t) => ({
     id: t.id,
@@ -107,5 +130,10 @@ export async function getStaffMessagesData(args: {
     activeThread,
     activeMessages,
     students: rawStudents,
+    classes: rawClasses.map((c) => ({
+      id: c.id,
+      name: c.name,
+      gradeLevelName: c.gradeLevel.name,
+    })),
   };
 }

@@ -50,6 +50,7 @@ export function MessagesWorkspace({
       <TabsContent value="announcements">
         <AnnouncementsPanel
           announcements={data.announcements}
+          classes={data.classes}
           canManage={canManageAnnouncements}
         />
       </TabsContent>
