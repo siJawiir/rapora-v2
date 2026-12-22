@@ -37,7 +37,7 @@ export function PoliciesTab({
     <div className="grid gap-3">
       {policies.map((p) => {
         const isSavingThis =
-          savePolicy.isPending && savePolicy.variables?.id === p.id;
+          savePolicy.isPending && savePolicy.variables.id === p.id;
         return (
           <Card key={p.id} padding="none">
             <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">

@@ -12,6 +12,12 @@ import {
   getAccessibleTeachingAssignments,
   getGradebookPayload,
 } from "@/features/assessment/repositories/gradebook.repository";
+import type {
+  AssessmentAssignmentOption,
+  CocurricularPageData,
+  ExtracurricularPageData,
+  GradebookPayload,
+} from "@/features/assessment/types/assessment.types";
 import { requirePagePermission } from "@/server/authz/guards";
 import {
   canWriteTeachingAssignment,
@@ -29,6 +35,23 @@ function resolveTab(
   if (raw === "extracurricular") return "extracurricular";
   return "gradebook";
 }
+
+const EMPTY_COCURRICULAR: CocurricularPageData = {
+  activities: [],
+  activeActivity: null,
+  classGroups: [],
+  activeClassGroup: null,
+  dimensions: [],
+  students: [],
+};
+
+const EMPTY_EXTRACURRICULAR: ExtracurricularPageData = {
+  extracurriculars: [],
+  activeExtracurricular: null,
+  staffList: [],
+  members: [],
+  availableStudents: [],
+};
 
 export default async function AssessmentsPage({
   searchParams,
@@ -72,52 +95,61 @@ export default async function AssessmentsPage({
 
   const academicYear = periodCtx.activeAcademicYear;
   const activeTerm = periodCtx.activeTerm;
+  const activeTab = resolveTab(query.tab);
   const canViewAllAssignments = hasPermission(ctx, PERMISSIONS.ASSESSMENT_MANAGE);
 
-  const assignments = await getAccessibleTeachingAssignments({
-    schoolId: ctx.schoolId,
-    academicYearId: academicYear.id,
-    termId: activeTerm.id,
-    staffId: ctx.staffId,
-    canViewAll: canViewAllAssignments,
-  });
+  let assignments: AssessmentAssignmentOption[] = [];
+  let gradebook: GradebookPayload | null = null;
+  let cocurricular: CocurricularPageData = EMPTY_COCURRICULAR;
+  let extracurricular: ExtracurricularPageData = EMPTY_EXTRACURRICULAR;
+  let selectedAssignment: AssessmentAssignmentOption | null = null;
 
-  const selectedAssignment =
-    (query.assignmentId
-      ? assignments.find((a) => a.id === query.assignmentId)
-      : undefined) ??
-    assignments.at(0) ??
-    null;
+  if (activeTab === "gradebook") {
+    assignments = await getAccessibleTeachingAssignments({
+      schoolId: ctx.schoolId,
+      academicYearId: academicYear.id,
+      termId: activeTerm.id,
+      staffId: ctx.staffId,
+      canViewAll: canViewAllAssignments,
+    });
 
-  const [gradebook, cocurricular, extracurricular] = await Promise.all([
-    selectedAssignment
-      ? getGradebookPayload({
-          schoolId: ctx.schoolId,
-          academicYearId: academicYear.id,
-          termId: activeTerm.id,
-          assignment: selectedAssignment,
-          schoolLevel: ctx.school.level,
-          writableAssignmentIds: canViewAllAssignments
-            ? null
-            : (ctx.teachingAssignmentIds ?? []),
-          currentStaffId: ctx.staffId,
-        })
-      : Promise.resolve(null),
-    getCocurricularPageData({
+    selectedAssignment =
+      (query.assignmentId
+        ? assignments.find((a) => a.id === query.assignmentId)
+        : undefined) ??
+      assignments.at(0) ??
+      null;
+
+    if (selectedAssignment) {
+      gradebook = await getGradebookPayload({
+        schoolId: ctx.schoolId,
+        academicYearId: academicYear.id,
+        termId: activeTerm.id,
+        assignment: selectedAssignment,
+        schoolLevel: ctx.school.level,
+        writableAssignmentIds: canViewAllAssignments
+          ? null
+          : (ctx.teachingAssignmentIds ?? []),
+        currentStaffId: ctx.staffId,
+      });
+    }
+  } else if (activeTab === "cocurricular") {
+    cocurricular = await getCocurricularPageData({
       schoolId: ctx.schoolId,
       academicYearId: academicYear.id,
       termId: activeTerm.id,
       isMadrasah: ctx.school.isMadrasah,
       selectedActivityId: query.activityId,
       selectedClassGroupId: query.classId,
-    }),
-    getExtracurricularPageData({
+    });
+  } else {
+    extracurricular = await getExtracurricularPageData({
       schoolId: ctx.schoolId,
       academicYearId: academicYear.id,
       termId: activeTerm.id,
       selectedExtracurricularId: query.extraId,
-    }),
-  ]);
+    });
+  }
 
   const canWriteGradebook = selectedAssignment
     ? canWriteTeachingAssignment(ctx, selectedAssignment.id)
@@ -142,7 +174,7 @@ export default async function AssessmentsPage({
       />
 
       <AssessmentsWorkspace
-        activeTab={resolveTab(query.tab)}
+        activeTab={activeTab}
         academicYearId={academicYear.id}
         termId={activeTerm.id}
         isMadrasah={ctx.school.isMadrasah}

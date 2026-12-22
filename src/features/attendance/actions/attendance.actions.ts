@@ -12,6 +12,7 @@ import {
   canWriteClassAttendance,
   PERMISSIONS,
 } from "@/server/authz/permissions";
+import { cacheTags, revalidateTags } from "@/server/cache/tags";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
 
 export const saveClassAttendanceAction = createAnyPermissionAction([
@@ -58,42 +59,85 @@ export const saveClassAttendanceAction = createAnyPermissionAction([
         date: dateUtc,
         studentId: { in: validEntries.map((e) => e.studentId) },
       },
-      select: { studentId: true, status: true, source: true },
+      select: { id: true, studentId: true, status: true, note: true, source: true },
     });
     const existingByStudent = new Map(
       existingRows.map((row) => [row.studentId, row])
     );
 
     await prisma.$transaction(async (tx) => {
-      for (const entry of validEntries) {
-        const prev = existingByStudent.get(entry.studentId);
-        const keepLeaveSource =
-          prev?.source === "LEAVE_REQUEST" && prev.status === entry.status;
-        const nextSource = keepLeaveSource ? "LEAVE_REQUEST" : "MANUAL";
+      const toCreate: {
+        schoolId: string;
+        studentId: string;
+        enrollmentId: string;
+        date: Date;
+        status: (typeof validEntries)[number]["status"];
+        note: string | null;
+        source: "MANUAL";
+        recordedById: string;
+      }[] = [];
 
-        await tx.attendance.upsert({
-          where: {
-            studentId_date: { studentId: entry.studentId, date: dateUtc },
-          },
-          create: {
+      const updates: {
+        id: string;
+        enrollmentId: string;
+        status: (typeof validEntries)[number]["status"];
+        note: string | null;
+        source: "MANUAL" | "LEAVE_REQUEST";
+      }[] = [];
+
+      for (const entry of validEntries) {
+        const normalizedNote = emptyToNull(entry.note);
+        const prev = existingByStudent.get(entry.studentId);
+        if (!prev) {
+          toCreate.push({
             schoolId: ctx.schoolId,
             studentId: entry.studentId,
             enrollmentId: entry.enrollmentId,
             date: dateUtc,
             status: entry.status,
-            note: emptyToNull(entry.note),
+            note: normalizedNote,
             source: "MANUAL",
             recordedById: ctx.userId,
-          },
-          update: {
-            enrollmentId: entry.enrollmentId,
-            status: entry.status,
-            note: emptyToNull(entry.note),
-            source: nextSource,
-            recordedById: ctx.userId,
-          },
+          });
+          continue;
+        }
+
+        if (prev.status === entry.status && prev.note === normalizedNote) {
+          continue;
+        }
+
+        const keepLeaveSource =
+          prev.source === "LEAVE_REQUEST" && prev.status === entry.status;
+        updates.push({
+          id: prev.id,
+          enrollmentId: entry.enrollmentId,
+          status: entry.status,
+          note: normalizedNote,
+          source: keepLeaveSource ? "LEAVE_REQUEST" : "MANUAL",
         });
       }
+
+      if (toCreate.length > 0) {
+        await tx.attendance.createMany({
+          data: toCreate,
+          skipDuplicates: true,
+        });
+      }
+
+      await Promise.all(
+        updates.map((row) =>
+          tx.attendance.update({
+            where: { id: row.id },
+            data: {
+              enrollmentId: row.enrollmentId,
+              status: row.status,
+              note: row.note,
+              source: row.source,
+              recordedById: ctx.userId,
+            },
+          })
+        )
+      );
     });
 
     await recordAuditLog({
@@ -109,8 +153,8 @@ export const saveClassAttendanceAction = createAnyPermissionAction([
       },
     });
 
+    revalidateTags([cacheTags.dashboard(ctx.schoolId)]);
     revalidatePath("/app/attendance");
     revalidatePath("/app/teaching");
-    revalidatePath("/app");
     return { savedCount: validEntries.length };
   });

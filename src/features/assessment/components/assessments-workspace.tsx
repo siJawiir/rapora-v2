@@ -1,7 +1,7 @@
 "use client";
 
 import { Award, ClipboardList, Sparkles } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { parseAsString, useQueryStates } from "nuqs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CocurricularPanel } from "@/features/assessment/components/cocurricular-panel";
 import { ExtracurricularPanel } from "@/features/assessment/components/extracurricular-panel";
@@ -50,26 +50,45 @@ export function AssessmentsWorkspace({
   canManageExtracurricular,
   canWriteExtracurricular,
 }: AssessmentsWorkspaceProps): React.JSX.Element {
-  const router = useRouter();
+  const [, setQuery] = useQueryStates(
+    {
+      tab: parseAsString,
+      assignmentId: parseAsString,
+      activityId: parseAsString,
+      classId: parseAsString,
+      extraId: parseAsString,
+    },
+    { shallow: false }
+  );
 
-  function pushQuery(updates: Record<string, string | undefined>): void {
-    const params = new URLSearchParams();
-    params.set("tab", updates.tab ?? activeTab);
-    const assignId = updates.assignmentId ?? gradebook?.assignment.id;
-    const actId = updates.activityId ?? cocurricular.activeActivity?.id;
-    const clsId = updates.classId ?? cocurricular.activeClassGroup?.id;
-    const extraId = updates.extraId ?? extracurricular.activeExtracurricular?.id;
-    if (assignId) params.set("assignmentId", assignId);
-    if (actId) params.set("activityId", actId);
-    if (clsId) params.set("classId", clsId);
-    if (extraId) params.set("extraId", extraId);
-    router.push(`/app/assessments?${params.toString()}`);
+  function pushQuery(updates: Record<string, string | null | undefined>): void {
+    void setQuery({
+      tab: updates.tab !== undefined ? updates.tab : activeTab,
+      assignmentId:
+        updates.assignmentId !== undefined
+          ? updates.assignmentId
+          : (gradebook?.assignment.id ?? null),
+      activityId:
+        updates.activityId !== undefined
+          ? updates.activityId
+          : (cocurricular.activeActivity?.id ?? null),
+      classId:
+        updates.classId !== undefined
+          ? updates.classId
+          : (cocurricular.activeClassGroup?.id ?? null),
+      extraId:
+        updates.extraId !== undefined
+          ? updates.extraId
+          : (extracurricular.activeExtracurricular?.id ?? null),
+    });
   }
 
   return (
     <Tabs
       value={activeTab}
-      onValueChange={(next) => { pushQuery({ tab: String(next) }); }}
+      onValueChange={(next) => {
+        pushQuery({ tab: String(next) });
+      }}
       className="space-y-4"
     >
       <TabsList>
@@ -115,7 +134,7 @@ export function AssessmentsWorkspace({
           canManage={canManageCocurricular}
           canWrite={canWriteCocurricular}
           onSelectActivity={(id) => {
-            pushQuery({ tab: "cocurricular", activityId: id, classId: "" });
+            pushQuery({ tab: "cocurricular", activityId: id, classId: null });
           }}
           onSelectClass={(id) => {
             pushQuery({ tab: "cocurricular", classId: id });

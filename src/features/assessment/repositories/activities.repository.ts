@@ -83,21 +83,27 @@ export async function getCocurricularPageData(args: {
 
   let students: CocurricularStudentRow[] = [];
   if (activeActivity && activeClassGroup) {
-    const [enrollments, assessments] = await Promise.all([
-      prisma.enrollment.findMany({
-        where: {
-          schoolId: args.schoolId,
-          classGroupId: activeClassGroup.id,
-          status: "ACTIVE",
-        },
-        include: { student: { select: { id: true, fullName: true, nis: true } } },
-        orderBy: [{ rollNumber: "asc" }, { student: { fullName: "asc" } }],
-      }),
-      prisma.cocurricularAssessment.findMany({
-        where: { activityId: activeActivity.id },
-        select: { studentId: true, dimensionCode: true, rating: true },
-      }),
-    ]);
+    const enrollments = await prisma.enrollment.findMany({
+      where: {
+        schoolId: args.schoolId,
+        classGroupId: activeClassGroup.id,
+        status: "ACTIVE",
+      },
+      include: { student: { select: { id: true, fullName: true, nis: true } } },
+      orderBy: [{ rollNumber: "asc" }, { student: { fullName: "asc" } }],
+    });
+
+    const studentIds = enrollments.map((en) => en.student.id);
+    const assessments =
+      studentIds.length > 0
+        ? await prisma.cocurricularAssessment.findMany({
+            where: {
+              activityId: activeActivity.id,
+              studentId: { in: studentIds },
+            },
+            select: { studentId: true, dimensionCode: true, rating: true },
+          })
+        : [];
 
     const ratingMap = new Map<string, Partial<Record<string, string>>>();
     for (const a of assessments) {

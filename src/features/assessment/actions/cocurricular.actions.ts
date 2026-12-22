@@ -6,7 +6,9 @@ import {
   createCocurricularActivitySchema,
   deleteCocurricularActivitySchema,
   saveCocurricularAssessmentsSchema,
+  updateCocurricularActivitySchema,
 } from "@/features/assessment/schemas/assessment.schemas";
+import { persistCocurricularRatings } from "@/features/assessment/services/cocurricular-batch.service";
 import { emptyToNull } from "@/lib/utils";
 import {
   ActionError,
@@ -14,6 +16,19 @@ import {
 } from "@/server/actions/safe-action";
 import { PERMISSIONS } from "@/server/authz/permissions";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
+
+function resolveDimensionSeeds(
+  codes: readonly string[]
+): (typeof PROFILE_DIMENSIONS_SEED)[number][] {
+  const seedByCode = new Map(
+    PROFILE_DIMENSIONS_SEED.map((d) => [d.code, d])
+  );
+  return codes
+    .map((code) => seedByCode.get(code))
+    .filter(
+      (d): d is (typeof PROFILE_DIMENSIONS_SEED)[number] => d !== undefined
+    );
+}
 
 export const createCocurricularActivityAction = createAnyPermissionAction([
   PERMISSIONS.COCURRICULAR_MANAGE,
@@ -32,30 +47,22 @@ export const createCocurricularActivityAction = createAnyPermissionAction([
       throw new ActionError("Pilih minimal satu rombel yang valid.");
     }
 
-    const seedByCode = new Map(
-      PROFILE_DIMENSIONS_SEED.map((d) => [d.code, d])
-    );
-    const selectedSeeds = parsedInput.dimensionCodes
-      .map((code) => seedByCode.get(code))
-      .filter((d): d is (typeof PROFILE_DIMENSIONS_SEED)[number] => d !== undefined);
+    const selectedSeeds = resolveDimensionSeeds(parsedInput.dimensionCodes);
     if (selectedSeeds.length === 0) {
       throw new ActionError("Pilih minimal satu dimensi yang valid.");
     }
 
     const createdId = await prisma.$transaction(async (tx) => {
-      for (const dim of selectedSeeds) {
-        await tx.profileDimension.upsert({
-          where: { code: dim.code },
-          create: {
-            code: dim.code,
-            group: dim.group,
-            name: dim.name,
-            description: dim.description,
-            order: dim.order,
-          },
-          update: {},
-        });
-      }
+      await tx.profileDimension.createMany({
+        data: selectedSeeds.map((dim) => ({
+          code: dim.code,
+          group: dim.group,
+          name: dim.name,
+          description: dim.description,
+          order: dim.order,
+        })),
+        skipDuplicates: true,
+      });
 
       const activity = await tx.cocurricularActivity.create({
         data: {
@@ -85,6 +92,103 @@ export const createCocurricularActivityAction = createAnyPermissionAction([
 
     revalidatePath("/app/assessments");
     return { id: createdId };
+  });
+
+export const updateCocurricularActivityAction = createAnyPermissionAction([
+  PERMISSIONS.COCURRICULAR_MANAGE,
+  PERMISSIONS.ASSESSMENT_MANAGE,
+])
+  .inputSchema(updateCocurricularActivitySchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const existing = await prisma.cocurricularActivity.findFirst({
+      where: { id: parsedInput.id, schoolId: ctx.schoolId },
+      include: { dimensions: { select: { dimensionCode: true } } },
+    });
+    if (!existing) {
+      throw new ActionError("Kegiatan kokurikuler tidak ditemukan.");
+    }
+
+    const validClasses = await prisma.classGroup.findMany({
+      where: {
+        id: { in: parsedInput.classGroupIds },
+        schoolId: ctx.schoolId,
+      },
+      select: { id: true },
+    });
+    if (validClasses.length === 0) {
+      throw new ActionError("Pilih minimal satu rombel yang valid.");
+    }
+
+    const selectedSeeds = resolveDimensionSeeds(parsedInput.dimensionCodes);
+    if (selectedSeeds.length === 0) {
+      throw new ActionError("Pilih minimal satu dimensi yang valid.");
+    }
+
+    const nextCodeSet = new Set(selectedSeeds.map((d) => d.code));
+    const currentCodeSet = new Set(
+      existing.dimensions.map((d) => d.dimensionCode)
+    );
+    const removedCodes = existing.dimensions
+      .filter((d) => !nextCodeSet.has(d.dimensionCode))
+      .map((d) => d.dimensionCode);
+    const addedCodes = selectedSeeds
+      .filter((d) => !currentCodeSet.has(d.code))
+      .map((d) => d.code);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.profileDimension.createMany({
+        data: selectedSeeds.map((dim) => ({
+          code: dim.code,
+          group: dim.group,
+          name: dim.name,
+          description: dim.description,
+          order: dim.order,
+        })),
+        skipDuplicates: true,
+      });
+
+      await tx.cocurricularActivity.update({
+        where: { id: existing.id },
+        data: {
+          title: parsedInput.title,
+          theme: emptyToNull(parsedInput.theme),
+          form: parsedInput.form,
+          description: emptyToNull(parsedInput.description),
+          classGroupIds: validClasses.map((c) => c.id),
+        },
+      });
+
+      if (removedCodes.length > 0) {
+        await tx.cocurricularDimension.deleteMany({
+          where: {
+            activityId: existing.id,
+            dimensionCode: { in: removedCodes },
+          },
+        });
+      }
+
+      if (addedCodes.length > 0) {
+        await tx.cocurricularDimension.createMany({
+          data: addedCodes.map((dimensionCode) => ({
+            activityId: existing.id,
+            dimensionCode,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    });
+
+    await recordAuditLog({
+      schoolId: ctx.schoolId,
+      actorId: ctx.userId,
+      action: "cocurricular.update",
+      entityType: "CocurricularActivity",
+      entityId: existing.id,
+      after: { title: parsedInput.title, form: parsedInput.form },
+    });
+
+    revalidatePath("/app/assessments");
+    return { id: existing.id };
   });
 
 export const deleteCocurricularActivityAction = createAnyPermissionAction([
@@ -146,40 +250,16 @@ export const saveCocurricularAssessmentsAction = createAnyPermissionAction([
     const validEntries = parsedInput.entries.filter(
       (e) => studentSet.has(e.studentId) && allowedDims.has(e.dimensionCode)
     );
+    if (validEntries.length === 0) {
+      return { savedCount: 0 };
+    }
 
     await prisma.$transaction(async (tx) => {
-      for (const entry of validEntries) {
-        if (!entry.rating.trim()) {
-          await tx.cocurricularAssessment.deleteMany({
-            where: {
-              activityId: activity.id,
-              studentId: entry.studentId,
-              dimensionCode: entry.dimensionCode,
-            },
-          });
-          continue;
-        }
-        await tx.cocurricularAssessment.upsert({
-          where: {
-            activityId_studentId_dimensionCode: {
-              activityId: activity.id,
-              studentId: entry.studentId,
-              dimensionCode: entry.dimensionCode,
-            },
-          },
-          create: {
-            activityId: activity.id,
-            studentId: entry.studentId,
-            dimensionCode: entry.dimensionCode,
-            rating: entry.rating.trim(),
-            assessedById: ctx.userId,
-          },
-          update: {
-            rating: entry.rating.trim(),
-            assessedById: ctx.userId,
-          },
-        });
-      }
+      await persistCocurricularRatings(tx, {
+        activityId: activity.id,
+        entries: validEntries,
+        assessedById: ctx.userId,
+      });
     });
 
     await recordAuditLog({

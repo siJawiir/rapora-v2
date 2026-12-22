@@ -1,7 +1,7 @@
 "use client";
 
 import { BarChart2, CalendarCheck2, FileClock } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { parseAsString, useQueryStates } from "nuqs";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { OptionItem } from "@/components/ui/input-option";
@@ -27,9 +27,17 @@ export function AttendanceWorkspace({
   canApproveLeave,
   activeTab,
 }: AttendanceWorkspaceProps): React.JSX.Element {
-  const router = useRouter();
   const activeClass = data.activeClassGroup;
   const [recapSearch, setRecapSearch] = useState("");
+  const [, setQuery] = useQueryStates(
+    {
+      classId: parseAsString,
+      date: parseAsString,
+      month: parseAsString,
+      tab: parseAsString,
+    },
+    { shallow: false }
+  );
 
   const classOptions: OptionItem[] = useMemo(
     () =>
@@ -41,11 +49,6 @@ export function AttendanceWorkspace({
           : cg.homeroomStaffName ?? "Belum ada wali kelas",
       })),
     [data.classGroups]
-  );
-
-  const pendingLeavesCount = useMemo(
-    () => data.leaveRequests.filter((lv) => lv.status === "PENDING").length,
-    [data.leaveRequests]
   );
 
   const filteredRecapRows = useMemo(() => {
@@ -64,17 +67,17 @@ export function AttendanceWorkspace({
     month?: string;
     tab?: string;
   }): void {
-    const params = new URLSearchParams();
-    params.set("classId", updates.classId ?? activeClass?.id ?? "");
-    params.set("date", updates.date ?? data.dateKey);
-    params.set("month", updates.month ?? data.monthKey);
-    params.set("tab", updates.tab ?? activeTab);
-    router.push(`/app/attendance?${params.toString()}`);
+    void setQuery({
+      classId: updates.classId ?? activeClass?.id ?? null,
+      date: updates.date ?? data.dateKey,
+      month: updates.month ?? data.monthKey,
+      tab: updates.tab ?? activeTab,
+    });
   }
 
   if (!activeClass) {
     return (
-      <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+      <div className="rounded-[28px] border border-border bg-card p-8 text-center text-sm text-muted-foreground">
         Tidak ada rombel yang dapat diakses untuk pengisian absensi.
       </div>
     );
@@ -87,13 +90,19 @@ export function AttendanceWorkspace({
         classOptions={classOptions}
         dateKey={data.dateKey}
         todayKey={getTodayDateKey()}
-        onClassChange={(nextId) => { pushQuery({ classId: nextId }); }}
-        onDateChange={(nextDate) => { pushQuery({ date: nextDate }); }}
+        onClassChange={(nextId) => {
+          pushQuery({ classId: nextId });
+        }}
+        onDateChange={(nextDate) => {
+          pushQuery({ date: nextDate });
+        }}
       />
 
       <Tabs
         value={activeTab}
-        onValueChange={(nextTab) => { pushQuery({ tab: String(nextTab) }); }}
+        onValueChange={(nextTab) => {
+          pushQuery({ tab: String(nextTab) });
+        }}
         className="space-y-4"
       >
         <TabsList>
@@ -104,9 +113,12 @@ export function AttendanceWorkspace({
           <TabsTrigger value="leaves" className="gap-1.5">
             <FileClock className="size-4" />
             <span>Izin &amp; Sakit</span>
-            {pendingLeavesCount > 0 && (
-              <Badge variant="warning" className="ml-0.5 px-1.5 py-0 text-[10px]">
-                {pendingLeavesCount}
+            {data.pendingLeavesCount > 0 && (
+              <Badge
+                variant="warning"
+                className="ml-0.5 px-1.5 py-0 text-[10px]"
+              >
+                {data.pendingLeavesCount}
               </Badge>
             )}
           </TabsTrigger>

@@ -94,7 +94,7 @@ export function DailyAttendanceHeader({
           return (
             <span
               key={key}
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/35 px-2 py-0.5 font-medium text-foreground tabular-nums"
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 font-medium text-foreground tabular-nums"
             >
               <span className="font-bold">{meta.code}</span>
               <span className="text-muted-foreground">{meta.label}:</span>

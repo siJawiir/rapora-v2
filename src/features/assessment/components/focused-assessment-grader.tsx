@@ -134,7 +134,7 @@ export function FocusedAssessmentGrader({
       />
 
       {filteredStudents.length > 0 ? (
-        <Card className="divide-y divide-border overflow-hidden">
+        <Card padding="none" className="divide-y divide-border overflow-hidden">
           {filteredStudents.map((st, idx) => {
             const rowCells = draft[st.studentId] ?? {};
             return (

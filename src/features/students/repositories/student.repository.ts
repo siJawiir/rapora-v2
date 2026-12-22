@@ -1,6 +1,6 @@
 import type { StudentTableRow } from "@/features/students/schemas/student.schemas";
 import { sortStudentEnrollments } from "@/features/students/utils/enrollment-sort";
-import type { Prisma, StudentStatus } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { resolveNikPreview } from "@/lib/nik-mask";
 import { decryptSensitive } from "@/server/crypto/encryption";
 import { prisma } from "@/server/db/prisma";
@@ -12,33 +12,53 @@ function safeMaskNik(
   return resolveNikPreview(nikMasked, encrypted, decryptSensitive) ?? "-";
 }
 
-function buildStudentListInclude(activeAcademicYearId?: string | null) {
-  return {
+type StudentListPayload = Prisma.StudentGetPayload<{
+  include: {
     enrollments: {
-      where: {
-        ...(activeAcademicYearId
-          ? { academicYearId: activeAcademicYearId }
-          : {}),
-        status: "ACTIVE" as const,
-      },
-      include: {
-        classGroup: { select: { id: true, name: true } },
-      },
-      take: 1,
-    },
+      include: { classGroup: { select: { id: true; name: true } } };
+    };
     guardians: {
       include: {
-        guardian: { select: { id: true, fullName: true, phone: true } },
-      },
-      orderBy: { isPrimary: "desc" as const },
-      take: 1,
-    },
+        guardian: { select: { id: true; fullName: true; phone: true } };
+      };
+    };
   };
-}
-
-type StudentListPayload = Prisma.StudentGetPayload<{
-  include: ReturnType<typeof buildStudentListInclude>;
 }>;
+
+async function fetchStudentListRows(args: {
+  where: Prisma.StudentWhereInput;
+  activeAcademicYearId?: string | null;
+  skip?: number;
+  take?: number;
+}): Promise<StudentListPayload[]> {
+  return prisma.student.findMany({
+    where: args.where,
+    include: {
+      enrollments: {
+        where: {
+          ...(args.activeAcademicYearId
+            ? { academicYearId: args.activeAcademicYearId }
+            : {}),
+          status: "ACTIVE",
+        },
+        include: {
+          classGroup: { select: { id: true, name: true } },
+        },
+        take: 1,
+      },
+      guardians: {
+        include: {
+          guardian: { select: { id: true, fullName: true, phone: true } },
+        },
+        orderBy: { isPrimary: "desc" },
+        take: 1,
+      },
+    },
+    orderBy: [{ status: "asc" }, { fullName: "asc" }],
+    skip: args.skip,
+    take: args.take,
+  });
+}
 
 function mapStudentRow(s: StudentListPayload): StudentTableRow {
   const primaryGuardian = s.guardians.at(0);
@@ -70,10 +90,9 @@ export async function getStudentsList(
   schoolId: string,
   activeAcademicYearId?: string | null
 ): Promise<StudentTableRow[]> {
-  const rows = await prisma.student.findMany({
+  const rows = await fetchStudentListRows({
     where: { schoolId, deletedAt: null },
-    include: buildStudentListInclude(activeAcademicYearId),
-    orderBy: [{ status: "asc" }, { fullName: "asc" }],
+    activeAcademicYearId,
   });
 
   return rows.map(mapStudentRow);
@@ -135,9 +154,7 @@ export async function getStudentsPaginated(args: {
   }
 
   const where: Prisma.StudentWhereInput =
-    status === "ALL"
-      ? baseWhere
-      : { ...baseWhere, status: status as StudentStatus };
+    status === "ALL" ? baseWhere : { ...baseWhere, status };
 
   const [totalItems, statusGroups] = await Promise.all([
     prisma.student.count({ where }),
@@ -151,10 +168,9 @@ export async function getStudentsPaginated(args: {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const page = Math.min(rawPage, totalPages);
 
-  const rows = await prisma.student.findMany({
+  const rows = await fetchStudentListRows({
     where,
-    include: buildStudentListInclude(args.activeAcademicYearId),
-    orderBy: [{ status: "asc" }, { fullName: "asc" }],
+    activeAcademicYearId: args.activeAcademicYearId,
     skip: (page - 1) * pageSize,
     take: pageSize,
   });

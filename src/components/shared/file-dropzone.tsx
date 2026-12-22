@@ -1,10 +1,8 @@
 "use client";
 
-import { FileUp, Upload, X } from "lucide-react";
+import { Upload } from "lucide-react";
 import { type DragEvent, useRef, useState } from "react";
-import { formatFileSizeLabel } from "@/components/forms/form-utils";
-import { Button } from "@/components/ui/button";
-import { ProgressMeter } from "@/components/ui/progress-meter";
+import { FileDropzonePreview } from "@/components/shared/file-dropzone-preview";
 import { cn } from "@/lib/utils";
 
 interface FileDropzoneProps {
@@ -77,46 +75,21 @@ export function FileDropzone({
   let body: React.JSX.Element;
   if (file) {
     body = (
-      <div
-        className={cn(
-          "space-y-2 rounded-3xl border px-4 py-3 transition-colors",
-          getDropzoneTone(isDragging)
-        )}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <FileUp className="size-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-foreground">
-                {file.name}
-              </p>
-              <p className="text-[11px] text-muted-foreground tabular-nums">
-                {formatFileSizeLabel(file.size)}
-              </p>
-            </div>
-          </div>
-          {onClearFile ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              disabled={disabled || isUploading}
-              aria-label="Hapus file terpilih"
-              onClick={() => {
+      <FileDropzonePreview
+        file={file}
+        isDragging={isDragging}
+        disabled={disabled}
+        isUploading={isUploading}
+        progress={progress}
+        onClear={
+          onClearFile
+            ? () => {
                 if (inputRef.current) inputRef.current.value = "";
                 onClearFile();
-              }}
-            >
-              <X className="size-4" />
-            </Button>
-          ) : null}
-        </div>
-        {isUploading && progress !== undefined ? (
-          <ProgressMeter value={progress} size="xs" valueLabel={`${progress}%`} />
-        ) : null}
-      </div>
+              }
+            : undefined
+        }
+      />
     );
   } else if (compact) {
     body = (

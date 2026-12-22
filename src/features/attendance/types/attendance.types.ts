@@ -57,4 +57,5 @@ export interface AttendancePageData {
   hasSavedAnyDaily: boolean;
   recapRows: StudentAttendanceRecapRow[];
   leaveRequests: LeaveRequestItem[];
+  pendingLeavesCount: number;
 }

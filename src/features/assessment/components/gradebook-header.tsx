@@ -2,6 +2,10 @@
 
 import { ArrowLeft, Camera, Layers, ListChecks, Plus, Table2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from "@/components/ui/segmented-control";
 import type {
   AssessmentAssignmentOption,
   GradebookViewMode,
@@ -44,8 +48,21 @@ export function GradebookHeader({
   if (effectiveKktp !== null) metaParts.push(`KKTP ${effectiveKktp}`);
   if (!assignment.isMine) metaParts.push(assignment.staffName);
 
-  const nextScoreMode: GradebookViewMode =
-    viewMode === "focused" ? "matrix" : "focused";
+  const modeOptions: SegmentedOption<GradebookViewMode>[] = [];
+  if (hasAssessments && hasStudents) {
+    modeOptions.push(
+      { value: "focused", label: "Fokus", icon: ListChecks },
+      { value: "matrix", label: "Rekap", icon: Table2 }
+    );
+  }
+  if (isEarlyChildhood && hasStudents) {
+    modeOptions.push({
+      value: "photos",
+      label: "Foto",
+      icon: Camera,
+      count: photoCount,
+    });
+  }
 
   return (
     <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-start sm:justify-between">
@@ -74,59 +91,24 @@ export function GradebookHeader({
             variant="outline"
             disabled={isSyncingTemplates}
             onClick={onSyncTemplates}
-            className="h-9 sm:h-8"
           >
             <Layers className="size-3.5 text-primary" />
-            <span>Tarik Tugas Standar ({pendingTemplateCount})</span>
+            <span>Tarik Tugas ({pendingTemplateCount})</span>
           </Button>
         ) : null}
 
-        {isEarlyChildhood && hasStudents ? (
-          <Button
-            type="button"
+        {modeOptions.length > 1 ? (
+          <SegmentedControl
+            options={modeOptions}
+            value={viewMode}
+            onValueChange={onViewModeChange}
             size="sm"
-            variant={viewMode === "photos" ? "default" : "outline"}
-            onClick={() => {
-              onViewModeChange(viewMode === "photos" ? "focused" : "photos");
-            }}
-            className="h-9 sm:h-8"
-          >
-            <Camera className="size-3.5" />
-            <span>Foto Siswa ({photoCount})</span>
-          </Button>
-        ) : null}
-
-        {hasAssessments && hasStudents ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              onViewModeChange(nextScoreMode);
-            }}
-            className="h-9 sm:h-8"
-          >
-            {viewMode === "focused" ? (
-              <>
-                <Table2 className="size-3.5" />
-                <span>Lihat Rekap</span>
-              </>
-            ) : (
-              <>
-                <ListChecks className="size-3.5" />
-                <span>Input Nilai</span>
-              </>
-            )}
-          </Button>
+            ariaLabel="Mode tampilan penilaian"
+          />
         ) : null}
 
         {canWrite ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={onCreateAssessment}
-            className="h-9 sm:h-8"
-          >
+          <Button type="button" size="sm" onClick={onCreateAssessment}>
             <Plus className="size-3.5" />
             <span>Tambah Penilaian</span>
           </Button>

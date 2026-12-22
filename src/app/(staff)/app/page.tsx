@@ -19,6 +19,32 @@ import { getActivePeriodContext } from "@/server/context/active-period";
 
 export const dynamic = "force-dynamic";
 
+async function fetchTeacherDashboardBundle(args: {
+  schoolId: string;
+  academicYearId?: string | null;
+  termId?: string | null;
+  staffId?: string | null;
+  homeroomClassGroupIds?: readonly string[];
+}): Promise<{
+  taskSummary: Awaited<ReturnType<typeof fetchDashboardTasksAndAnnouncements>>;
+  overview: Awaited<ReturnType<typeof getTeacherDashboardOverview>>;
+}> {
+  const [taskSummary, overview] = await Promise.all([
+    fetchDashboardTasksAndAnnouncements(args.schoolId, args.academicYearId, {
+      homeroomClassGroupIds: args.homeroomClassGroupIds,
+      canApproveReport: false,
+      canPublishReport: false,
+    }),
+    getTeacherDashboardOverview({
+      schoolId: args.schoolId,
+      academicYearId: args.academicYearId,
+      termId: args.termId,
+      staffId: args.staffId,
+    }),
+  ]);
+  return { taskSummary, overview };
+}
+
 export default async function StaffDashboardPage({
   searchParams,
 }: {
@@ -33,23 +59,13 @@ export default async function StaffDashboardPage({
     : "Ringkasan operasional sekolah";
 
   if (isPureTeacherPermissions(ctx.permissions)) {
-    const [taskSummary, overview] = await Promise.all([
-      fetchDashboardTasksAndAnnouncements(
-        ctx.schoolId,
-        periodCtx.activeAcademicYear?.id,
-        {
-          homeroomClassGroupIds: ctx.homeroomClassGroupIds,
-          canApproveReport: false,
-          canPublishReport: false,
-        }
-      ),
-      getTeacherDashboardOverview({
-        schoolId: ctx.schoolId,
-        academicYearId: periodCtx.activeAcademicYear?.id,
-        termId: periodCtx.activeTerm?.id,
-        staffId: ctx.staffId,
-      }),
-    ]);
+    const { taskSummary, overview } = await fetchTeacherDashboardBundle({
+      schoolId: ctx.schoolId,
+      academicYearId: periodCtx.activeAcademicYear?.id,
+      termId: periodCtx.activeTerm?.id,
+      staffId: ctx.staffId,
+      homeroomClassGroupIds: ctx.homeroomClassGroupIds,
+    });
 
     return (
       <TeacherDashboardView

@@ -26,7 +26,7 @@ export function AttendanceFilterBar({
   onDateChange,
 }: AttendanceFilterBarProps): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-3 rounded-[28px] border border-border bg-card p-3.5 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="w-full sm:w-72">
           <InputOption
@@ -37,6 +37,7 @@ export function AttendanceFilterBar({
             options={classOptions}
             clearable={false}
             size="sm"
+            className="h-9"
             placeholder="Pilih rombel..."
           />
         </div>
@@ -50,8 +51,9 @@ export function AttendanceFilterBar({
       <div className="flex flex-wrap items-center gap-1.5">
         <Button
           type="button"
-          size="icon-sm"
+          size="icon"
           variant="outline"
+          className="size-9"
           aria-label="Tanggal sebelumnya"
           onClick={() => {
             onDateChange(shiftDateKey(dateKey, -1));
@@ -64,6 +66,7 @@ export function AttendanceFilterBar({
             value={dateKey}
             clearable={false}
             size="sm"
+            buttonClassName="h-9"
             onChange={(nextDate) => {
               if (nextDate) onDateChange(nextDate);
             }}
@@ -71,8 +74,9 @@ export function AttendanceFilterBar({
         </div>
         <Button
           type="button"
-          size="icon-sm"
+          size="icon"
           variant="outline"
+          className="size-9"
           aria-label="Tanggal berikutnya"
           onClick={() => {
             onDateChange(shiftDateKey(dateKey, 1));
@@ -85,6 +89,7 @@ export function AttendanceFilterBar({
             type="button"
             size="sm"
             variant="ghost"
+            className="h-9"
             onClick={() => {
               onDateChange(todayKey);
             }}

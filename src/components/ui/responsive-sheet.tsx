@@ -66,13 +66,11 @@ export function ResponsiveSheet({
                   {title}
                 </SheetTitle>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
-                {headerRight}
-                <DialogClose className="flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
-                  <X className="size-4" />
-                  <span className="sr-only">Tutup</span>
-                </DialogClose>
-              </div>
+              {headerRight}
+              <DialogClose className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+                <X className="size-4" />
+                <span className="sr-only">Tutup</span>
+              </DialogClose>
             </div>
             {description ? (
               <SheetDescription className="text-xs text-muted-foreground">

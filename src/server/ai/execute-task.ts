@@ -1,6 +1,6 @@
 import "server-only";
 import { type z } from "zod";
-import { type AiFeature } from "@/generated/prisma/client";
+import { type AiFeature, type Prisma } from "@/generated/prisma/client";
 import {
   generateStructuredAi,
   TONE_INSTRUCTIONS,
@@ -36,7 +36,7 @@ export async function executeSchoolAiTask<TSchema extends z.ZodType>(args: {
   schema: TSchema;
   entityType?: string;
   entityId?: string;
-  inputSummary?: Record<string, unknown>;
+  inputSummary?: Prisma.InputJsonObject;
   piiEntities?: { role: "SISWA" | "GURU" | "WALI"; name: string }[];
   timeoutMs?: number;
 }): Promise<ExecuteSchoolAiResult<z.infer<TSchema>>> {
@@ -98,7 +98,7 @@ export async function executeSchoolAiTask<TSchema extends z.ZodType>(args: {
       provider: aiResult.provider,
       model: aiResult.modelId,
       promptVersion: 1,
-      input: (args.inputSummary ?? { feature: args.feature }) as object,
+      input: args.inputSummary ?? { feature: args.feature },
       output:
         typeof aiResult.output === "string"
           ? aiResult.output

@@ -69,7 +69,7 @@ export function GradebookStudentRowView({
 
   return (
     <TableRow>
-      <TableCell className="sticky left-0 z-10 min-w-52 bg-card shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+      <TableCell className="sticky left-0 z-10 max-w-[144px] min-w-[136px] bg-card shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)] sm:max-w-none sm:min-w-52">
         <p className="truncate text-sm font-medium text-foreground">
           {String(student.rollNumber ?? rowIndex + 1).padStart(2, "0")}.{" "}
           {student.fullName}
@@ -96,7 +96,7 @@ export function GradebookStudentRowView({
         </TableCell>
       ))}
 
-      <TableCell className="sticky right-0 z-10 min-w-36 bg-card text-right shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+      <TableCell className="min-w-36 bg-card text-right md:sticky md:right-0 md:z-10 md:shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.08)]">
         {liveGrade.mode === "QUALITATIVE" && (
           <Badge variant="outline" className="tabular-nums">
             {qualCount}/{assessments.length} terisi

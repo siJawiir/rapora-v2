@@ -23,7 +23,7 @@ export async function processUploadedImage(
   const pipeline = sharp(input, { failOn: "error" });
   const metadata = await pipeline.metadata();
 
-  if (!metadata.format) {
+  if (!metadata.width || !metadata.height) {
     throw new Error("File bukan gambar yang valid.");
   }
 

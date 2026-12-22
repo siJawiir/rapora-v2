@@ -1,47 +1,86 @@
 "use client";
 
-import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMemo } from "react";
+import { FormProvider, useForm } from "react-hook-form";
+import { z } from "zod";
+import { FormInputNumber } from "@/components/forms/form-input-number";
 import { Button } from "@/components/ui/button";
-import { InputNumber } from "@/components/ui/input-number";
 
 interface FocusedQuickFillBarProps {
   maxScore: number;
   onApply: (score: number, onlyEmpty: boolean) => void;
 }
 
+interface QuickFillFormValues {
+  score: number | null;
+}
+
 export function FocusedQuickFillBar({
   maxScore,
   onApply,
 }: FocusedQuickFillBarProps): React.JSX.Element {
-  const [fillValue, setFillValue] = useState<number | null>(null);
+  const schema = useMemo(
+    () =>
+      z.object({
+        score: z
+          .number()
+          .min(0, "Minimal 0.")
+          .max(maxScore, `Maksimal ${maxScore}.`)
+          .nullable(),
+      }),
+    [maxScore]
+  );
+
+  const methods = useForm<QuickFillFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { score: null },
+  });
 
   function submitFill(onlyEmpty: boolean): void {
-    if (fillValue === null || !Number.isFinite(fillValue)) return;
-    onApply(Math.min(Math.max(fillValue, 0), maxScore), onlyEmpty);
-    setFillValue(null);
+    void methods.handleSubmit((values) => {
+      if (values.score === null || !Number.isFinite(values.score)) return;
+      onApply(Math.min(Math.max(values.score, 0), maxScore), onlyEmpty);
+      methods.reset({ score: null });
+    })();
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 p-2.5 text-xs">
-      <span className="font-medium text-foreground">Isi nilai sama:</span>
-      <InputNumber
-        allowDecimal
-        thousandSeparator={false}
-        min={0}
-        max={maxScore}
-        size="sm"
-        value={fillValue}
-        onValueChange={setFillValue}
-        placeholder={`0–${maxScore}`}
-        containerClassName="h-8 w-24 rounded-lg"
-        className="px-2 text-center text-xs"
-      />
-      <Button type="button" size="xs" onClick={() => { submitFill(true); }}>
-        Untuk Yang Kosong
-      </Button>
-      <Button type="button" size="xs" variant="outline" onClick={() => { submitFill(false); }}>
-        Timpa Semua Siswa
-      </Button>
-    </div>
+    <FormProvider {...methods}>
+      <div className="flex flex-wrap items-center gap-2 rounded-3xl border border-border bg-muted/30 px-3.5 py-2.5 text-xs">
+        <span className="font-semibold text-foreground">Isi nilai sama:</span>
+        <div className="w-24">
+          <FormInputNumber<QuickFillFormValues>
+            name="score"
+            allowDecimal
+            thousandSeparator={false}
+            min={0}
+            max={maxScore}
+            size="sm"
+            fallbackValue={null}
+            placeholder={`0–${maxScore}`}
+          />
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => {
+            submitFill(true);
+          }}
+        >
+          Untuk Yang Kosong
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            submitFill(false);
+          }}
+        >
+          Timpa Semua Siswa
+        </Button>
+      </div>
+    </FormProvider>
   );
 }

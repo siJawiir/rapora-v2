@@ -9,7 +9,7 @@ export interface UiPreferencesState {
   classesViewMode: ClassesViewMode;
   assessmentViewMode: AssessmentViewMode;
   tableDensity: TableDensity;
-  portalStudentIdByUser: Record<string, string>;
+  portalStudentIdByUser: Partial<Record<string, string>>;
   setClassesViewMode: (mode: ClassesViewMode) => void;
   setAssessmentViewMode: (mode: AssessmentViewMode) => void;
   setTableDensity: (density: TableDensity) => void;

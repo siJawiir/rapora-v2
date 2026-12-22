@@ -10,6 +10,7 @@ import {
   formatUtcDateKey,
   parseDateKeyToUtcDate,
 } from "@/features/attendance/utils/attendance-helpers";
+import type { Prisma } from "@/generated/prisma/client";
 import { emptyToNull } from "@/lib/utils";
 import {
   ActionError,
@@ -21,6 +22,7 @@ import {
   hasPermission,
   PERMISSIONS,
 } from "@/server/authz/permissions";
+import { cacheTags, revalidateTags } from "@/server/cache/tags";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
 
 function getSafeDateRange(dateFrom: string, dateTo: string): string[] {
@@ -30,6 +32,68 @@ function getSafeDateRange(dateFrom: string, dateTo: string): string[] {
     throw new ActionError(
       err instanceof Error ? err.message : "Rentang tanggal izin tidak valid."
     );
+  }
+}
+
+async function syncApprovedLeaveAttendances(
+  tx: Prisma.TransactionClient,
+  args: {
+    schoolId: string;
+    studentId: string;
+    enrollmentId: string;
+    dateRange: readonly string[];
+    attendanceStatus: "SICK" | "PERMIT";
+    reason: string;
+    recordedById: string;
+  }
+): Promise<void> {
+  if (args.dateRange.length === 0) return;
+
+  const datesUtc = args.dateRange.map((dateKey) => parseDateKeyToUtcDate(dateKey));
+  const existingRows = await tx.attendance.findMany({
+    where: {
+      schoolId: args.schoolId,
+      studentId: args.studentId,
+      date: { in: datesUtc },
+    },
+    select: { id: true, date: true },
+  });
+
+  const existingDateKeys = new Set(
+    existingRows.map((row) => formatUtcDateKey(row.date))
+  );
+
+  if (existingRows.length > 0) {
+    await tx.attendance.updateMany({
+      where: { id: { in: existingRows.map((row) => row.id) } },
+      data: {
+        enrollmentId: args.enrollmentId,
+        status: args.attendanceStatus,
+        note: args.reason,
+        source: "LEAVE_REQUEST",
+        recordedById: args.recordedById,
+      },
+    });
+  }
+
+  const missingDates = args.dateRange
+    .filter((dateKey) => !existingDateKeys.has(dateKey))
+    .map((dateKey) => parseDateKeyToUtcDate(dateKey));
+
+  if (missingDates.length > 0) {
+    await tx.attendance.createMany({
+      data: missingDates.map((dateUtc) => ({
+        schoolId: args.schoolId,
+        studentId: args.studentId,
+        enrollmentId: args.enrollmentId,
+        date: dateUtc,
+        status: args.attendanceStatus,
+        note: args.reason,
+        source: "LEAVE_REQUEST" as const,
+        recordedById: args.recordedById,
+      })),
+      skipDuplicates: true,
+    });
   }
 }
 
@@ -82,32 +146,15 @@ export const createLeaveRequestAction = createAnyPermissionAction([
       });
 
       if (shouldApprove) {
-        const attendanceStatus = parsedInput.type === "SICK" ? "SICK" : "PERMIT";
-        for (const dateKey of dateRange) {
-          const dateUtc = parseDateKeyToUtcDate(dateKey);
-          await tx.attendance.upsert({
-            where: {
-              studentId_date: { studentId: enrollment.studentId, date: dateUtc },
-            },
-            create: {
-              schoolId: ctx.schoolId,
-              studentId: enrollment.studentId,
-              enrollmentId: enrollment.id,
-              date: dateUtc,
-              status: attendanceStatus,
-              note: parsedInput.reason,
-              source: "LEAVE_REQUEST",
-              recordedById: ctx.userId,
-            },
-            update: {
-              enrollmentId: enrollment.id,
-              status: attendanceStatus,
-              note: parsedInput.reason,
-              source: "LEAVE_REQUEST",
-              recordedById: ctx.userId,
-            },
-          });
-        }
+        await syncApprovedLeaveAttendances(tx, {
+          schoolId: ctx.schoolId,
+          studentId: enrollment.studentId,
+          enrollmentId: enrollment.id,
+          dateRange,
+          attendanceStatus: parsedInput.type === "SICK" ? "SICK" : "PERMIT",
+          reason: parsedInput.reason,
+          recordedById: ctx.userId,
+        });
       }
       return leave.id;
     });
@@ -127,6 +174,7 @@ export const createLeaveRequestAction = createAnyPermissionAction([
       },
     });
 
+    revalidateTags([cacheTags.dashboard(ctx.schoolId)]);
     revalidatePath("/app/attendance");
     revalidatePath("/app/teaching");
     return { id: createdId, approved: shouldApprove };
@@ -188,32 +236,15 @@ export const reviewLeaveRequestAction = createAnyPermissionAction([
       });
 
       if (parsedInput.decision === "APPROVED") {
-        const attendanceStatus = leave.type === "SICK" ? "SICK" : "PERMIT";
-        for (const dateKey of dateRange) {
-          const dateUtc = parseDateKeyToUtcDate(dateKey);
-          await tx.attendance.upsert({
-            where: {
-              studentId_date: { studentId: leave.studentId, date: dateUtc },
-            },
-            create: {
-              schoolId: ctx.schoolId,
-              studentId: leave.studentId,
-              enrollmentId: enrollment.id,
-              date: dateUtc,
-              status: attendanceStatus,
-              note: leave.reason,
-              source: "LEAVE_REQUEST",
-              recordedById: ctx.userId,
-            },
-            update: {
-              enrollmentId: enrollment.id,
-              status: attendanceStatus,
-              note: leave.reason,
-              source: "LEAVE_REQUEST",
-              recordedById: ctx.userId,
-            },
-          });
-        }
+        await syncApprovedLeaveAttendances(tx, {
+          schoolId: ctx.schoolId,
+          studentId: leave.studentId,
+          enrollmentId: enrollment.id,
+          dateRange,
+          attendanceStatus: leave.type === "SICK" ? "SICK" : "PERMIT",
+          reason: leave.reason,
+          recordedById: ctx.userId,
+        });
       }
     });
 
@@ -229,8 +260,8 @@ export const reviewLeaveRequestAction = createAnyPermissionAction([
       },
     });
 
+    revalidateTags([cacheTags.dashboard(ctx.schoolId)]);
     revalidatePath("/app/attendance");
     revalidatePath("/app/teaching");
-    revalidatePath("/app");
     return { id: leave.id, decision: parsedInput.decision };
   });

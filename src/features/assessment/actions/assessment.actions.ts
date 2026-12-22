@@ -11,6 +11,7 @@ import {
   resolveScopedObjectiveAndParallelIds,
   updateAssessmentWithOptionalSync,
 } from "@/features/assessment/services/assessment-blueprint.service";
+import { persistAssessmentScoreBatch } from "@/features/assessment/services/score-batch.service";
 import { parseDateKeyToUtc } from "@/features/assessment/utils/policy-resolver";
 import { emptyToNull } from "@/lib/utils";
 import {
@@ -206,48 +207,15 @@ export const saveAssessmentScoresAction = createAnyPermissionAction([
         enrollmentMap.get(entry.enrollmentId) === entry.studentId
     );
 
+    if (validEntries.length === 0) {
+      return { savedCount: 0 };
+    }
+
     await prisma.$transaction(async (tx) => {
-      for (const entry of validEntries) {
-        const hasValue =
-          entry.score !== null ||
-          entry.qualitative !== null ||
-          entry.remedialScore !== null ||
-          entry.isExcused;
-
-        if (!hasValue) {
-          await tx.assessmentScore.deleteMany({
-            where: { assessmentId: entry.assessmentId, studentId: entry.studentId },
-          });
-          continue;
-        }
-
-        await tx.assessmentScore.upsert({
-          where: {
-            assessmentId_studentId: {
-              assessmentId: entry.assessmentId,
-              studentId: entry.studentId,
-            },
-          },
-          create: {
-            assessmentId: entry.assessmentId,
-            studentId: entry.studentId,
-            enrollmentId: entry.enrollmentId,
-            score: entry.score,
-            qualitative: entry.qualitative,
-            remedialScore: entry.remedialScore,
-            isExcused: entry.isExcused,
-            gradedById: ctx.userId,
-          },
-          update: {
-            enrollmentId: entry.enrollmentId,
-            score: entry.score,
-            qualitative: entry.qualitative,
-            remedialScore: entry.remedialScore,
-            isExcused: entry.isExcused,
-            gradedById: ctx.userId,
-          },
-        });
-      }
+      await persistAssessmentScoreBatch(tx, {
+        entries: validEntries,
+        gradedById: ctx.userId,
+      });
     });
 
     await recordAuditLog({

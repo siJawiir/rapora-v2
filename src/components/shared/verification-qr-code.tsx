@@ -20,7 +20,7 @@ export function VerificationQrCode({
   return (
     <div className={cn("inline-flex flex-col items-center gap-1", className)}>
       <div className="rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs print:border-slate-300 print:shadow-none">
-        <QRCodeSVG value={value} size={size} level="M" includeMargin={false} />
+        <QRCodeSVG value={value} size={size} level="M" marginSize={0} />
       </div>
       {label ? (
         <span className="max-w-28 truncate text-[9px] font-medium text-slate-600">

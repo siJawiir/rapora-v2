@@ -8,10 +8,10 @@ export interface StoredDraft<T = unknown> {
 }
 
 export interface FormDraftState {
-  spmbDrafts: Record<string, StoredDraft>;
-  assessmentDrafts: Record<string, StoredDraft>;
-  attendanceDrafts: Record<string, StoredDraft>;
-  reportCardDrafts: Record<string, StoredDraft>;
+  spmbDrafts: Partial<Record<string, StoredDraft>>;
+  assessmentDrafts: Partial<Record<string, StoredDraft>>;
+  attendanceDrafts: Partial<Record<string, StoredDraft>>;
+  reportCardDrafts: Partial<Record<string, StoredDraft>>;
   saveDraft: (
     bucket: "spmbDrafts" | "assessmentDrafts" | "attendanceDrafts" | "reportCardDrafts",
     key: string,

@@ -96,6 +96,14 @@ export const createCocurricularActivitySchema = z.object({
 
 export type CocurricularFormValues = z.infer<typeof createCocurricularActivitySchema>;
 
+export const updateCocurricularActivitySchema = createCocurricularActivitySchema.extend({
+  id: z.uuid(),
+});
+
+export type UpdateCocurricularActivityInput = z.infer<
+  typeof updateCocurricularActivitySchema
+>;
+
 export const deleteCocurricularActivitySchema = z.object({
   id: z.uuid(),
 });

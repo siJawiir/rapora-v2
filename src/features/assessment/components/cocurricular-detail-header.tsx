@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InputOption } from "@/components/ui/input-option";
 import type {
@@ -16,6 +16,7 @@ interface CocurricularDetailHeaderProps {
   activeClassId: string;
   canManage: boolean;
   onSelectClass: (classGroupId: string) => void;
+  onEdit: () => void;
   onDelete: () => void;
   onBackToList: () => void;
 }
@@ -28,6 +29,7 @@ export function CocurricularDetailHeader({
   activeClassId,
   canManage,
   onSelectClass,
+  onEdit,
   onDelete,
   onBackToList,
 }: CocurricularDetailHeaderProps): React.JSX.Element {
@@ -56,7 +58,9 @@ export function CocurricularDetailHeader({
           <div className="w-44">
             <InputOption
               value={activeClassId}
-              onValueChange={(id) => { if (id) onSelectClass(id); }}
+              onValueChange={(id) => {
+                if (id) onSelectClass(id);
+              }}
               options={classGroups.map((c) => ({ value: c.id, label: c.name }))}
               clearable={false}
               searchable={false}
@@ -65,15 +69,26 @@ export function CocurricularDetailHeader({
           </div>
         ) : null}
         {canManage ? (
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            onClick={onDelete}
-            aria-label="Hapus kegiatan"
-          >
-            <Trash2 className="size-4 text-destructive" />
-          </Button>
+          <>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              onClick={onEdit}
+              aria-label="Edit kegiatan"
+            >
+              <Pencil className="size-4 text-muted-foreground" />
+            </Button>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              onClick={onDelete}
+              aria-label="Hapus kegiatan"
+            >
+              <Trash2 className="size-4 text-destructive" />
+            </Button>
+          </>
         ) : null}
       </div>
     </div>

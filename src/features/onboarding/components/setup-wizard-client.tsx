@@ -1,13 +1,8 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, BookOpen, School, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
-import { z } from "zod";
-import { FormInputOption } from "@/components/forms/form-input-option";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -16,22 +11,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { EducationLevelValue } from "@/config/education-levels";
-import { applySchoolPresetAction } from "@/features/onboarding/actions/setup.actions";
-import { LevelSelectorGrid } from "@/features/onboarding/components/level-selector-grid";
-import { useAppAction } from "@/hooks/use-app-action";
+import { SetupPresetCard } from "@/features/onboarding/components/setup-preset-card";
 import type { ReadinessStep } from "@/types/school.types";
-
-const CURRICULUM_OPTIONS = [
-  { value: "KURIKULUM_NASIONAL", label: "Kurikulum Nasional" },
-  { value: "KURIKULUM_2013", label: "Kurikulum 2013" },
-];
-
-const setupPresetSchema = z.object({
-  level: z.string().min(1),
-  curriculumType: z.enum(["KURIKULUM_NASIONAL", "KURIKULUM_2013"]),
-});
-
-type SetupPresetFormValues = z.infer<typeof setupPresetSchema>;
 
 interface SetupWizardClientProps {
   schoolName: string;
@@ -46,84 +27,13 @@ export function SetupWizardClient({
   initialCurriculum,
   checklist,
 }: SetupWizardClientProps): React.JSX.Element {
-  const methods = useForm<SetupPresetFormValues>({
-    resolver: zodResolver(setupPresetSchema),
-    defaultValues: {
-      level: initialLevel,
-      curriculumType: initialCurriculum,
-    },
-  });
-
-  const selectedLevel = useWatch({
-    control: methods.control,
-    name: "level",
-  }) as EducationLevelValue;
-
-  const applyMutation = useAppAction({
-    action: applySchoolPresetAction,
-    refreshRouter: true,
-    successMessage: (_data, vars) =>
-      `Preset jenjang ${vars.level} berhasil diterapkan ke Master Sekolah.`,
-  });
-
-  function onSubmit(values: SetupPresetFormValues): void {
-    applyMutation.mutate({
-      level: values.level as EducationLevelValue,
-      curriculumType: values.curriculumType,
-    });
-  }
-
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <School className="size-4 text-primary" />
-            Terapkan / Perbarui Preset Jenjang ({schoolName})
-          </CardTitle>
-          <CardDescription>
-            Menambahkan Tingkat/Fase, Master Mapel, dan Kebijakan Nilai preset
-            yang belum ada tanpa menghapus data yang sudah Anda ubah.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FormProvider {...methods}>
-            <form
-              onSubmit={(e) => void methods.handleSubmit(onSubmit)(e)}
-              className="space-y-5"
-            >
-              <LevelSelectorGrid
-                value={selectedLevel}
-                onChange={(lvl) => {
-                  methods.setValue("level", lvl, { shouldDirty: true });
-                }}
-              />
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-                <div className="w-full sm:w-64">
-                  <FormInputOption<SetupPresetFormValues>
-                    name="curriculumType"
-                    leftIcon={<BookOpen className="size-4 text-primary" />}
-                    options={CURRICULUM_OPTIONS}
-                    placeholder="Pilih kurikulum"
-                    searchable={false}
-                    clearable={false}
-                  />
-                </div>
-
-                <Button type="submit" disabled={applyMutation.isPending}>
-                  <Sparkles className="size-4" />
-                  <span>
-                    {applyMutation.isPending
-                      ? "Menerapkan..."
-                      : "Terapkan Preset Jenjang"}
-                  </span>
-                </Button>
-              </div>
-            </form>
-          </FormProvider>
-        </CardContent>
-      </Card>
+      <SetupPresetCard
+        schoolName={schoolName}
+        initialLevel={initialLevel}
+        initialCurriculum={initialCurriculum}
+      />
 
       <Card>
         <CardHeader>

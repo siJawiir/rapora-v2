@@ -1,12 +1,14 @@
 import type {
   AttendanceClassOption,
-  AttendanceMonthOption,
   AttendancePageData,
   DailyAttendanceRowItem,
   LeaveRequestItem,
 } from "@/features/attendance/types/attendance.types";
 import {
-  buildClassRecapRows,
+  buildAcademicMonthOptions,
+  buildClassRecapRowsFromGroups,
+} from "@/features/attendance/utils/attendance-recap";
+import {
   formatUtcDateKey,
   getMonthDateRangeUtc,
   parseDateKeyToUtcDate,
@@ -21,58 +23,20 @@ export type {
   LeaveRequestItem,
 } from "@/features/attendance/types/attendance.types";
 
-const MONTH_NAMES_ID = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-] as const;
-
-function buildAcademicMonthOptions(
-  startYear: number,
-  currentMonthKey: string
-): AttendanceMonthOption[] {
-  const options: AttendanceMonthOption[] = [
-    { value: "ALL", label: "Semua Bulan (Tahun Ajaran)" },
-  ];
-  const seen = new Set<string>(["ALL"]);
-  for (let offset = 0; offset < 12; offset++) {
-    const monthIndex = (6 + offset) % 12;
-    const year = monthIndex >= 6 ? startYear : startYear + 1;
-    const key = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
-    seen.add(key);
-    options.push({ value: key, label: `${MONTH_NAMES_ID[monthIndex]} ${year}` });
-  }
-  if (currentMonthKey !== "ALL" && !seen.has(currentMonthKey)) {
-    const [y, m] = currentMonthKey.split("-").map(Number);
-    if (y && m >= 1 && m <= 12) {
-      options.push({
-        value: currentMonthKey,
-        label: `${MONTH_NAMES_ID[m - 1]} ${y}`,
-      });
-    }
-  }
-  return options;
-}
+export type AttendanceTab = "daily" | "leaves" | "recap";
 
 async function fetchClassAttendanceDetails(args: {
   schoolId: string;
   classGroupId: string;
   dateKey: string;
   monthKey: string;
+  activeTab: AttendanceTab;
 }): Promise<{
   dailyRows: DailyAttendanceRowItem[];
   hasSavedAnyDaily: boolean;
   recapRows: AttendancePageData["recapRows"];
   leaveRequests: LeaveRequestItem[];
+  pendingLeavesCount: number;
 }> {
   const enrollments = await prisma.enrollment.findMany({
     where: {
@@ -90,50 +54,78 @@ async function fetchClassAttendanceDetails(args: {
   const dateUtc = parseDateKeyToUtcDate(args.dateKey);
   const monthRange = getMonthDateRangeUtc(args.monthKey);
 
-  const [dailyAttendances, approvedLeavesToday, recapAttendances, rawLeaves] =
-    await Promise.all([
-      prisma.attendance.findMany({
-        where: {
-          schoolId: args.schoolId,
-          date: dateUtc,
-          enrollment: { classGroupId: args.classGroupId, status: "ACTIVE" },
-        },
-        select: { studentId: true, status: true, note: true, source: true },
-      }),
-      studentIds.length > 0
-        ? prisma.leaveRequest.findMany({
+  const pendingLeavesCountPromise =
+    studentIds.length > 0
+      ? prisma.leaveRequest.count({
+          where: {
+            schoolId: args.schoolId,
+            studentId: { in: studentIds },
+            status: "PENDING",
+          },
+        })
+      : Promise.resolve(0);
+
+  const dailyPromise =
+    args.activeTab === "daily"
+      ? Promise.all([
+          prisma.attendance.findMany({
             where: {
               schoolId: args.schoolId,
-              studentId: { in: studentIds },
-              status: "APPROVED",
-              dateFrom: { lte: dateUtc },
-              dateTo: { gte: dateUtc },
+              date: dateUtc,
+              enrollment: { classGroupId: args.classGroupId, status: "ACTIVE" },
             },
-            select: { studentId: true },
-          })
-        : Promise.resolve([]),
-      prisma.attendance.findMany({
-        where: {
-          schoolId: args.schoolId,
-          enrollment: { classGroupId: args.classGroupId, status: "ACTIVE" },
-          ...(monthRange
-            ? { date: { gte: monthRange.start, lt: monthRange.endExclusive } }
-            : {}),
-        },
-        select: { studentId: true, status: true },
-      }),
-      studentIds.length > 0
-        ? prisma.leaveRequest.findMany({
-            where: { schoolId: args.schoolId, studentId: { in: studentIds } },
-            include: {
-              student: { select: { id: true, fullName: true, nis: true } },
-              requestedBy: { select: { name: true } },
-              reviewedBy: { select: { name: true } },
-            },
-            orderBy: { createdAt: "desc" },
-            take: 60,
-          })
-        : Promise.resolve([]),
+            select: { studentId: true, status: true, note: true, source: true },
+          }),
+          studentIds.length > 0
+            ? prisma.leaveRequest.findMany({
+                where: {
+                  schoolId: args.schoolId,
+                  studentId: { in: studentIds },
+                  status: "APPROVED",
+                  dateFrom: { lte: dateUtc },
+                  dateTo: { gte: dateUtc },
+                },
+                select: { studentId: true },
+              })
+            : Promise.resolve([]),
+        ])
+      : Promise.resolve([[], []] as const);
+
+  const recapPromise =
+    args.activeTab === "recap"
+      ? prisma.attendance.groupBy({
+          by: ["studentId", "status"],
+          where: {
+            schoolId: args.schoolId,
+            enrollment: { classGroupId: args.classGroupId, status: "ACTIVE" },
+            ...(monthRange
+              ? { date: { gte: monthRange.start, lt: monthRange.endExclusive } }
+              : {}),
+          },
+          _count: { _all: true },
+        })
+      : Promise.resolve([]);
+
+  const leavesPromise =
+    args.activeTab === "leaves" && studentIds.length > 0
+      ? prisma.leaveRequest.findMany({
+          where: { schoolId: args.schoolId, studentId: { in: studentIds } },
+          include: {
+            student: { select: { id: true, fullName: true, nis: true } },
+            requestedBy: { select: { name: true } },
+            reviewedBy: { select: { name: true } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 60,
+        })
+      : Promise.resolve([]);
+
+  const [pendingLeavesCount, [dailyAttendances, approvedLeavesToday], recapGroups, rawLeaves] =
+    await Promise.all([
+      pendingLeavesCountPromise,
+      dailyPromise,
+      recapPromise,
+      leavesPromise,
     ]);
 
   const dailyByStudent = new Map(dailyAttendances.map((d) => [d.studentId, d]));
@@ -156,7 +148,10 @@ async function fetchClassAttendanceDetails(args: {
       };
     }),
     hasSavedAnyDaily: dailyAttendances.length > 0,
-    recapRows: buildClassRecapRows(enrollments, recapAttendances),
+    recapRows:
+      args.activeTab === "recap"
+        ? buildClassRecapRowsFromGroups(enrollments, recapGroups)
+        : [],
     leaveRequests: rawLeaves.map((lv) => ({
       id: lv.id,
       studentId: lv.studentId,
@@ -173,6 +168,7 @@ async function fetchClassAttendanceDetails(args: {
       reviewNote: lv.reviewNote,
       createdAt: lv.createdAt.toISOString(),
     })),
+    pendingLeavesCount,
   };
 }
 
@@ -183,6 +179,7 @@ export async function getAttendancePageData(args: {
   selectedClassGroupId?: string | null;
   dateKey: string;
   monthKey: string;
+  activeTab?: AttendanceTab;
   homeroomClassGroupIds: readonly string[];
   canReadAll: boolean;
 }): Promise<AttendancePageData> {
@@ -242,6 +239,7 @@ export async function getAttendancePageData(args: {
       hasSavedAnyDaily: false,
       recapRows: [],
       leaveRequests: [],
+      pendingLeavesCount: 0,
     };
   }
 
@@ -250,6 +248,7 @@ export async function getAttendancePageData(args: {
     classGroupId: activeClassGroup.id,
     dateKey: args.dateKey,
     monthKey: args.monthKey,
+    activeTab: args.activeTab ?? "daily",
   });
 
   return {

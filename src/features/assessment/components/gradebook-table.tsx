@@ -51,12 +51,12 @@ export function GradebookTable({
   onDeleteAssessment,
 }: GradebookTableProps): React.JSX.Element {
   return (
-    <Card className="overflow-hidden">
+    <Card padding="none" className="overflow-hidden">
       <Scrollable orientation="horizontal">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="sticky left-0 z-20 min-w-52 bg-muted/80 backdrop-blur-xs">
+              <TableHead className="sticky left-0 z-20 max-w-[144px] min-w-[136px] bg-muted/90 backdrop-blur-xs sm:max-w-none sm:min-w-52">
                 Siswa ({students.length})
               </TableHead>
               {assessments.map((col) => (
@@ -68,7 +68,7 @@ export function GradebookTable({
                   onDelete={onDeleteAssessment}
                 />
               ))}
-              <TableHead className="sticky right-0 z-20 min-w-36 bg-muted/80 text-right backdrop-blur-xs">
+              <TableHead className="min-w-36 bg-muted/90 text-right backdrop-blur-xs md:sticky md:right-0 md:z-20">
                 Nilai Akhir Live
               </TableHead>
             </TableRow>

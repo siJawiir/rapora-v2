@@ -88,6 +88,7 @@ export default async function AttendancePage({
     selectedClassGroupId: query.classId,
     dateKey,
     monthKey,
+    activeTab,
     homeroomClassGroupIds: ctx.homeroomClassGroupIds ?? [],
     canReadAll,
   });

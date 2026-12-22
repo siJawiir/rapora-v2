@@ -1,3 +1,5 @@
+import { getTodayDateKeyInTz } from "@/lib/date-tz";
+
 export type AttendanceStatusValue =
   | "PRESENT"
   | "SICK"
@@ -115,7 +117,7 @@ function pad2(n: number): string {
 }
 
 export function getTodayDateKey(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  return getTodayDateKeyInTz(undefined, now);
 }
 
 export function isValidDateKey(value: string | undefined | null): value is string {
