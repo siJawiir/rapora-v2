@@ -4,6 +4,7 @@ import {
   History,
   School,
   Shield,
+  Sparkles,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -25,6 +26,7 @@ export const SETTINGS_HUB_PERMISSIONS: readonly Permission[] = [
   PERMISSIONS.USERS_MANAGE,
   PERMISSIONS.ROLES_MANAGE,
   PERMISSIONS.AUDIT_READ,
+  PERMISSIONS.AI_MANAGE,
 ];
 
 export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
@@ -81,6 +83,18 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     title: "Audit Log Aktivitas",
     description: "Jejak perubahan data penting beserta pelaku dan waktunya.",
     requiredPermissions: [PERMISSIONS.AUDIT_READ],
+  },
+  {
+    href: "/app/settings/ai",
+    icon: Sparkles,
+    title: "Pengaturan & Kuota AI",
+    description:
+      "Atur nada bahasa narasi AI, batas kuota bulanan, serta pantau token & latensi AI.",
+    requiredPermissions: [
+      PERMISSIONS.AI_MANAGE,
+      PERMISSIONS.SETTINGS_MANAGE,
+      PERMISSIONS.SCHOOL_MANAGE,
+    ],
   },
 ];
 

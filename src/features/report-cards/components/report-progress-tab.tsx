@@ -1,15 +1,17 @@
 "use client";
 
-import { FileCheck2 } from "lucide-react";
+import { FileCheck2, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/feedback/empty-state";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ListSearchInput } from "@/components/ui/pagination-bar";
 import { transitionReportCardsAction } from "@/features/report-cards/actions/report-workflow.actions";
 import { ReportCardEditorDialog } from "@/features/report-cards/components/report-card-editor-dialog";
 import { ReportCardRow } from "@/features/report-cards/components/report-card-row";
+import { ReportQaDialog } from "@/features/report-cards/components/report-qa-dialog";
 import { ReportSubjectStrip } from "@/features/report-cards/components/report-subject-strip";
 import { ReportWorkflowBanner } from "@/features/report-cards/components/report-workflow-banner";
 import type {
@@ -66,6 +68,7 @@ export function ReportProgressTab({
   const [search, setSearch] = useState("");
   const [showSubjects, setShowSubjects] = useState(() => cards.length === 0);
   const [editingCard, setEditingCard] = useState<ReportCardItem | null>(null);
+  const [qaOpen, setQaOpen] = useState(false);
 
   const filteredCards = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -139,8 +142,18 @@ export function ReportProgressTab({
         />
       ) : (
         <Card className="overflow-hidden">
-          <CardHeader className="border-b border-border p-3.5 sm:p-4">
+          <CardHeader className="flex flex-col gap-2.5 border-b border-border p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
             <ListSearchInput value={search} onChange={setSearch} placeholder="Cari nama atau NIS siswa..." totalCount={filteredCards.length} />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => { setQaOpen(true); }}
+              className="gap-1.5 self-start text-xs sm:self-auto"
+            >
+              <Sparkles className="size-3.5 text-primary" />
+              <span>AI QA Check Rapor</span>
+            </Button>
           </CardHeader>
           <CardContent className="divide-y divide-border/70 p-0">
             {filteredCards.map((card, idx) => (
@@ -153,6 +166,8 @@ export function ReportProgressTab({
       {editingCard ? (
         <ReportCardEditorDialog key={editingCard.id} open={Boolean(editingCard)} onOpenChange={(next) => { if (!next) setEditingCard(null); }} card={editingCard} />
       ) : null}
+
+      <ReportQaDialog open={qaOpen} onOpenChange={setQaOpen} cards={cards} onEditStudentCard={setEditingCard} />
     </div>
   );
 }

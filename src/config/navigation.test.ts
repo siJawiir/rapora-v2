@@ -20,9 +20,12 @@ describe("RBAC navigation feature mapping", () => {
     expect(hrefs).toContain("/app/setup");
     expect(hrefs).toContain("/app/admissions");
     expect(hrefs).toContain("/app/settings");
-    expect(filterSettingsNav(perms)).toHaveLength(6);
+    expect(filterSettingsNav(perms)).toHaveLength(7);
     expect(filterSettingsNav(perms).map((s) => s.href)).toContain(
       "/app/settings/roles"
+    );
+    expect(filterSettingsNav(perms).map((s) => s.href)).toContain(
+      "/app/settings/ai"
     );
     expect(filterBottomNav(perms)).toHaveLength(5);
   });

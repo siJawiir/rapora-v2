@@ -1,5 +1,4 @@
 import {
-  BarChart3,
   Settings,
   Users,
 } from "lucide-react";
@@ -24,17 +23,6 @@ const MODULE_META = {
     requiredPermissions: [PERMISSIONS.STUDENT_READ, PERMISSIONS.STUDENT_MANAGE],
     description:
       "Profil siswa 360°, penempatan rombel, relasi kakak-adik ke wali murid, impor Excel/Dapodik, dan migrasi data v1.",
-  },
-  analytics: {
-    title: "Analitik Sekolah & AI Suite",
-    phase: "Fase 5 & 8",
-    icon: BarChart3,
-    requiredPermissions: [
-      PERMISSIONS.ANALYTICS_SCHOOL,
-      PERMISSIONS.ANALYTICS_OWN,
-    ],
-    description:
-      "Early warning siswa berisiko, distribusi nilai, ketercapaian TP/KD, QA check rapor, dan asisten analitik berbasis DeepSeek.",
   },
   settings: {
     title: "Pengaturan Sekolah & Master Data",
