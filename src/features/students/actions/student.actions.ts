@@ -5,6 +5,7 @@ import {
   addStudentGuardianSchema,
   upsertStudentSchema,
 } from "@/features/students/schemas/student.schemas";
+import { maskNikValue } from "@/lib/nik-mask";
 import { emptyToNull } from "@/lib/utils";
 import {
   ActionError,
@@ -54,6 +55,9 @@ export const upsertStudentAction = createPermissionAction(
     const nikHash = parsedInput.nik
       ? hashBlindIndex(parsedInput.nik)
       : undefined;
+    const nikMasked = parsedInput.nik
+      ? maskNikValue(parsedInput.nik)
+      : undefined;
 
     await assertUniqueStudentIds(ctx.schoolId, nis, nisn, parsedInput.id);
 
@@ -82,7 +86,9 @@ export const upsertStudentAction = createPermissionAction(
         where: { id: existing.id },
         data: {
           ...basePayload,
-          ...(nikEncrypted !== undefined ? { nikEncrypted, nikHash } : {}),
+          ...(nikEncrypted !== undefined
+            ? { nikEncrypted, nikHash, nikMasked }
+            : {}),
         },
       });
 
@@ -107,6 +113,7 @@ export const upsertStudentAction = createPermissionAction(
           ...basePayload,
           nikEncrypted: nikEncrypted ?? null,
           nikHash: nikHash ?? null,
+          nikMasked: nikMasked ?? null,
           entryDate: new Date(),
         },
       });

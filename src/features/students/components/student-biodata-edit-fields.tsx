@@ -1,6 +1,7 @@
 "use client";
 
 import { Controller, useFormContext } from "react-hook-form";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { InputOption } from "@/components/ui/input-option";
 import { Textarea } from "@/components/ui/textarea";
@@ -76,11 +77,18 @@ export function StudentBiodataEditFields({
               placeholder="Kota / Kabupaten"
               className="h-8 text-sm"
             />
-            <Input
-              {...register("birthDate")}
-              type="date"
-              aria-invalid={Boolean(errors.birthDate)}
-              className="h-8 text-sm tabular-nums"
+            <Controller
+              name="birthDate"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  size="sm"
+                  value={field.value}
+                  onChange={field.onChange}
+                  invalid={Boolean(errors.birthDate)}
+                  placeholder="Pilih tanggal lahir"
+                />
+              )}
             />
             {errors.birthDate?.message && (
               <p className="text-xs text-destructive">

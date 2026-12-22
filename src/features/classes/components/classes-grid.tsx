@@ -11,6 +11,7 @@ import { ClassesTableView } from "@/features/classes/components/classes-table-vi
 import { ClassesToolbar } from "@/features/classes/components/classes-toolbar";
 import type { ClassGroupCardItem } from "@/features/classes/schemas/class.schemas";
 import { useClientPagination } from "@/hooks/use-client-pagination";
+import { useUiPreferencesStore } from "@/stores/ui-preferences-store";
 
 interface ClassesGridProps {
   academicYearId: string;
@@ -30,7 +31,8 @@ export function ClassesGrid({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ClassGroupCardItem | null>(null);
   const [selectedGradeId, setSelectedGradeId] = useState<string>("ALL");
-  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+  const viewMode = useUiPreferencesStore((s) => s.classesViewMode);
+  const setViewMode = useUiPreferencesStore((s) => s.setClassesViewMode);
 
   const gradeFiltered = useMemo(() => {
     if (selectedGradeId === "ALL") return classGroups;
@@ -135,7 +137,7 @@ export function ClassesGrid({
               pageSizeOptions={[9, 18, 36]}
               onPageChange={setPage}
               onPageSizeChange={setPageSize}
-              className="rounded-xl border border-border"
+              className="overflow-hidden rounded-[28px] border border-border"
             />
           )}
         </>

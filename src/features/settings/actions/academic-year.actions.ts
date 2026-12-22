@@ -10,6 +10,7 @@ import {
   createAnyPermissionAction,
 } from "@/server/actions/safe-action";
 import { PERMISSIONS } from "@/server/authz/permissions";
+import { cacheTags, revalidateTags } from "@/server/cache/tags";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
 
 const ACADEMIC_YEAR_PERMISSIONS = [
@@ -94,7 +95,11 @@ export const createAcademicYearAction = createAnyPermissionAction(
       after: { name: created.name, curriculumType: created.curriculumType },
     });
 
-    revalidatePath("/app", "layout");
+    revalidateTags([
+      cacheTags.periods(ctx.schoolId),
+      cacheTags.dashboard(ctx.schoolId),
+    ]);
+    revalidatePath("/app/settings/academic-years");
     return { id: created.id };
   });
 
@@ -137,6 +142,10 @@ export const activateTermAction = createAnyPermissionAction(
       entityId: term.id,
     });
 
-    revalidatePath("/app", "layout");
+    revalidateTags([
+      cacheTags.periods(ctx.schoolId),
+      cacheTags.dashboard(ctx.schoolId),
+    ]);
+    revalidatePath("/app/settings/academic-years");
     return { id: term.id };
   });

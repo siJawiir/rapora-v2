@@ -3,6 +3,7 @@ import type {
   TeachingAssignmentCardItem,
   TeachingHubData,
 } from "@/features/teaching/types/teaching.types";
+import { getTodayDateKeyInTz, parseDateKeyToUtc } from "@/lib/date-tz";
 import { prisma } from "@/server/db/prisma";
 
 export type {
@@ -11,9 +12,70 @@ export type {
   TeachingHubData,
 } from "@/features/teaching/types/teaching.types";
 
-function getTodayUtcMidnight(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+async function fetchHomeroomBadgeCounts(
+  schoolId: string,
+  homeroomIds: string[],
+  todayUtc: Date
+): Promise<{
+  attendanceByClass: Map<string, number>;
+  pendingLeavesByClass: Map<string, number>;
+}> {
+  const attendanceByClass = new Map<string, number>();
+  const pendingLeavesByClass = new Map<string, number>();
+  if (homeroomIds.length === 0) {
+    return { attendanceByClass, pendingLeavesByClass };
+  }
+
+  const [attendanceRows, pendingLeaveRows] = await Promise.all([
+    prisma.attendance.findMany({
+      where: {
+        schoolId,
+        date: todayUtc,
+        enrollment: { classGroupId: { in: homeroomIds }, status: "ACTIVE" },
+      },
+      select: { enrollment: { select: { classGroupId: true } } },
+    }),
+    prisma.leaveRequest.findMany({
+      where: {
+        schoolId,
+        status: "PENDING",
+        student: {
+          enrollments: {
+            some: { classGroupId: { in: homeroomIds }, status: "ACTIVE" },
+          },
+        },
+      },
+      select: {
+        student: {
+          select: {
+            enrollments: {
+              where: { classGroupId: { in: homeroomIds }, status: "ACTIVE" },
+              select: { classGroupId: true },
+            },
+          },
+        },
+      },
+    }),
+  ]);
+
+  for (const row of attendanceRows) {
+    const classId = row.enrollment.classGroupId;
+    attendanceByClass.set(classId, (attendanceByClass.get(classId) ?? 0) + 1);
+  }
+
+  for (const leave of pendingLeaveRows) {
+    const classIds = new Set(
+      leave.student.enrollments.map((en) => en.classGroupId)
+    );
+    for (const classId of classIds) {
+      pendingLeavesByClass.set(
+        classId,
+        (pendingLeavesByClass.get(classId) ?? 0) + 1
+      );
+    }
+  }
+
+  return { attendanceByClass, pendingLeavesByClass };
 }
 
 export async function getTeachingHubData(args: {
@@ -23,7 +85,7 @@ export async function getTeachingHubData(args: {
   staffId?: string | null;
   canViewAll: boolean;
 }): Promise<TeachingHubData> {
-  const todayUtc = getTodayUtcMidnight();
+  const todayUtc = parseDateKeyToUtc(getTodayDateKeyInTz());
 
   const [rawHomerooms, rawAssignments, objectiveGroups] = await Promise.all([
     args.staffId
@@ -84,38 +146,23 @@ export async function getTeachingHubData(args: {
     }),
   ]);
 
-  const homeroomClasses: HomeroomClassCardItem[] = await Promise.all(
-    rawHomerooms.map(async (cls) => {
-      const [todayRecordedCount, pendingLeaveCount] = await Promise.all([
-        prisma.attendance.count({
-          where: {
-            schoolId: args.schoolId,
-            date: todayUtc,
-            enrollment: { classGroupId: cls.id, status: "ACTIVE" },
-          },
-        }),
-        prisma.leaveRequest.count({
-          where: {
-            schoolId: args.schoolId,
-            status: "PENDING",
-            student: {
-              enrollments: { some: { classGroupId: cls.id, status: "ACTIVE" } },
-            },
-          },
-        }),
-      ]);
-      return {
-        id: cls.id,
-        name: cls.name,
-        gradeLevelName: cls.gradeLevel.name,
-        phase: cls.gradeLevel.phase,
-        studentCount: cls._count.enrollments,
-        assignmentCount: cls._count.teachingAssignments,
-        todayRecordedCount,
-        pendingLeaveCount,
-      };
-    })
-  );
+  const { attendanceByClass, pendingLeavesByClass } =
+    await fetchHomeroomBadgeCounts(
+      args.schoolId,
+      rawHomerooms.map((c) => c.id),
+      todayUtc
+    );
+
+  const homeroomClasses: HomeroomClassCardItem[] = rawHomerooms.map((cls) => ({
+    id: cls.id,
+    name: cls.name,
+    gradeLevelName: cls.gradeLevel.name,
+    phase: cls.gradeLevel.phase,
+    studentCount: cls._count.enrollments,
+    assignmentCount: cls._count.teachingAssignments,
+    todayRecordedCount: attendanceByClass.get(cls.id) ?? 0,
+    pendingLeaveCount: pendingLeavesByClass.get(cls.id) ?? 0,
+  }));
 
   const objCountMap = new Map(
     objectiveGroups.map((g) => [`${g.subjectId}:${g.gradeLevelId}`, g._count._all])

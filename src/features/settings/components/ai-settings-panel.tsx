@@ -91,7 +91,7 @@ export function AiSettingsPanel({
       <FormProvider {...methods}>
         <form
           onSubmit={(e) => void methods.handleSubmit(handleSave)(e)}
-          className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5"
+          className="space-y-4 rounded-[28px] border border-border bg-card p-5 sm:p-6 shadow-2xs"
         >
           <FormGroup
             label="Konfigurasi Asisten & Generator AI"

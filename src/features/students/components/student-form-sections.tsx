@@ -1,6 +1,7 @@
 "use client";
 
 import { Hash, MapPin, Phone, User } from "lucide-react";
+import { FormDatePicker } from "@/components/forms/form-date-picker";
 import { FormGroup } from "@/components/forms/form-group";
 import { FormInput } from "@/components/forms/form-input";
 import { FormInputOption } from "@/components/forms/form-input-option";
@@ -47,10 +48,10 @@ export function StudentFormSections({
           label="Tempat Lahir"
           placeholder="Kota / Kabupaten"
         />
-        <FormInput<UpsertStudentInput>
+        <FormDatePicker<UpsertStudentInput>
           name="birthDate"
-          type="date"
           label="Tanggal Lahir"
+          placeholder="Pilih tanggal lahir"
           required
         />
         <FormInputOption<UpsertStudentInput>

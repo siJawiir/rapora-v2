@@ -92,7 +92,7 @@ function InputOptionDropdown({
     );
   } else {
     listContent = (
-      <div className="space-y-0.5 p-1.5" role="listbox">
+      <div className="divide-y divide-border/40" role="listbox">
         {filtered.map((opt) => {
           const isSelected = value === opt.value;
           return (
@@ -106,10 +106,12 @@ function InputOptionDropdown({
                 if (!opt.disabled) onSelect(opt.value);
               }}
               className={cn(
-                "flex w-full items-center gap-2 rounded-full px-3 py-2 text-left text-xs transition-colors outline-none",
+                "flex w-full items-center gap-2.5 rounded-none px-4 py-2.5 text-left text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-primary/20 focus-visible:ring-inset",
+                !showSearch && "first:rounded-t-[23px]",
+                "last:rounded-b-[23px]",
                 opt.disabled
                   ? "cursor-not-allowed opacity-45"
-                  : "cursor-pointer hover:bg-muted",
+                  : "cursor-pointer hover:bg-muted/70",
                 isSelected &&
                   "bg-primary/10 font-semibold text-primary hover:bg-primary/15"
               )}
@@ -141,7 +143,7 @@ function InputOptionDropdown({
   return (
     <div className="flex flex-col">
       {showSearch && (
-        <div className="border-b border-border p-2">
+        <div className="border-b border-border/70 px-3 py-2.5">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <input

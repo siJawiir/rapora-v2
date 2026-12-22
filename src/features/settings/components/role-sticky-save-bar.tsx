@@ -2,6 +2,7 @@
 
 import { Check, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 
 interface RoleStickySaveBarProps {
   visible: boolean;
@@ -23,21 +24,23 @@ export function RoleStickySaveBar({
   if (!visible) return null;
 
   return (
-    <div className="sticky bottom-20 z-20 lg:bottom-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-card/95 px-4 py-3 shadow-lg backdrop-blur-md">
+    <StickyActionBar
+      floating
+      left={
         <div className="flex items-center gap-2.5">
           <span className="size-2 shrink-0 rounded-full bg-primary" />
-          <div className="space-y-0.5">
-            <p className="text-sm font-medium text-foreground">
-              Ada perubahan hak akses yang belum disimpan
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-foreground">
+              Perubahan hak akses belum disimpan
             </p>
             <p className="text-xs text-muted-foreground tabular-nums">
               {activeCount} izin aktif
             </p>
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
+      }
+      right={
+        <>
           <Button
             type="button"
             size="sm"
@@ -61,8 +64,8 @@ export function RoleStickySaveBar({
             )}
             <span>{isPending ? "Menyimpan..." : "Simpan Perubahan"}</span>
           </Button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 }

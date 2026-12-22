@@ -71,7 +71,7 @@ export function MultiSelectChecklist({
               {emptyText}
             </p>
           ) : (
-            <div className="space-y-1 p-2">
+            <div className="divide-y divide-border/40">
               {filtered.map((item) => {
                 const checked = selectedSet.has(item.id);
                 return (
@@ -84,7 +84,7 @@ export function MultiSelectChecklist({
                       toggle(item.id);
                     }}
                     className={cn(
-                      "flex w-full cursor-pointer items-center gap-3 rounded-full px-3 py-2 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+                      "flex w-full cursor-pointer items-center gap-3 rounded-none px-4 py-2.5 text-left transition-colors outline-none first:rounded-t-[23px] last:rounded-b-[23px] focus-visible:ring-3 focus-visible:ring-primary/20 focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50",
                       checked
                         ? "bg-primary/10 text-foreground"
                         : "hover:bg-muted/60"

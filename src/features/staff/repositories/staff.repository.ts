@@ -1,14 +1,13 @@
 import type { StaffTableRow } from "@/features/staff/schemas/staff.schemas";
-import { decryptSensitive, maskNik } from "@/server/crypto/encryption";
+import { resolveNikPreview } from "@/lib/nik-mask";
+import { decryptSensitive } from "@/server/crypto/encryption";
 import { prisma } from "@/server/db/prisma";
 
-function safeMaskNik(encrypted: string | null): string {
-  if (!encrypted) return "-";
-  try {
-    return maskNik(decryptSensitive(encrypted));
-  } catch {
-    return "****************";
-  }
+function safeMaskNik(
+  nikMasked: string | null,
+  encrypted: string | null
+): string {
+  return resolveNikPreview(nikMasked, encrypted, decryptSensitive) ?? "-";
 }
 
 export async function getStaffList(schoolId: string): Promise<StaffTableRow[]> {
@@ -33,7 +32,7 @@ export async function getStaffList(schoolId: string): Promise<StaffTableRow[]> {
     backTitle: row.backTitle,
     nip: row.nip,
     nuptk: row.nuptk,
-    maskedNik: safeMaskNik(row.nikEncrypted),
+    maskedNik: safeMaskNik(row.nikMasked, row.nikEncrypted),
     gender: row.gender,
     phone: row.phone,
     email: row.email,

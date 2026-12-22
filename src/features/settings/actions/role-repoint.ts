@@ -47,25 +47,39 @@ export async function repointSchoolRoleReferences(
     select: { id: true, userId: true },
   });
 
-  for (const m of existingMemberships) {
-    const duplicate = await tx.membership.findUnique({
-      where: {
-        userId_schoolId_roleId: {
-          userId: m.userId,
-          schoolId,
-          roleId: toRoleId,
-        },
-      },
-      select: { id: true },
-    });
+  if (existingMemberships.length === 0) return;
 
-    if (duplicate) {
-      await tx.membership.delete({ where: { id: m.id } });
+  const userIds = existingMemberships.map((m) => m.userId);
+  const duplicates = await tx.membership.findMany({
+    where: {
+      schoolId,
+      roleId: toRoleId,
+      userId: { in: userIds },
+    },
+    select: { userId: true },
+  });
+
+  const duplicateUserIds = new Set(duplicates.map((d) => d.userId));
+  const deleteIds: string[] = [];
+  const updateIds: string[] = [];
+
+  for (const m of existingMemberships) {
+    if (duplicateUserIds.has(m.userId)) {
+      deleteIds.push(m.id);
     } else {
-      await tx.membership.update({
-        where: { id: m.id },
-        data: { roleId: toRoleId },
-      });
+      updateIds.push(m.id);
     }
+  }
+
+  if (deleteIds.length > 0) {
+    await tx.membership.deleteMany({
+      where: { id: { in: deleteIds } },
+    });
+  }
+  if (updateIds.length > 0) {
+    await tx.membership.updateMany({
+      where: { id: { in: updateIds } },
+      data: { roleId: toRoleId },
+    });
   }
 }

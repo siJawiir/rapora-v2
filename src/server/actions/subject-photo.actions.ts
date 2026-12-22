@@ -69,10 +69,7 @@ async function assertPhotoWriteAccess(
 }
 
 function revalidatePhotoPaths(teachingAssignmentId: string): void {
-  revalidatePath("/app/assessments");
   revalidatePath(`/app/teaching/${teachingAssignmentId}`);
-  revalidatePath("/app/report-cards");
-  revalidatePath("/portal");
 }
 
 export const updateSubjectPhotoAction = photoWriteClient

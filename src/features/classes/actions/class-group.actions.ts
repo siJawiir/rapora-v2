@@ -92,45 +92,65 @@ export const enrollStudentsAction = createPermissionAction(
     });
     if (!classGroup) throw new ActionError("Rombel tidak ditemukan.");
 
+    const uniqueStudentIds = Array.from(new Set(parsedInput.studentIds));
+
     const existingCount = await prisma.enrollment.count({
       where: { classGroupId: classGroup.id, status: "ACTIVE" },
     });
 
-    await prisma.$transaction(async (tx) => {
-      let nextRoll = existingCount + 1;
-      for (const studentId of parsedInput.studentIds) {
-        const student = await tx.student.findFirst({
-          where: { id: studentId, schoolId: ctx.schoolId },
-          select: { id: true },
-        });
-        if (!student) continue;
+    const enrolledCount = await prisma.$transaction(async (tx) => {
+      const validStudents = await tx.student.findMany({
+        where: { id: { in: uniqueStudentIds }, schoolId: ctx.schoolId },
+        select: { id: true },
+      });
+      if (validStudents.length === 0) return 0;
 
-        await tx.enrollment.upsert({
-          where: {
-            studentId_academicYearId_classGroupId: {
-              studentId,
-              academicYearId: classGroup.academicYearId,
-              classGroupId: classGroup.id,
-            },
-          },
-          update: { status: "ACTIVE", leftAt: null },
-          create: {
+      const validIds = validStudents.map((s) => s.id);
+      const existingEnrollments = await tx.enrollment.findMany({
+        where: {
+          schoolId: ctx.schoolId,
+          academicYearId: classGroup.academicYearId,
+          classGroupId: classGroup.id,
+          studentId: { in: validIds },
+        },
+        select: { id: true, studentId: true },
+      });
+
+      const existingStudentIds = new Set(
+        existingEnrollments.map((e) => e.studentId)
+      );
+
+      if (existingEnrollments.length > 0) {
+        await tx.enrollment.updateMany({
+          where: { id: { in: existingEnrollments.map((e) => e.id) } },
+          data: { status: "ACTIVE", leftAt: null },
+        });
+      }
+
+      const toCreate = validIds.filter((id) => !existingStudentIds.has(id));
+      if (toCreate.length > 0) {
+        const joinedAt = new Date();
+        await tx.enrollment.createMany({
+          data: toCreate.map((studentId, index) => ({
             schoolId: ctx.schoolId,
             studentId,
             classGroupId: classGroup.id,
             academicYearId: classGroup.academicYearId,
-            rollNumber: nextRoll++,
+            rollNumber: existingCount + index + 1,
             status: "ACTIVE",
-            joinedAt: new Date(),
-          },
+            joinedAt,
+          })),
+          skipDuplicates: true,
         });
       }
+
+      return validIds.length;
     });
 
     revalidatePath(`/app/classes/${classGroup.id}`);
     revalidatePath("/app/classes");
     revalidatePath("/app/students");
-    return { enrolled: parsedInput.studentIds.length };
+    return { enrolled: enrolledCount };
   });
 
 export const removeEnrollmentAction = createPermissionAction(

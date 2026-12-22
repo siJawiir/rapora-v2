@@ -17,6 +17,10 @@ import {
   canWriteTeachingAssignment,
 } from "@/server/authz/permissions";
 import { prisma, recordAuditLog } from "@/server/db/prisma";
+import {
+  processUploadedImage,
+  type ProcessedImageResult,
+} from "@/server/storage/image-processor";
 import { uploadPrivateFile } from "@/server/storage/r2";
 
 export const runtime = "nodejs";
@@ -94,17 +98,19 @@ async function persistSubjectPhoto(args: {
   schoolId: string;
   userId: string;
   upload: ParsedPhotoUpload;
+  processed: ProcessedImageResult;
   showInReport: boolean;
   order: number;
 }): Promise<SubjectPhotoItem> {
-  const { schoolId, userId, upload, showInReport, order } = args;
-  const key = `schools/${schoolId}/subject-photos/${upload.teachingAssignmentId}/${upload.studentId}/${randomUUID()}.${upload.ext}`;
-  const buffer = Buffer.from(await upload.file.arrayBuffer());
+  const { schoolId, userId, upload, processed, showInReport, order } = args;
+  const key = `schools/${schoolId}/subject-photos/${upload.teachingAssignmentId}/${upload.studentId}/${randomUUID()}.${processed.extension}`;
   const stored = await uploadPrivateFile({
     key,
-    body: buffer,
-    contentType: upload.file.type,
+    body: processed.buffer,
+    contentType: processed.contentType,
   });
+  const baseName = (upload.file.name || "photo").replace(/\.[^.]+$/, "");
+  const filename = `${baseName}.${processed.extension}`;
 
   const created = await prisma.$transaction(async (tx) => {
     const fileObj = await tx.fileObject.create({
@@ -112,9 +118,9 @@ async function persistSubjectPhoto(args: {
         schoolId,
         bucket: stored.bucket,
         key: stored.key,
-        filename: upload.file.name || `photo.${upload.ext}`,
-        mime: upload.file.type,
-        size: buffer.byteLength,
+        filename,
+        mime: processed.contentType,
+        size: processed.buffer.byteLength,
         visibility: "PRIVATE",
         entityType: "SubjectDocumentationPhoto",
         entityId: upload.teachingAssignmentId,
@@ -211,6 +217,17 @@ export async function POST(request: Request): Promise<NextResponse> {
     return jsonError("Maksimal 6 foto per siswa per mapel pada semester ini.", 400);
   }
 
+  let processed: ProcessedImageResult;
+  try {
+    const rawBuffer = Buffer.from(await parsed.file.arrayBuffer());
+    processed = await processUploadedImage(rawBuffer, {
+      maxDimension: 1600,
+      quality: 82,
+    });
+  } catch {
+    return jsonError("Berkas foto tidak valid atau rusak.", 400);
+  }
+
   const shownCount = existing.filter((p) => p.showInReport).length;
   const effectiveShowInReport =
     parsed.requestedShowInReport && canEnableShowInReport(shownCount, false);
@@ -220,14 +237,12 @@ export async function POST(request: Request): Promise<NextResponse> {
     schoolId: ctx.schoolId,
     userId: ctx.userId,
     upload: parsed,
+    processed,
     showInReport: effectiveShowInReport,
     order: nextOrder,
   });
 
-  revalidatePath("/app/assessments");
   revalidatePath(`/app/teaching/${ta.id}`);
-  revalidatePath("/app/report-cards");
-  revalidatePath("/portal");
 
   return NextResponse.json(
     { photo, autoHiddenByLimit: parsed.requestedShowInReport && !effectiveShowInReport },

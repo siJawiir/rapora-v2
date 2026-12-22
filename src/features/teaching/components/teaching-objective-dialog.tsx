@@ -1,16 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FormProvider, useForm } from "react-hook-form";
+import { z } from "zod";
 import { FormDialogFooter } from "@/components/forms/form-dialog-footer";
+import { FormInput } from "@/components/forms/form-input";
+import { FormInputNumber } from "@/components/forms/form-input-number";
+import { FormInputOption } from "@/components/forms/form-input-option";
+import { FormTextarea } from "@/components/forms/form-textarea";
 import { BaseDialog } from "@/components/ui/base-dialog";
-import { Input } from "@/components/ui/input";
-import { InputNumber } from "@/components/ui/input-number";
-import { InputOption } from "@/components/ui/input-option";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import type { OptionItem } from "@/components/ui/input-option";
 import { createTeachingObjectiveAction } from "@/features/teaching/actions/teaching.actions";
+import { useAppAction } from "@/hooks/use-app-action";
 
 interface TeachingObjectiveDialogProps {
   open: boolean;
@@ -19,7 +20,31 @@ interface TeachingObjectiveDialogProps {
   isK13: boolean;
 }
 
-type DomainValue = "GENERAL" | "KI3_KNOWLEDGE" | "KI4_SKILL";
+const objectiveFormSchema = z.object({
+  code: z.string().trim().min(2, "Kode TP/KD minimal 2 karakter.").max(24),
+  description: z
+    .string()
+    .trim()
+    .min(5, "Deskripsi TP/KD minimal 5 karakter.")
+    .max(400),
+  shortDescription: z.string().trim().max(160).optional().or(z.literal("")),
+  domain: z.enum(["GENERAL", "KI3_KNOWLEDGE", "KI4_SKILL"]),
+  kktp: z.number().min(0).max(100).nullable().optional(),
+  termType: z.enum(["", "GANJIL", "GENAP"]),
+});
+
+type ObjectiveFormValues = z.infer<typeof objectiveFormSchema>;
+
+const TERM_OPTIONS: OptionItem[] = [
+  { value: "GANJIL", label: "Ganjil" },
+  { value: "GENAP", label: "Genap" },
+];
+
+const DOMAIN_OPTIONS: OptionItem[] = [
+  { value: "KI3_KNOWLEDGE", label: "KI-3 Pengetahuan" },
+  { value: "KI4_SKILL", label: "KI-4 Keterampilan" },
+  { value: "GENERAL", label: "Umum" },
+];
 
 export function TeachingObjectiveDialog({
   open,
@@ -27,39 +52,49 @@ export function TeachingObjectiveDialog({
   teachingAssignmentId,
   isK13,
 }: TeachingObjectiveDialogProps): React.JSX.Element {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [code, setCode] = useState("");
-  const [description, setDescription] = useState("");
-  const [shortDescription, setShortDescription] = useState("");
-  const [kktp, setKktp] = useState<number | null>(75);
-  const [domain, setDomain] = useState<DomainValue>(
-    isK13 ? "KI3_KNOWLEDGE" : "GENERAL"
-  );
-  const [termType, setTermType] = useState<string>("");
+  const defaultDomain = isK13 ? "KI3_KNOWLEDGE" : "GENERAL";
 
-  function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>): void {
-    e.preventDefault();
-    startTransition(async () => {
-      const res = await createTeachingObjectiveAction({
-        teachingAssignmentId,
-        code,
-        description,
-        shortDescription,
-        domain,
-        kktp,
-        termType: termType === "GANJIL" || termType === "GENAP" ? termType : null,
+  const methods = useForm<ObjectiveFormValues>({
+    resolver: zodResolver(objectiveFormSchema),
+    defaultValues: {
+      code: "",
+      description: "",
+      shortDescription: "",
+      domain: defaultDomain,
+      kktp: 75,
+      termType: "",
+    },
+  });
+
+  const createObjective = useAppAction({
+    action: createTeachingObjectiveAction,
+    refreshRouter: true,
+    successMessage: "TP/KD berhasil ditambahkan.",
+    onSuccess: () => {
+      methods.reset({
+        code: "",
+        description: "",
+        shortDescription: "",
+        domain: defaultDomain,
+        kktp: 75,
+        termType: "",
       });
-      if (res.serverError) {
-        toast.error(res.serverError);
-        return;
-      }
-      toast.success("TP/KD berhasil ditambahkan.");
-      setCode("");
-      setDescription("");
-      setShortDescription("");
       onOpenChange(false);
-      router.refresh();
+    },
+  });
+
+  function onSubmit(values: ObjectiveFormValues): void {
+    createObjective.mutate({
+      teachingAssignmentId,
+      code: values.code,
+      description: values.description,
+      shortDescription: values.shortDescription,
+      domain: values.domain,
+      kktp: values.kktp ?? null,
+      termType:
+        values.termType === "GANJIL" || values.termType === "GENAP"
+          ? values.termType
+          : null,
     });
   }
 
@@ -71,67 +106,69 @@ export function TeachingObjectiveDialog({
       description="TP/KD ini akan tersedia di bank kurikulum tingkat ini dan dipakai pada asesmen serta deskripsi rapor."
       size="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label>Kode TP / KD</Label>
-            <Input value={code} onChange={(e) => { setCode(e.target.value); }} placeholder="Mis. TP.1 / 3.1" required />
-          </div>
-          <div className="space-y-1.5">
-            <Label>KKTP / KKM</Label>
-            <InputNumber
+      <FormProvider {...methods}>
+        <form
+          onSubmit={(e) => void methods.handleSubmit(onSubmit)(e)}
+          className="space-y-4 pt-4"
+        >
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <FormInput<ObjectiveFormValues>
+              name="code"
+              label="Kode TP / KD"
+              placeholder="Mis. TP.1 / 3.1"
+              required
+            />
+            <FormInputNumber<ObjectiveFormValues>
+              name="kktp"
+              label="KKTP / KKM"
               min={0}
               max={100}
               thousandSeparator={false}
-              size="sm"
-              value={kktp}
-              onValueChange={setKktp}
+              fallbackValue={null}
               placeholder="75"
             />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Semester (Opsional)</Label>
-            <InputOption
-              value={termType}
-              onValueChange={setTermType}
+            <FormInputOption<ObjectiveFormValues>
+              name="termType"
+              label="Semester (Opsional)"
               searchable={false}
               placeholder="Semua semester"
-              options={[{ value: "GANJIL", label: "Ganjil" }, { value: "GENAP", label: "Genap" }]}
+              options={TERM_OPTIONS}
             />
           </div>
-        </div>
 
-        {isK13 && (
-          <div className="space-y-1.5">
-            <Label>Ranah Kurikulum 2013</Label>
-            <InputOption
-              value={domain}
-              onValueChange={(val) => {
-                setDomain(val === "KI4_SKILL" || val === "GENERAL" ? val : "KI3_KNOWLEDGE");
-              }}
+          {isK13 && (
+            <FormInputOption<ObjectiveFormValues>
+              name="domain"
+              label="Ranah Kurikulum 2013"
               clearable={false}
               searchable={false}
-              options={[
-                { value: "KI3_KNOWLEDGE", label: "KI-3 Pengetahuan" },
-                { value: "KI4_SKILL", label: "KI-4 Keterampilan" },
-                { value: "GENERAL", label: "Umum" },
-              ]}
+              options={DOMAIN_OPTIONS}
             />
-          </div>
-        )}
+          )}
 
-        <div className="space-y-1.5">
-          <Label>Deskripsi Lengkap TP / KD</Label>
-          <Textarea value={description} onChange={(e) => { setDescription(e.target.value); }} placeholder="Contoh: Peserta didik mampu menyelesaikan operasi pecahan..." rows={3} required />
-        </div>
+          <FormTextarea<ObjectiveFormValues>
+            name="description"
+            label="Deskripsi Lengkap TP / KD"
+            placeholder="Contoh: Peserta didik mampu menyelesaikan operasi pecahan..."
+            rows={3}
+            required
+          />
 
-        <div className="space-y-1.5">
-          <Label>Ringkasan untuk Deskripsi Rapor (Opsional)</Label>
-          <Input value={shortDescription} onChange={(e) => { setShortDescription(e.target.value); }} placeholder="Contoh: menyelesaikan operasi pecahan berpenyebut berbeda" />
-        </div>
+          <FormInput<ObjectiveFormValues>
+            name="shortDescription"
+            label="Ringkasan untuk Deskripsi Rapor (Opsional)"
+            placeholder="Contoh: menyelesaikan operasi pecahan berpenyebut berbeda"
+          />
 
-        <FormDialogFooter isSubmitting={isPending} submitLabel="Simpan TP / KD" onCancel={() => { onOpenChange(false); }} />
-      </form>
+          <FormDialogFooter
+            isSubmitting={createObjective.isPending}
+            submitLabel="Simpan TP / KD"
+            onCancel={() => {
+              onOpenChange(false);
+            }}
+          />
+        </form>
+      </FormProvider>
     </BaseDialog>
   );
 }

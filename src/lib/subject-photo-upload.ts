@@ -1,4 +1,4 @@
-import { compressImageFile } from "@/lib/image-compress";
+import imageCompression from "browser-image-compression";
 import {
   MAX_PHOTOS_PER_STUDENT_SUBJECT,
   type SubjectPhotoItem,
@@ -36,7 +36,16 @@ export async function uploadSubjectPhotoBatch(args: {
   let errorMessage: string | null = null;
 
   for (const rawFile of batch) {
-    const compressed = await compressImageFile(rawFile);
+    let compressed: File = rawFile;
+    try {
+      compressed = await imageCompression(rawFile, {
+        maxSizeMB: 1.2,
+        maxWidthOrHeight: 1600,
+        useWebWorker: true,
+      });
+    } catch {
+      compressed = rawFile;
+    }
     const body = new FormData();
     body.set("file", compressed);
     body.set("teachingAssignmentId", args.teachingAssignmentId);

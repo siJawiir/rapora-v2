@@ -72,36 +72,46 @@ export const assignHomeroomSubjectsAction = createPermissionAction(
     }
 
     const homeroomId = classGroup.homeroomStaffId;
+    const uniqueSubjectIds = Array.from(new Set(parsedInput.subjectIds));
 
     await prisma.$transaction(async (tx) => {
-      for (const subjectId of parsedInput.subjectIds) {
-        const existing = await tx.teachingAssignment.findFirst({
-          where: {
+      const existingRows = await tx.teachingAssignment.findMany({
+        where: {
+          schoolId: ctx.schoolId,
+          academicYearId: classGroup.academicYearId,
+          classGroupId: classGroup.id,
+          subjectId: { in: uniqueSubjectIds },
+          termId: null,
+        },
+        select: { id: true, subjectId: true },
+      });
+
+      const existingSubjectIds = new Set(existingRows.map((r) => r.subjectId));
+
+      if (existingRows.length > 0) {
+        await tx.teachingAssignment.updateMany({
+          where: { id: { in: existingRows.map((r) => r.id) } },
+          data: { staffId: homeroomId },
+        });
+      }
+
+      const missingSubjectIds = uniqueSubjectIds.filter(
+        (subjectId) => !existingSubjectIds.has(subjectId)
+      );
+
+      if (missingSubjectIds.length > 0) {
+        await tx.teachingAssignment.createMany({
+          data: missingSubjectIds.map((subjectId) => ({
             schoolId: ctx.schoolId,
             academicYearId: classGroup.academicYearId,
+            termId: null,
+            staffId: homeroomId,
             classGroupId: classGroup.id,
             subjectId,
-            termId: null,
-          },
+            isPrimary: true,
+          })),
+          skipDuplicates: true,
         });
-        if (existing) {
-          await tx.teachingAssignment.update({
-            where: { id: existing.id },
-            data: { staffId: homeroomId },
-          });
-        } else {
-          await tx.teachingAssignment.create({
-            data: {
-              schoolId: ctx.schoolId,
-              academicYearId: classGroup.academicYearId,
-              termId: null,
-              staffId: homeroomId,
-              classGroupId: classGroup.id,
-              subjectId,
-              isPrimary: true,
-            },
-          });
-        }
       }
     });
 

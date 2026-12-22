@@ -233,7 +233,12 @@ export async function getUsersAndInvitationsData(
 }
 
 export type AuditLogWithActor = Prisma.AuditLogGetPayload<{
-  include: {
+  select: {
+    id: true;
+    createdAt: true;
+    action: true;
+    entityType: true;
+    entityId: true;
     actor: { select: { name: true; email: true } };
   };
 }>;
@@ -243,7 +248,12 @@ export async function getAuditLogsData(
 ): Promise<AuditLogWithActor[]> {
   return prisma.auditLog.findMany({
     where: { schoolId },
-    include: {
+    select: {
+      id: true,
+      createdAt: true,
+      action: true,
+      entityType: true,
+      entityId: true,
       actor: { select: { name: true, email: true } },
     },
     orderBy: { createdAt: "desc" },

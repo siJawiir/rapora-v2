@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { canUserReadSubjectPhoto } from "@/lib/subject-photo-helpers";
 import { getServerAuthContext } from "@/server/auth/session";
+import { hasPermission, PERMISSIONS } from "@/server/authz/permissions";
 import { prisma } from "@/server/db/prisma";
 import { readPrivateFile } from "@/server/storage/r2";
 
@@ -48,11 +49,24 @@ export async function GET(
       return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
     }
   } else {
-    const isPortalOnly =
-      ctx.roleKeys.length > 0 &&
-      ctx.roleKeys.every((key) => key === "GUARDIAN" || key === "STUDENT");
-    if (isPortalOnly) {
-      return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+    const admissionDoc = await prisma.admissionDocument.findFirst({
+      where: { fileId: file.id },
+      select: { id: true },
+    });
+    if (admissionDoc) {
+      const canReadAdmission =
+        hasPermission(ctx, PERMISSIONS.ADMISSION_MANAGE) ||
+        hasPermission(ctx, PERMISSIONS.ADMISSION_VERIFY);
+      if (!canReadAdmission) {
+        return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+      }
+    } else {
+      const isPortalOnly =
+        ctx.roleKeys.length > 0 &&
+        ctx.roleKeys.every((key) => key === "GUARDIAN" || key === "STUDENT");
+      if (isPortalOnly) {
+        return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+      }
     }
   }
 
@@ -62,7 +76,12 @@ export async function GET(
       key: file.key,
     });
     if (result.kind === "redirect") {
-      return NextResponse.redirect(result.url, 302);
+      return NextResponse.redirect(result.url, {
+        status: 302,
+        headers: {
+          "Cache-Control": "private, max-age=240",
+        },
+      });
     }
     return new NextResponse(new Uint8Array(result.buffer), {
       status: 200,

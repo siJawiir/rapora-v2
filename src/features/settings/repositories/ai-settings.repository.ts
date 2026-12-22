@@ -51,7 +51,17 @@ export async function getAiSettingsWorkspaceData(
       where: { schoolId },
       orderBy: { createdAt: "desc" },
       take: 60,
-      include: { user: { select: { name: true } } },
+      select: {
+        id: true,
+        feature: true,
+        provider: true,
+        model: true,
+        tokensIn: true,
+        tokensOut: true,
+        latencyMs: true,
+        createdAt: true,
+        user: { select: { name: true } },
+      },
     }),
   ]);
 

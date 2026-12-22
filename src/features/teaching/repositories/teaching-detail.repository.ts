@@ -20,7 +20,7 @@ function emptyAttendanceStats(): TeachingStudentAttendanceStats {
 }
 
 function aggregateAttendanceStats(
-  rows: readonly { studentId: string; status: string }[]
+  rows: readonly { studentId: string; status: string; _count: { _all: number } }[]
 ): {
   statsMap: Map<string, TeachingStudentAttendanceStats>;
   overallAttendanceRate: number | null;
@@ -30,24 +30,25 @@ function aggregateAttendanceStats(
   let effectivePresent = 0;
 
   for (const row of rows) {
+    const count = row._count._all;
     const cur = statsMap.get(row.studentId) ?? emptyAttendanceStats();
-    cur.total++;
-    total++;
+    cur.total += count;
+    total += count;
     if (row.status === "PRESENT") {
-      cur.present++;
-      effectivePresent++;
+      cur.present += count;
+      effectivePresent += count;
     } else if (row.status === "SICK") {
-      cur.sick++;
+      cur.sick += count;
     } else if (row.status === "PERMIT") {
-      cur.permit++;
+      cur.permit += count;
     } else if (row.status === "ABSENT") {
-      cur.absent++;
+      cur.absent += count;
     } else if (row.status === "LATE") {
-      cur.late++;
-      effectivePresent++;
+      cur.late += count;
+      effectivePresent += count;
     } else {
-      cur.dispensation++;
-      effectivePresent++;
+      cur.dispensation += count;
+      effectivePresent += count;
     }
     statsMap.set(row.studentId, cur);
   }
@@ -126,12 +127,13 @@ export async function getTeachingAssignmentDetail(args: {
         },
         orderBy: [{ order: "asc" }, { code: "asc" }],
       }),
-      prisma.attendance.findMany({
+      prisma.attendance.groupBy({
+        by: ["studentId", "status"],
         where: {
           schoolId: args.schoolId,
           enrollment: { classGroupId: ta.classGroup.id, status: "ACTIVE" },
         },
-        select: { studentId: true, status: true },
+        _count: { _all: true },
       }),
       prisma.classGroup.findMany({
         where: {

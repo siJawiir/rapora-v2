@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { PortalToaster } from "@/components/shared/portal-toaster";
 import { buildThemeInitScript } from "@/lib/theme";
 import { ProgressProvider } from "@/providers/progress-provider";
@@ -50,12 +51,14 @@ export default function RootLayout({
       </head>
       <body className="min-h-dvh bg-background font-sans text-sm text-foreground antialiased selection:bg-primary/20 selection:text-primary">
         <ThemeProvider>
-          <QueryProvider>
-            <ProgressProvider>
-              {children}
-              <PortalToaster />
-            </ProgressProvider>
-          </QueryProvider>
+          <NuqsAdapter>
+            <QueryProvider>
+              <ProgressProvider>
+                {children}
+                <PortalToaster />
+              </ProgressProvider>
+            </QueryProvider>
+          </NuqsAdapter>
         </ThemeProvider>
       </body>
     </html>

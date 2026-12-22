@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import type { PhotoStudentOption } from "@/components/shared/subject-photo-student-list";
@@ -67,7 +66,6 @@ export function useSubjectPhotos(args: {
   students: PhotoStudentOption[];
   initialPhotos: SubjectPhotoItem[];
 }): UseSubjectPhotosReturn {
-  const router = useRouter();
   const [photos, setPhotos] = useState<SubjectPhotoItem[]>(args.initialPhotos);
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
     () => args.students.at(0)?.id ?? ""
@@ -112,7 +110,6 @@ export function useSubjectPhotos(args: {
             ? `${result.uploaded.length} foto tersimpan. Sebagian ditandai non-tampil karena batas ${MAX_REPORT_PHOTOS_PER_STUDENT_SUBJECT} foto rapor.`
             : `${result.uploaded.length} foto kegiatan berhasil diunggah.`
         );
-        router.refresh();
       }
     } finally {
       setIsUploading(false);
@@ -125,7 +122,6 @@ export function useSubjectPhotos(args: {
       if (res.serverError) { toast.error(res.serverError); return; }
       setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, caption: caption || null } : p)));
       toast.success("Keterangan foto diperbarui.");
-      router.refresh();
     });
   }
 
@@ -134,7 +130,6 @@ export function useSubjectPhotos(args: {
       const res = await updateSubjectPhotoAction({ id, showInReport: next });
       if (res.serverError) { toast.error(res.serverError); return; }
       setPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, showInReport: next } : p)));
-      router.refresh();
     });
   }
 
@@ -148,7 +143,6 @@ export function useSubjectPhotos(args: {
       const res = await reorderSubjectPhotoAction({ id, direction });
       if (res.serverError) { toast.error(res.serverError); return; }
       setPhotos((prev) => swapPhotoOrder(prev, currentPhoto, swapPhoto));
-      router.refresh();
     });
   }
 
@@ -161,7 +155,6 @@ export function useSubjectPhotos(args: {
       setPhotos((prev) => prev.filter((p) => p.id !== targetId));
       setDeleteTarget(null);
       toast.success("Foto dokumentasi dihapus.");
-      router.refresh();
     });
   }
 

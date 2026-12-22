@@ -5,6 +5,7 @@ import {
   toggleStaffStatusSchema,
   upsertStaffSchema,
 } from "@/features/staff/schemas/staff.schemas";
+import { maskNikValue } from "@/lib/nik-mask";
 import { emptyToNull } from "@/lib/utils";
 import {
   ActionError,
@@ -28,6 +29,9 @@ export const upsertStaffAction = createPermissionAction(
       : undefined;
     const nikHash = parsedInput.nik
       ? hashBlindIndex(parsedInput.nik)
+      : undefined;
+    const nikMasked = parsedInput.nik
+      ? maskNikValue(parsedInput.nik)
       : undefined;
 
     if (nip) {
@@ -67,7 +71,9 @@ export const upsertStaffAction = createPermissionAction(
         where: { id: existing.id },
         data: {
           ...basePayload,
-          ...(nikEncrypted !== undefined ? { nikEncrypted, nikHash } : {}),
+          ...(nikEncrypted !== undefined
+            ? { nikEncrypted, nikHash, nikMasked }
+            : {}),
         },
       });
 
@@ -90,6 +96,7 @@ export const upsertStaffAction = createPermissionAction(
         ...basePayload,
         nikEncrypted: nikEncrypted ?? null,
         nikHash: nikHash ?? null,
+        nikMasked: nikMasked ?? null,
       },
     });
 
