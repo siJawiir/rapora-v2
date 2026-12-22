@@ -37,7 +37,9 @@ export async function getTeacherDashboardOverview(args: {
         academicYearId: args.academicYearId,
         homeroomStaffId: args.staffId,
       },
-      include: {
+      select: {
+        id: true,
+        name: true,
         gradeLevel: { select: { name: true, order: true } },
         _count: { select: { enrollments: { where: { status: "ACTIVE" } } } },
       },
@@ -49,10 +51,12 @@ export async function getTeacherDashboardOverview(args: {
         academicYearId: args.academicYearId,
         staffId: args.staffId,
       },
-      include: {
+      select: {
+        id: true,
         subject: { select: { name: true } },
         classGroup: {
-          include: {
+          select: {
+            name: true,
             gradeLevel: { select: { order: true } },
             _count: { select: { enrollments: { where: { status: "ACTIVE" } } } },
           },
@@ -68,19 +72,17 @@ export async function getTeacherDashboardOverview(args: {
 
   const countMap = new Map<string, number>();
   if (args.termId && assignments.length > 0) {
-    const termAssessments = await prisma.assessment.findMany({
+    const grouped = await prisma.assessment.groupBy({
+      by: ["teachingAssignmentId"],
       where: {
         schoolId: args.schoolId,
         termId: args.termId,
         teachingAssignmentId: { in: assignments.map((a) => a.id) },
       },
-      select: { teachingAssignmentId: true },
+      _count: { _all: true },
     });
-    for (const row of termAssessments) {
-      countMap.set(
-        row.teachingAssignmentId,
-        (countMap.get(row.teachingAssignmentId) ?? 0) + 1
-      );
+    for (const row of grouped) {
+      countMap.set(row.teachingAssignmentId, row._count._all);
     }
   }
 

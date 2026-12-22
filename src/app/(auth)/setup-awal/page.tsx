@@ -16,7 +16,7 @@ export default async function SetupAwalPage() {
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold">
+            <div className="flex size-10 items-center justify-center rounded-full bg-primary-solid text-sm font-bold text-white shadow-2xs">
               R2
             </div>
             <div>

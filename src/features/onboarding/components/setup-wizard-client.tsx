@@ -1,10 +1,11 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, BookOpen, School, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
+import { FormInputOption } from "@/components/forms/form-input-option";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,16 +15,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { InputOption } from "@/components/ui/input-option";
 import type { EducationLevelValue } from "@/config/education-levels";
 import { applySchoolPresetAction } from "@/features/onboarding/actions/setup.actions";
 import { LevelSelectorGrid } from "@/features/onboarding/components/level-selector-grid";
+import { useAppAction } from "@/hooks/use-app-action";
 import type { ReadinessStep } from "@/types/school.types";
 
 const CURRICULUM_OPTIONS = [
   { value: "KURIKULUM_NASIONAL", label: "Kurikulum Nasional" },
   { value: "KURIKULUM_2013", label: "Kurikulum 2013" },
 ];
+
+const setupPresetSchema = z.object({
+  level: z.string().min(1),
+  curriculumType: z.enum(["KURIKULUM_NASIONAL", "KURIKULUM_2013"]),
+});
+
+type SetupPresetFormValues = z.infer<typeof setupPresetSchema>;
 
 interface SetupWizardClientProps {
   schoolName: string;
@@ -38,28 +46,30 @@ export function SetupWizardClient({
   initialCurriculum,
   checklist,
 }: SetupWizardClientProps): React.JSX.Element {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [selectedLevel, setSelectedLevel] =
-    useState<EducationLevelValue>(initialLevel);
-  const [selectedCurriculum, setSelectedCurriculum] = useState<
-    "KURIKULUM_NASIONAL" | "KURIKULUM_2013"
-  >(initialCurriculum);
+  const methods = useForm<SetupPresetFormValues>({
+    resolver: zodResolver(setupPresetSchema),
+    defaultValues: {
+      level: initialLevel,
+      curriculumType: initialCurriculum,
+    },
+  });
 
-  function handleApplyPreset(): void {
-    startTransition(async () => {
-      const res = await applySchoolPresetAction({
-        level: selectedLevel,
-        curriculumType: selectedCurriculum,
-      });
-      if (res.serverError) {
-        toast.error(res.serverError);
-        return;
-      }
-      toast.success(
-        `Preset jenjang ${selectedLevel} berhasil diterapkan ke Master Sekolah.`
-      );
-      router.refresh();
+  const selectedLevel = useWatch({
+    control: methods.control,
+    name: "level",
+  }) as EducationLevelValue;
+
+  const applyMutation = useAppAction({
+    action: applySchoolPresetAction,
+    refreshRouter: true,
+    successMessage: (_data, vars) =>
+      `Preset jenjang ${vars.level} berhasil diterapkan ke Master Sekolah.`,
+  });
+
+  function onSubmit(values: SetupPresetFormValues): void {
+    applyMutation.mutate({
+      level: values.level as EducationLevelValue,
+      curriculumType: values.curriculumType,
     });
   }
 
@@ -76,41 +86,42 @@ export function SetupWizardClient({
             yang belum ada tanpa menghapus data yang sudah Anda ubah.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
-          <LevelSelectorGrid
-            value={selectedLevel}
-            onChange={setSelectedLevel}
-          />
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
-            <div className="w-full sm:w-64">
-              <InputOption
-                size="sm"
-                leftIcon={<BookOpen className="size-3.5 text-primary" />}
-                value={selectedCurriculum}
-                onValueChange={(val) => {
-                  setSelectedCurriculum(
-                    val === "KURIKULUM_2013"
-                      ? "KURIKULUM_2013"
-                      : "KURIKULUM_NASIONAL"
-                  );
-                }}
-                options={CURRICULUM_OPTIONS}
-                placeholder="Pilih kurikulum"
-              />
-            </div>
-
-            <Button
-              type="button"
-              disabled={isPending}
-              onClick={handleApplyPreset}
+        <CardContent>
+          <FormProvider {...methods}>
+            <form
+              onSubmit={(e) => void methods.handleSubmit(onSubmit)(e)}
+              className="space-y-5"
             >
-              <Sparkles className="size-4" />
-              <span>
-                {isPending ? "Menerapkan..." : "Terapkan Preset Jenjang"}
-              </span>
-            </Button>
-          </div>
+              <LevelSelectorGrid
+                value={selectedLevel}
+                onChange={(lvl) => {
+                  methods.setValue("level", lvl, { shouldDirty: true });
+                }}
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+                <div className="w-full sm:w-64">
+                  <FormInputOption<SetupPresetFormValues>
+                    name="curriculumType"
+                    leftIcon={<BookOpen className="size-4 text-primary" />}
+                    options={CURRICULUM_OPTIONS}
+                    placeholder="Pilih kurikulum"
+                    searchable={false}
+                    clearable={false}
+                  />
+                </div>
+
+                <Button type="submit" disabled={applyMutation.isPending}>
+                  <Sparkles className="size-4" />
+                  <span>
+                    {applyMutation.isPending
+                      ? "Menerapkan..."
+                      : "Terapkan Preset Jenjang"}
+                  </span>
+                </Button>
+              </div>
+            </form>
+          </FormProvider>
         </CardContent>
       </Card>
 
@@ -126,7 +137,7 @@ export function SetupWizardClient({
             <Link
               key={step.key}
               href={step.href}
-              className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-3.5 transition-colors hover:bg-muted/50"
+              className="flex items-center justify-between gap-3 rounded-3xl border border-border/80 px-4 py-3.5 transition-colors hover:border-primary/40 hover:bg-muted/40"
             >
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2">

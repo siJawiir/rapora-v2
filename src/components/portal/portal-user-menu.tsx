@@ -59,15 +59,15 @@ export function PortalUserMenu(): React.JSX.Element {
         render={
           <button
             type="button"
-            className="flex items-center gap-2 rounded-lg border border-border bg-background py-1 pr-2.5 pl-1.5 text-left transition-colors hover:bg-muted/60"
+            className="flex h-9 cursor-pointer items-center gap-2 rounded-full border border-border bg-card pr-3 pl-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/20 focus-visible:outline-none"
             aria-label="Menu akun pengguna"
           >
             <Avatar size="sm">
-              <AvatarFallback className="bg-primary-solid text-xs font-semibold text-white">
+              <AvatarFallback className="bg-primary-solid text-[10px] font-bold text-white">
                 {getInitials(userName) || "U"}
               </AvatarFallback>
             </Avatar>
-            <span className="hidden max-w-28 truncate text-xs font-medium text-foreground sm:inline">
+            <span className="hidden max-w-28 truncate text-xs font-semibold text-foreground sm:inline">
               {userName}
             </span>
             <ChevronDown className="size-3.5 text-muted-foreground" />
@@ -75,10 +75,10 @@ export function PortalUserMenu(): React.JSX.Element {
         }
       />
 
-      <PopoverContent align="end" className="w-72 overflow-hidden p-3">
+      <PopoverContent align="end" className="w-72 overflow-hidden p-4">
         <div className="flex items-center gap-3">
           <Avatar>
-            <AvatarFallback className="bg-primary-solid text-xs font-semibold text-white">
+            <AvatarFallback className="bg-primary-solid text-xs font-bold text-white">
               {getInitials(userName) || "U"}
             </AvatarFallback>
           </Avatar>
@@ -92,38 +92,34 @@ export function PortalUserMenu(): React.JSX.Element {
           </div>
         </div>
 
-        {roleLabels.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {roleLabels.length > 0 ? (
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {roleLabels.map((role) => (
-              <Badge
-                key={role}
-                variant="secondary"
-                className="max-w-full gap-1"
-              >
+              <Badge key={role} variant="secondary" className="max-w-full gap-1">
                 <ShieldCheck className="size-3 shrink-0" />
                 <span className="truncate">{role}</span>
               </Badge>
             ))}
           </div>
-        )}
+        ) : null}
 
-        <Separator className="my-2.5" />
+        <Separator className="my-3" />
 
-        <div className="space-y-1.5 py-1">
-          <p className="text-xs font-medium text-muted-foreground">
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-muted-foreground">
             Tema Tampilan
           </p>
           <ThemeToggle variant="segmented" />
         </div>
 
-        <Separator className="my-2" />
+        <Separator className="my-3" />
 
         <div className="space-y-1">
-          {canAccessSettings && (
+          {canAccessSettings ? (
             <Button
               variant="ghost"
               size="sm"
-              className="w-full justify-start rounded-lg px-2.5"
+              className="w-full justify-start px-3"
               onClick={() => {
                 setOpen(false);
               }}
@@ -132,13 +128,13 @@ export function PortalUserMenu(): React.JSX.Element {
               <Settings className="size-4 text-muted-foreground" />
               <span>Pengaturan Sekolah</span>
             </Button>
-          )}
+          ) : null}
           <Button
             variant="destructive"
             size="sm"
             disabled={signingOut}
             onClick={() => void handleSignOut()}
-            className="w-full justify-start rounded-lg px-2.5"
+            className="w-full justify-start px-3"
           >
             <LogOut className="size-4" />
             <span>{signingOut ? "Keluar..." : "Keluar dari Akun"}</span>

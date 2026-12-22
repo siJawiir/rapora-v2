@@ -36,6 +36,9 @@ export default async function PortalLayout({
       isStaffUser={isStaffUser}
       portalMode={isStudentOnly ? "student" : "guardian"}
       permissions={[...ctx.permissions]}
+      userId={ctx.user.id}
+      userName={ctx.user.name}
+      userEmail={ctx.user.email}
     >
       {children}
     </GuardianPortalShell>

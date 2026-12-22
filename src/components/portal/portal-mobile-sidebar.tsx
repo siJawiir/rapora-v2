@@ -28,7 +28,7 @@ export function PortalMobileSidebar(): React.JSX.Element {
       >
         <SheetHeader className="border-b border-border/70 px-4 py-3.5 text-left">
           <div className="flex items-center gap-3 pr-6">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-solid text-xs font-extrabold text-white shadow-xs">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-solid text-xs font-extrabold text-white shadow-xs">
               {getInitials(schoolName) || "R2"}
             </span>
             <div className="min-w-0">
@@ -50,7 +50,7 @@ export function PortalMobileSidebar(): React.JSX.Element {
           <Link
             href="/portal"
             onClick={() => { setMobileOpen(false); }}
-            className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/40 px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+            className="flex h-10 items-center justify-between rounded-full border border-border bg-muted/40 px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
           >
             <span>Portal Ortu &amp; Siswa</span>
             <ExternalLink className="size-3.5 text-muted-foreground" />

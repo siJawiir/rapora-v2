@@ -9,7 +9,7 @@ import {
   getPortalAccessibleStudents,
   getPortalOverviewData,
 } from "@/features/portal/repositories/portal.repository";
-import { getLocalTodayKey } from "@/features/portal/utils/habit-helpers";
+import { getTodayDateKeyInTz } from "@/lib/date-tz";
 import { getServerAuthContext } from "@/server/auth/session";
 import { getActivePeriodContext } from "@/server/context/active-period";
 
@@ -59,7 +59,8 @@ export default async function PortalHomePage({
   const overview = await getPortalOverviewData({
     schoolId: ctx.schoolId,
     studentId: activeStudent.id,
-    todayKey: getLocalTodayKey(),
+    classGroupId: activeStudent.classGroupId,
+    todayKey: getTodayDateKeyInTz(),
   });
 
   return (

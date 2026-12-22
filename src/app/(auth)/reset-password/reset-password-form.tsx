@@ -53,7 +53,7 @@ export function ResetPasswordForm({
           Silakan minta tautan baru.
         </p>
         <Button
-          className="w-full rounded-lg"
+          className="w-full"
           render={<Link href="/forgot-password" />}
         >
           Minta Tautan Baru
@@ -90,7 +90,7 @@ export function ResetPasswordForm({
     <FormProvider {...methods}>
       <form
         onSubmit={(e) => void methods.handleSubmit(onSubmit)(e)}
-        className="space-y-3.5"
+        className="space-y-4"
       >
         <FormInput<ResetPasswordInput>
           name="newPassword"
@@ -99,7 +99,6 @@ export function ResetPasswordForm({
           placeholder="Minimal 8 karakter"
           autoComplete="new-password"
           leftIcon={<Lock className="size-4" />}
-          className="h-10 rounded-lg bg-background text-sm"
           required
         />
         <FormInput<ResetPasswordInput>
@@ -109,10 +108,9 @@ export function ResetPasswordForm({
           placeholder="Masukkan ulang kata sandi"
           autoComplete="new-password"
           leftIcon={<Lock className="size-4" />}
-          className="h-10 rounded-lg bg-background text-sm"
           required
         />
-        <Button type="submit" className="w-full rounded-lg" disabled={isPending}>
+        <Button type="submit" className="w-full" disabled={isPending}>
           <span>{isPending ? "Menyimpan..." : "Simpan Kata Sandi"}</span>
           <ArrowRight className="size-4" />
         </Button>

@@ -1,10 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Lock, User } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Lock, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "@bprogress/next/app";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -22,6 +22,7 @@ type LoginInput = z.infer<typeof loginSchema>;
 export function LoginCredentialsForm(): React.JSX.Element {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [showPassword, setShowPassword] = useState(false);
 
   const methods = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
@@ -62,7 +63,7 @@ export function LoginCredentialsForm(): React.JSX.Element {
     <FormProvider {...methods}>
       <form
         onSubmit={(e) => void methods.handleSubmit(onSubmit)(e)}
-        className="space-y-3.5"
+        className="space-y-4"
       >
         <FormInput<LoginInput>
           name="identifier"
@@ -70,28 +71,42 @@ export function LoginCredentialsForm(): React.JSX.Element {
           placeholder="nama@sekolah.sch.id atau NISN"
           autoComplete="username"
           leftIcon={<User className="size-4" />}
-          className="h-10 rounded-lg bg-background text-sm"
           required
         />
         <FormInput<LoginInput>
           name="password"
-          type="password"
+          type={showPassword ? "text" : "password"}
           label="Kata Sandi"
           placeholder="Masukkan kata sandi"
           autoComplete="current-password"
           leftIcon={<Lock className="size-4" />}
-          className="h-10 rounded-lg bg-background text-sm"
+          rightIcon={
+            <button
+              type="button"
+              onClick={() => {
+                setShowPassword((prev) => !prev);
+              }}
+              aria-label={showPassword ? "Sembunyikan sandi" : "Tampilkan sandi"}
+              className="flex cursor-pointer items-center justify-center rounded-full p-0.5 text-muted-foreground hover:text-foreground"
+            >
+              {showPassword ? (
+                <EyeOff className="size-4" />
+              ) : (
+                <Eye className="size-4" />
+              )}
+            </button>
+          }
           required
         />
         <div className="flex justify-end">
           <Link
             href="/forgot-password"
-            className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
           >
             Lupa kata sandi?
           </Link>
         </div>
-        <Button type="submit" className="w-full rounded-lg" disabled={isPending}>
+        <Button type="submit" className="w-full" disabled={isPending}>
           <span>{isPending ? "Memverifikasi..." : "Masuk"}</span>
           <ArrowRight className="size-4" />
         </Button>

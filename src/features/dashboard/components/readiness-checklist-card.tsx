@@ -17,7 +17,7 @@ export function ReadinessChecklistCard({
   const isReady = completedSteps === totalSteps;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card lg:col-span-2">
+    <div className="overflow-hidden rounded-[28px] border border-border bg-card shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold tracking-tight text-foreground">
@@ -41,13 +41,13 @@ export function ReadinessChecklistCard({
           >
             <div className="flex min-w-0 items-center gap-3">
               {step.done ? (
-                <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="size-4.5 shrink-0 text-emerald-600" />
               ) : (
-                <Circle className="size-4 shrink-0 text-muted-foreground" />
+                <Circle className="size-4.5 shrink-0 text-muted-foreground" />
               )}
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground">
-                  <span className="mr-1.5 tabular-nums text-muted-foreground">
+                  <span className="mr-1.5 text-muted-foreground tabular-nums">
                     {index + 1}.
                   </span>
                   {step.label}

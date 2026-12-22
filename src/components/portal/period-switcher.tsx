@@ -2,10 +2,8 @@
 
 import { CalendarRange } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-import { toast } from "sonner";
 import { InputOption, type OptionItem } from "@/components/ui/input-option";
+import { useAppAction } from "@/hooks/use-app-action";
 import { cn } from "@/lib/utils";
 import { useSchoolContext } from "@/providers/school-provider";
 import { setActiveTermAction } from "@/server/context/period.actions";
@@ -15,15 +13,18 @@ export function PeriodSwitcher({
 }: {
   className?: string;
 }): React.JSX.Element {
-  const router = useRouter();
   const { periods, activeTermId } = useSchoolContext();
-  const [isPending, startTransition] = useTransition();
+  const switchMutation = useAppAction({
+    action: setActiveTermAction,
+    refreshRouter: true,
+    successMessage: "Periode aktif diperbarui.",
+  });
 
   if (periods.length === 0) {
     return (
       <div
         className={cn(
-          "inline-flex items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-1.5 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-400",
+          "inline-flex h-9 items-center gap-2 rounded-full border border-dashed border-border bg-muted/40 px-3.5 text-xs text-muted-foreground",
           className
         )}
       >
@@ -52,15 +53,7 @@ export function PeriodSwitcher({
     if (!termId || termId === selected) {
       return;
     }
-    startTransition(async () => {
-      const res = await setActiveTermAction({ termId });
-      if (res.serverError) {
-        toast.error(res.serverError);
-        return;
-      }
-      toast.success("Periode aktif diperbarui.");
-      router.refresh();
-    });
+    switchMutation.mutate({ termId });
   }
 
   return (
@@ -69,14 +62,14 @@ export function PeriodSwitcher({
         value={selected}
         onValueChange={handleChange}
         options={options}
-        loading={isPending}
-        disabled={isPending}
+        loading={switchMutation.isPending}
+        disabled={switchMutation.isPending}
         searchable={periods.length > 5}
         searchPlaceholder="Cari tahun ajaran..."
         placeholder="Pilih Tahun Ajaran..."
         leftIcon={<CalendarRange className="size-3.5 text-primary" />}
         size="sm"
-        className="rounded-lg border-border bg-background text-xs font-medium shadow-2xs"
+        className="h-9 text-xs font-semibold shadow-2xs"
       />
     </div>
   );

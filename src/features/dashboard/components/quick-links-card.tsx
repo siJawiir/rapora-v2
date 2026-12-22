@@ -111,7 +111,7 @@ export function QuickLinksCard({
       ).slice(0, 6);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden rounded-[28px] border border-border bg-card shadow-2xs">
       <div className="border-b border-border px-4 py-3.5 sm:px-5">
         <h2 className="text-base font-semibold tracking-tight text-foreground">
           Akses Cepat

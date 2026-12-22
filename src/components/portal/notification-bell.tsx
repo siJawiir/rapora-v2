@@ -1,8 +1,9 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   NotificationBellContent,
   type NotificationItemDto,
@@ -13,68 +14,98 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { queryKeys } from "@/lib/query-keys";
 
 interface NotificationsResponseDto {
   unreadCount: number;
   items: NotificationItemDto[];
 }
 
+async function fetchNotifications(): Promise<NotificationsResponseDto> {
+  const res = await fetch("/api/notifications", { cache: "no-store" });
+  if (!res.ok) {
+    throw new Error("Gagal memuat notifikasi.");
+  }
+  return (await res.json()) as NotificationsResponseDto;
+}
+
+async function patchNotification(
+  payload: { markAll: true } | { notificationId: string }
+): Promise<void> {
+  const res = await fetch("/api/notifications", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error("Gagal memperbarui status notifikasi.");
+  }
+}
+
 export function NotificationBell(): React.JSX.Element {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [filterUnread, setFilterUnread] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [items, setItems] = useState<NotificationItemDto[]>([]);
 
-  async function loadNotifications(): Promise<void> {
-    try {
-      const res = await fetch("/api/notifications", { cache: "no-store" });
-      if (!res.ok) return;
-      const payload = (await res.json()) as NotificationsResponseDto;
-      setUnreadCount(payload.unreadCount);
-      setItems(payload.items);
-    } catch {
-      // Abaikan error jaringan latar belakang
-    }
-  }
+  const { data, refetch } = useQuery({
+    queryKey: queryKeys.notifications.list(),
+    queryFn: fetchNotifications,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    staleTime: 30_000,
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/notifications", { cache: "no-store" })
-      .then((res) => (res.ok ? (res.json() as Promise<NotificationsResponseDto>) : null))
-      .then((payload) => {
-        if (cancelled || !payload) return;
-        setUnreadCount(payload.unreadCount);
-        setItems(payload.items);
-      })
-      .catch(() => {
-        // Abaikan error jaringan latar belakang
+  const markAllMutation = useMutation({
+    mutationFn: async () => {
+      await patchNotification({ markAll: true });
+    },
+    onMutate: () => {
+      queryClient.setQueryData<NotificationsResponseDto>(
+        queryKeys.notifications.list(),
+        (prev) =>
+          prev
+            ? {
+                unreadCount: 0,
+                items: prev.items.map((item) => ({ ...item, isRead: true })),
+              }
+            : prev
+      );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.notifications.all,
       });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    },
+  });
 
-  async function handleMarkAllRead(): Promise<void> {
-    const res = await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ markAll: true }),
-    });
-    if (!res.ok) return;
-    setUnreadCount(0);
-    setItems((prev) => prev.map((item) => ({ ...item, isRead: true })));
-  }
+  const markOneMutation = useMutation({
+    mutationFn: async (notificationId: string) => {
+      await patchNotification({ notificationId });
+    },
+    onMutate: (notificationId) => {
+      queryClient.setQueryData<NotificationsResponseDto>(
+        queryKeys.notifications.list(),
+        (prev) => {
+          if (!prev) return prev;
+          return {
+            unreadCount: Math.max(0, prev.unreadCount - 1),
+            items: prev.items.map((item) =>
+              item.id === notificationId ? { ...item, isRead: true } : item
+            ),
+          };
+        }
+      );
+    },
+  });
 
-  async function handleItemClick(item: NotificationItemDto): Promise<void> {
+  const unreadCount = data?.unreadCount ?? 0;
+  const items = data?.items ?? [];
+
+  function handleItemClick(item: NotificationItemDto): void {
     if (!item.isRead) {
-      await fetch("/api/notifications", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notificationId: item.id }),
-      }).catch(() => undefined);
-      setUnreadCount((c) => Math.max(0, c - 1));
-      setItems((prev) => prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)));
+      markOneMutation.mutate(item.id);
     }
     setOpen(false);
     if (item.link) {
@@ -87,36 +118,43 @@ export function NotificationBell(): React.JSX.Element {
       open={open}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
-        if (nextOpen) void loadNotifications();
+        if (nextOpen) {
+          void refetch();
+        }
       }}
     >
       <PopoverTrigger
         render={
           <Button
             type="button"
-            variant="ghost"
-            size="icon-sm"
+            variant="outline"
+            size="icon-header"
             aria-label="Pusat Notifikasi"
-            className="relative rounded-lg"
+            className="relative bg-card text-foreground hover:text-primary"
           />
         }
       >
         <Bell className="size-4" />
-        {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] leading-4 font-bold text-white tabular-nums">
+        {unreadCount > 0 ? (
+          <span className="absolute -top-1 -right-1 flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] leading-[18px] font-bold text-white tabular-nums ring-2 ring-card">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
-        )}
+        ) : null}
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-[min(360px,calc(100vw-1.5rem))] overflow-hidden p-0">
+      <PopoverContent
+        align="end"
+        className="w-[min(360px,calc(100vw-1.5rem))] overflow-hidden p-0"
+      >
         <NotificationBellContent
           unreadCount={unreadCount}
           items={items}
           filterUnread={filterUnread}
           onFilterChange={setFilterUnread}
-          onMarkAllRead={() => { void handleMarkAllRead(); }}
-          onItemClick={(item) => { void handleItemClick(item); }}
+          onMarkAllRead={() => {
+            markAllMutation.mutate();
+          }}
+          onItemClick={handleItemClick}
         />
       </PopoverContent>
     </Popover>

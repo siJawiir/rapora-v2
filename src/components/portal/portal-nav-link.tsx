@@ -29,15 +29,15 @@ export function PortalNavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
+        "group flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm transition-all",
         collapsed && "justify-center px-0 py-2.5",
         active
-          ? "bg-primary/10 font-semibold text-primary dark:bg-primary/15"
+          ? "bg-primary/12 font-semibold text-primary shadow-2xs dark:bg-primary/20"
           : "font-medium text-muted-foreground hover:bg-muted/70 hover:text-foreground"
       )}
     >
       <NavLinkPendingIcon icon={item.icon} />
-      {!collapsed && <span className="truncate">{item.label}</span>}
+      {!collapsed ? <span className="truncate">{item.label}</span> : null}
     </Link>
   );
 

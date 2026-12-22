@@ -95,7 +95,7 @@ export default async function StaffDashboardPage({
       {denied === "1" ? (
         <div
           role="alert"
-          className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-300"
+          className="rounded-3xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-sm font-medium text-amber-800 dark:text-amber-300"
         >
           Anda tidak memiliki izin untuk membuka halaman yang diminta.
         </div>
@@ -113,7 +113,7 @@ export default async function StaffDashboardPage({
         }
         action={
           canManageSetup ? (
-            <Button className="rounded-lg" render={<Link href="/app/setup" />}>
+            <Button render={<Link href="/app/setup" />}>
               <Sparkles className="size-4" />
               <span>Wizard Setup</span>
             </Button>
@@ -123,14 +123,38 @@ export default async function StaffDashboardPage({
 
       {showSchoolSummaryStats ? (
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <StatsCard label="Siswa Aktif" value={data.stats.studentsCount} hint="Terdaftar di sekolah" icon={Users} />
-          <StatsCard label="Guru & Staf" value={data.stats.staffCount} hint={`${data.stats.pendingInvitationsCount} undangan`} icon={UserCheck} />
-          <StatsCard label="Rombel Aktif" value={data.stats.classGroupsCount} hint={`${data.stats.teachingAssignmentsCount} penugasan`} icon={School} />
-          <StatsCard label="Mapel & TP" value={data.stats.subjectsCount} hint={`${data.stats.objectivesCount} TP/KD`} icon={BookOpenCheck} />
+          <StatsCard
+            label="Siswa Aktif"
+            value={data.stats.studentsCount}
+            hint="Terdaftar di sekolah"
+            icon={Users}
+            tone="primary"
+          />
+          <StatsCard
+            label="Guru & Staf"
+            value={data.stats.staffCount}
+            hint={`${data.stats.pendingInvitationsCount} undangan`}
+            icon={UserCheck}
+            tone="info"
+          />
+          <StatsCard
+            label="Rombel Aktif"
+            value={data.stats.classGroupsCount}
+            hint={`${data.stats.teachingAssignmentsCount} penugasan`}
+            icon={School}
+            tone="success"
+          />
+          <StatsCard
+            label="Mapel & TP"
+            value={data.stats.subjectsCount}
+            hint={`${data.stats.objectivesCount} TP/KD`}
+            icon={BookOpenCheck}
+            tone="warning"
+          />
         </div>
       ) : null}
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid items-start gap-5 lg:grid-cols-3">
         {canManageSetup ? (
           <ReadinessChecklistCard
             checklist={data.checklist}

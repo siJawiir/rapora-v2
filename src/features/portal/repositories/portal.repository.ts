@@ -14,10 +14,21 @@ import {
 } from "@/features/portal/utils/habit-helpers";
 import { prisma } from "@/server/db/prisma";
 
-function isVisibleToPortal(audience: unknown): boolean {
+function isVisibleToPortal(
+  audience: unknown,
+  studentClassGroupId?: string | null
+): boolean {
   if (typeof audience === "object" && audience !== null && "target" in audience) {
-    const raw = (audience as Record<string, unknown>).target;
-    return raw !== "STAFF";
+    const rec = audience as Record<string, unknown>;
+    const target = rec.target;
+    if (target === "STAFF") return false;
+    if (target === "CLASS_GROUP") {
+      const targetClassId =
+        typeof rec.classGroupId === "string" ? rec.classGroupId : null;
+      return Boolean(
+        studentClassGroupId && targetClassId && targetClassId === studentClassGroupId
+      );
+    }
   }
   return true;
 }
@@ -76,6 +87,7 @@ export async function getPortalAccessibleStudents(args: {
 export async function getPortalOverviewData(args: {
   schoolId: string;
   studentId: string;
+  classGroupId?: string | null;
   todayKey: string;
 }): Promise<PortalOverviewData> {
   const recentKeys = getLastNDaysKeys(args.todayKey, 7);
@@ -118,7 +130,7 @@ export async function getPortalOverviewData(args: {
     recentKeys
   );
   const announcements: PortalAnnouncementItem[] = rawAnnouncements
-    .filter((a) => isVisibleToPortal(a.audience))
+    .filter((a) => isVisibleToPortal(a.audience, args.classGroupId))
     .slice(0, 5)
     .map((a) => ({
       id: a.id,

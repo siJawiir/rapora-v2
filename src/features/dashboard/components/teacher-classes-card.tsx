@@ -15,21 +15,21 @@ export function TeacherClassesCard({
   const visibleAssignments = assignments.slice(0, 6);
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border p-4">
+    <Card padding="none">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border px-5 py-4">
         <CardTitle className="flex items-center gap-2 text-base">
           <BookOpenCheck className="size-4 text-primary" />
           <span>Kelas &amp; Mapel Saya</span>
         </CardTitle>
         <Link
           href="/app/teaching"
-          className="text-xs font-medium text-primary hover:underline"
+          className="text-xs font-semibold text-primary hover:underline"
         >
           Lihat Semua
         </Link>
       </CardHeader>
 
-      <CardContent className="space-y-4 p-4">
+      <CardContent className="space-y-4 p-5">
         {homerooms.length > 0 ? (
           <div className="space-y-2">
             <p className="text-xs font-semibold text-muted-foreground">
@@ -39,7 +39,7 @@ export function TeacherClassesCard({
               {homerooms.map((hr) => (
                 <div
                   key={hr.id}
-                  className="flex flex-col justify-between gap-2.5 rounded-xl border border-primary/25 bg-primary/5 p-3"
+                  className="flex flex-col justify-between gap-3 rounded-3xl border border-primary/25 bg-primary/5 p-4"
                 >
                   <div>
                     <p className="text-sm font-semibold text-foreground">
@@ -52,7 +52,7 @@ export function TeacherClassesCard({
                   <div className="flex items-center gap-2">
                     <Button
                       size="sm"
-                      className="h-9 flex-1"
+                      className="flex-1"
                       render={<Link href={`/app/attendance?classId=${hr.id}`} />}
                     >
                       <CalendarCheck2 className="size-3.5" />
@@ -61,7 +61,7 @@ export function TeacherClassesCard({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-9 flex-1"
+                      className="flex-1"
                       render={<Link href={`/app/report-cards?classId=${hr.id}`} />}
                     >
                       <FileCheck2 className="size-3.5" />
@@ -80,16 +80,16 @@ export function TeacherClassesCard({
           </p>
 
           {visibleAssignments.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+            <p className="rounded-3xl border border-dashed border-border p-5 text-center text-xs text-muted-foreground">
               Belum ada penugasan mengajar pada semester ini.
             </p>
           ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               {visibleAssignments.map((item) => (
                 <Link
                   key={item.id}
                   href={`/app/assessments?assignmentId=${item.id}`}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3.5 py-3 transition-colors hover:border-primary/40 hover:bg-muted/30"
+                  className="flex items-center justify-between gap-2 rounded-3xl border border-border bg-card px-4 py-3 transition-colors hover:border-primary/40 hover:bg-muted/30"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-foreground">

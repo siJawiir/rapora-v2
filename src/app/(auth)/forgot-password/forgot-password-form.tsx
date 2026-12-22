@@ -64,14 +64,14 @@ export function ForgotPasswordForm(): React.JSX.Element {
           <Button
             type="button"
             variant="outline"
-            className="w-full rounded-lg"
+            className="w-full"
             onClick={() => {
               setSentEmail(null);
             }}
           >
             Kirim ke email lain
           </Button>
-          <Button className="w-full rounded-lg" render={<Link href="/login" />}>
+          <Button className="w-full" render={<Link href="/login" />}>
             Kembali ke Login
           </Button>
         </div>
@@ -83,7 +83,7 @@ export function ForgotPasswordForm(): React.JSX.Element {
     <FormProvider {...methods}>
       <form
         onSubmit={(e) => void methods.handleSubmit(onSubmit)(e)}
-        className="space-y-3.5"
+        className="space-y-4"
       >
         <FormInput<ForgotPasswordInput>
           name="email"
@@ -92,17 +92,16 @@ export function ForgotPasswordForm(): React.JSX.Element {
           placeholder="nama@sekolah.sch.id"
           autoComplete="email"
           leftIcon={<Mail className="size-4" />}
-          className="h-10 rounded-lg bg-background text-sm"
           required
         />
-        <Button type="submit" className="w-full rounded-lg" disabled={isPending}>
+        <Button type="submit" className="w-full" disabled={isPending}>
           <span>{isPending ? "Mengirim..." : "Kirim Tautan Reset"}</span>
           <ArrowRight className="size-4" />
         </Button>
         <div className="pt-1 text-center">
           <Link
             href="/login"
-            className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
           >
             Kembali ke Login
           </Link>

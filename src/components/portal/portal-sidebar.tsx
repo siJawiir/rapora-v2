@@ -23,7 +23,7 @@ export function PortalSidebar(): React.JSX.Element {
     <Link
       href="/portal"
       className={cn(
-        "flex items-center rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted/70",
+        "flex h-9 items-center rounded-full border border-border bg-background px-3.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted/70",
         isCollapsed ? "justify-center px-0" : "justify-between"
       )}
     >
@@ -67,7 +67,7 @@ export function PortalSidebar(): React.JSX.Element {
               isCollapsed && "justify-center"
             )}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-solid text-xs font-bold text-white">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-solid text-xs font-bold text-white shadow-2xs">
               {getInitials(schoolName) || "R2"}
             </span>
             {isCollapsed ? null : (

@@ -1,3 +1,4 @@
+import { getTodayDateKeyInTz, parseDateKeyToUtc } from "@/lib/date-tz";
 import { prisma } from "@/server/db/prisma";
 
 export interface DashboardActionTask {
@@ -21,11 +22,6 @@ export interface DashboardTaskContext {
   canPublishReport?: boolean;
 }
 
-function getTodayUtcMidnight(): Date {
-  const n = new Date();
-  return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()));
-}
-
 export async function fetchDashboardTasksAndAnnouncements(
   schoolId: string,
   activeAcademicYearId?: string | null,
@@ -35,7 +31,7 @@ export async function fetchDashboardTasksAndAnnouncements(
   recentAnnouncements: DashboardAnnouncementSummary[];
 }> {
   const homeroomIds = [...(taskCtx?.homeroomClassGroupIds ?? [])];
-  const todayUtc = getTodayUtcMidnight();
+  const todayUtc = parseDateKeyToUtc(getTodayDateKeyInTz());
 
   const [
     homerooms,
@@ -91,25 +87,42 @@ export async function fetchDashboardTasksAndAnnouncements(
     }),
   ]);
 
-  const tasks: DashboardActionTask[] = [];
-  for (const cls of homerooms) {
-    if (cls._count.enrollments === 0) continue;
-    const recorded = await prisma.attendance.count({
+  const activeHomeroomIds = homerooms
+    .filter((cls) => cls._count.enrollments > 0)
+    .map((cls) => cls.id);
+
+  // Single batched query replaces the previous N+1 per-homeroom attendance.count loop.
+  const recordedClasses = new Set<string>();
+  if (activeHomeroomIds.length > 0) {
+    const recordedRows = await prisma.attendance.findMany({
       where: {
         schoolId,
         date: todayUtc,
-        enrollment: { classGroupId: cls.id, status: "ACTIVE" },
+        enrollment: {
+          classGroupId: { in: activeHomeroomIds },
+          status: "ACTIVE",
+        },
       },
+      select: {
+        enrollment: { select: { classGroupId: true } },
+      },
+      distinct: ["enrollmentId"],
     });
-    if (recorded === 0) {
-      tasks.push({
-        key: `att-${cls.id}`,
-        label: `Absensi Hari Ini · Kelas ${cls.name}`,
-        detail: `${cls._count.enrollments} siswa belum dicatat kehadirannya hari ini`,
-        href: `/app/attendance?classId=${cls.id}`,
-        tone: "warning",
-      });
+    for (const row of recordedRows) {
+      recordedClasses.add(row.enrollment.classGroupId);
     }
+  }
+
+  const tasks: DashboardActionTask[] = [];
+  for (const cls of homerooms) {
+    if (cls._count.enrollments === 0 || recordedClasses.has(cls.id)) continue;
+    tasks.push({
+      key: `att-${cls.id}`,
+      label: `Absensi Hari Ini · Kelas ${cls.name}`,
+      detail: `${cls._count.enrollments} siswa belum dicatat kehadirannya hari ini`,
+      href: `/app/attendance?classId=${cls.id}`,
+      tone: "warning",
+    });
   }
 
   if (pendingLeavesCount > 0) {
