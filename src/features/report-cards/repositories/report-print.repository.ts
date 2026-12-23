@@ -13,60 +13,46 @@ import { loadStudentReportPhotosBySubject } from "@/server/services/subject-phot
 const REPORT_CARD_PRINT_INCLUDE = {
   school: {
     select: {
-      name: true,
-      npsn: true,
-      address: true,
-      city: true,
-      level: true,
-      isMadrasah: true,
-      governingBody: true,
-      accreditation: true,
-      phone: true,
-      email: true,
-      website: true,
-      principalStaffId: true,
-      foundation: { select: { name: true } },
+      name: true, npsn: true, address: true, city: true, level: true,
+      isMadrasah: true, governingBody: true, accreditation: true,
+      phone: true, email: true, website: true, logoFileId: true,
+      principalStaffId: true, foundation: { select: { name: true } },
     },
   },
   reportPeriod: {
-    include: {
-      term: { include: { academicYear: { select: { name: true } } } },
-    },
+    include: { term: { include: { academicYear: { select: { name: true } } } } },
   },
   classGroup: {
     include: {
       gradeLevel: { select: { name: true, phase: true } },
-      homeroomStaff: { select: { fullName: true, nip: true } },
+      homeroomStaff: { select: { frontTitle: true, fullName: true, backTitle: true, nip: true } },
     },
   },
   student: {
     select: {
-      id: true,
-      fullName: true,
-      nickname: true,
-      birthPlace: true,
-      birthDate: true,
-      nis: true,
-      nisn: true,
-      gender: true,
+      id: true, fullName: true, nickname: true, birthPlace: true,
+      birthDate: true, nis: true, nisn: true, gender: true,
     },
   },
   enrollment: { select: { rollNumber: true } },
   approvedBy: { select: { name: true } },
   cocurricular: { select: { description: true } },
-  subjects: {
-    include: { subject: { select: { code: true, name: true } } },
-    orderBy: { reportOrder: "asc" },
-  },
-  extracurriculars: {
-    include: { extracurricular: { select: { name: true } } },
-  },
+  subjects: { include: { subject: { select: { code: true, name: true } } }, orderBy: { reportOrder: "asc" } },
+  extracurriculars: { include: { extracurricular: { select: { name: true } } } },
   _count: { select: { acknowledgements: true } },
 } satisfies Prisma.ReportCardInclude;
 
 type RawReportCardRecord = Prisma.ReportCardGetPayload<{
   include: typeof REPORT_CARD_PRINT_INCLUDE;
 }>;
+
+function formatStaffTitleName(
+  staff: { frontTitle: string | null; fullName: string; backTitle: string | null } | null | undefined
+): string | null {
+  if (!staff) return null;
+  const parts = [staff.frontTitle?.trim(), staff.fullName.trim(), staff.backTitle?.trim()].filter(Boolean);
+  return parts.length > 0 ? parts.join(" ") : null;
+}
 
 function mapReportCardDetails(
   rc: RawReportCardRecord,
@@ -141,13 +127,22 @@ export async function getPrintableReportCard(args: {
     rc.classGroup.gradeLevel.phase
   );
 
-  const [principal, photosBySubjectId] = await Promise.all([
+  const [principal, health, photosBySubjectId] = await Promise.all([
     rc.school.principalStaffId
       ? prisma.staff.findFirst({
           where: { id: rc.school.principalStaffId, schoolId: args.schoolId },
-          select: { fullName: true, nip: true },
+          select: { frontTitle: true, fullName: true, backTitle: true, nip: true },
         })
       : Promise.resolve(null),
+    prisma.healthRecord.findFirst({
+      where: {
+        schoolId: args.schoolId,
+        studentId: rc.student.id,
+        termId: rc.reportPeriod.termId,
+      },
+      orderBy: { measuredAt: "desc" },
+      select: { heightCm: true, weightKg: true },
+    }),
     isPaud
       ? loadStudentReportPhotosBySubject({
           schoolId: args.schoolId,
@@ -178,13 +173,15 @@ export async function getPrintableReportCard(args: {
       nickname: rc.student.nickname,
       birthPlace: rc.student.birthPlace,
       birthDate: rc.student.birthDate.toISOString().slice(0, 10),
+      heightCm: health?.heightCm !== null && health?.heightCm !== undefined ? Number(health.heightCm) : null,
+      weightKg: health?.weightKg !== null && health?.weightKg !== undefined ? Number(health.weightKg) : null,
     },
     classGroup: {
       id: rc.classGroup.id,
       name: rc.classGroup.name,
       gradeLevelName: rc.classGroup.gradeLevel.name,
       phase: rc.classGroup.gradeLevel.phase,
-      homeroomStaffName: rc.classGroup.homeroomStaff?.fullName ?? null,
+      homeroomStaffName: formatStaffTitleName(rc.classGroup.homeroomStaff),
       homeroomStaffNip: rc.classGroup.homeroomStaff?.nip ?? null,
     },
     school: {
@@ -200,7 +197,8 @@ export async function getPrintableReportCard(args: {
       email: rc.school.email,
       website: rc.school.website,
       accreditation: rc.school.accreditation,
-      principalName: principal?.fullName ?? null,
+      logoUrl: rc.school.logoFileId ? `/api/files/${rc.school.logoFileId}` : null,
+      principalName: formatStaffTitleName(principal),
       principalNip: principal?.nip ?? null,
     },
   };

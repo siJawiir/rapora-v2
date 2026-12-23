@@ -87,9 +87,9 @@ export function PaudReportExtras({
       </section>
 
       <ReportPrintSignatures
+        schoolName={school.name}
         issuePlace={period.issuePlace}
         issueDate={period.issueDate}
-        className={classGroup.name}
         homeroomStaffName={classGroup.homeroomStaffName}
         homeroomStaffNip={classGroup.homeroomStaffNip}
         principalName={school.principalName}

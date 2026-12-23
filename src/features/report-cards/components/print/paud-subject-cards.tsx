@@ -1,6 +1,5 @@
 import { PaudSubjectPhotoGrid } from "@/features/report-cards/components/print/paud-subject-photo-grid";
 import type { ReportCardSubjectItem } from "@/features/report-cards/types/report-card.types";
-import { PAUD_PREDICATE_LABELS } from "@/features/report-cards/utils/report-print-helpers";
 
 interface PaudSubjectCardsProps {
   subjects: ReportCardSubjectItem[];
@@ -39,28 +38,6 @@ const CARD_PALETTES = [
   },
 ] as const;
 
-function resolvePaudBadge(sub: ReportCardSubjectItem): {
-  label: string;
-  badgeClass: string;
-} | null {
-  if (sub.predicate && sub.predicate in PAUD_PREDICATE_LABELS) {
-    return PAUD_PREDICATE_LABELS[sub.predicate];
-  }
-  if (sub.finalScore !== null) {
-    return {
-      label: `Capaian: ${sub.finalScore}${sub.predicate ? ` (${sub.predicate})` : ""}`,
-      badgeClass: "border-slate-300 bg-white text-slate-800",
-    };
-  }
-  if (sub.predicate) {
-    return {
-      label: sub.predicate,
-      badgeClass: "border-slate-300 bg-white text-slate-800",
-    };
-  }
-  return null;
-}
-
 export function PaudSubjectCards({
   subjects,
 }: PaudSubjectCardsProps): React.JSX.Element {
@@ -81,7 +58,7 @@ export function PaudSubjectCards({
         <div className="space-y-3">
           {subjects.map((sub, idx) => {
             const theme = CARD_PALETTES[idx % CARD_PALETTES.length];
-            const badge = resolvePaudBadge(sub);
+            const hasPhoto = Boolean(sub.photos && sub.photos.length > 0);
             const narrative =
               sub.description?.trim() ??
               "Ananda mengikuti kegiatan belajar dan bermain bersama teman dengan baik.";
@@ -102,35 +79,32 @@ export function PaudSubjectCards({
                   />
                 </svg>
 
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold shadow-2xs ${theme.num}`}
-                    >
-                      {idx + 1}
-                    </span>
-                    <h3 className={`text-sm font-extrabold ${theme.title}`}>
-                      {sub.subjectName}
-                    </h3>
-                  </div>
-
-                  {badge ? (
-                    <span
-                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${badge.badgeClass}`}
-                    >
-                      {badge.label}
-                    </span>
-                  ) : null}
+                <div className="relative z-10 flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold shadow-2xs ${theme.num}`}
+                  >
+                    {idx + 1}
+                  </span>
+                  <h3 className={`text-sm font-extrabold ${theme.title}`}>
+                    {sub.subjectName}
+                  </h3>
                 </div>
 
-                <p className="relative z-10 mt-2 pl-8 text-xs leading-relaxed text-slate-700">
-                  {narrative}
-                </p>
-
-                <PaudSubjectPhotoGrid
-                  photos={sub.photos ?? []}
-                  subjectName={sub.subjectName}
-                />
+                {hasPhoto ? (
+                  <div className="relative z-10 mt-3 flex flex-col gap-3.5 sm:flex-row sm:items-start print:flex-row print:items-start">
+                    <PaudSubjectPhotoGrid
+                      photos={sub.photos ?? []}
+                      subjectName={sub.subjectName}
+                    />
+                    <p className="min-w-0 flex-1 text-justify text-xs leading-relaxed text-slate-700">
+                      {narrative}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="relative z-10 mt-2 pl-8 text-justify text-xs leading-relaxed text-slate-700">
+                    {narrative}
+                  </p>
+                )}
               </article>
             );
           })}

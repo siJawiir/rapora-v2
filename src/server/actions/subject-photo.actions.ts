@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canEnableShowInReport } from "@/lib/subject-photo-helpers";
 import {
   ActionError,
   createAnyPermissionAction,
@@ -77,32 +76,30 @@ export const updateSubjectPhotoAction = photoWriteClient
   .action(async ({ parsedInput, ctx }) => {
     const photo = await assertPhotoWriteAccess(ctx, parsedInput.id);
 
-    if (parsedInput.showInReport === true && !photo.showInReport) {
-      const shownCount = await prisma.subjectDocumentationPhoto.count({
-        where: {
-          schoolId: ctx.schoolId,
-          teachingAssignmentId: photo.teachingAssignmentId,
-          termId: photo.termId,
-          studentId: photo.studentId,
-          showInReport: true,
+    const updated = await prisma.$transaction(async (tx) => {
+      if (parsedInput.showInReport === true && !photo.showInReport) {
+        await tx.subjectDocumentationPhoto.updateMany({
+          where: {
+            schoolId: ctx.schoolId,
+            teachingAssignmentId: photo.teachingAssignmentId,
+            termId: photo.termId,
+            studentId: photo.studentId,
+            showInReport: true,
+            id: { not: photo.id },
+          },
+          data: { showInReport: false },
+        });
+      }
+      return tx.subjectDocumentationPhoto.update({
+        where: { id: photo.id },
+        data: {
+          caption:
+            parsedInput.caption !== undefined
+              ? parsedInput.caption || null
+              : undefined,
+          showInReport: parsedInput.showInReport,
         },
       });
-      if (!canEnableShowInReport(shownCount, false)) {
-        throw new ActionError(
-          "Maksimal 3 foto per siswa per mapel yang dapat ditampilkan di rapor. Nonaktifkan salah satu foto terlebih dahulu."
-        );
-      }
-    }
-
-    const updated = await prisma.subjectDocumentationPhoto.update({
-      where: { id: photo.id },
-      data: {
-        caption:
-          parsedInput.caption !== undefined
-            ? parsedInput.caption || null
-            : undefined,
-        showInReport: parsedInput.showInReport,
-      },
     });
 
     await recordAuditLog({

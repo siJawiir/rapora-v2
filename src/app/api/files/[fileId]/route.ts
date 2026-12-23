@@ -41,7 +41,9 @@ export async function GET(
     return NextResponse.json({ error: "Berkas tidak ditemukan." }, { status: 404 });
   }
 
-  if (file.subjectDocumentationPhotos.length > 0) {
+  if (file.visibility === "PUBLIC" || file.entityType === "SchoolLogo") {
+    // Allowed for any authenticated member of the same school (e.g. printable report card header logo).
+  } else if (file.subjectDocumentationPhotos.length > 0) {
     const allowed = file.subjectDocumentationPhotos.some((photo) =>
       canUserReadSubjectPhoto(ctx, photo)
     );

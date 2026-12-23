@@ -2,9 +2,9 @@ import { VerificationQrCode } from "@/components/shared/verification-qr-code";
 import { formatIndonesianDate } from "@/features/report-cards/utils/report-print-helpers";
 
 interface ReportPrintSignaturesProps {
+  schoolName: string;
   issuePlace: string;
   issueDate: string;
-  className: string;
   homeroomStaffName: string | null;
   homeroomStaffNip: string | null;
   principalName: string | null;
@@ -14,9 +14,9 @@ interface ReportPrintSignaturesProps {
 }
 
 export function ReportPrintSignatures({
+  schoolName,
   issuePlace,
   issueDate,
-  className,
   homeroomStaffName,
   homeroomStaffNip,
   principalName,
@@ -27,35 +27,45 @@ export function ReportPrintSignatures({
   const formattedDate = formatIndonesianDate(issueDate);
 
   return (
-    <div className="space-y-3">
-      <footer className="report-print-avoid-break grid grid-cols-1 gap-6 pt-3 text-center text-xs text-slate-800 sm:grid-cols-3 print:grid-cols-3">
-        <div>
-          <p>Mengetahui,</p>
-          <p className="font-medium">Orang Tua / Wali</p>
-          <p className="mt-14 font-bold text-slate-700">
-            ( ............................ )
-          </p>
+    <div className="space-y-4">
+      <footer className="report-print-avoid-break pt-6 text-center text-xs text-slate-900">
+        <div className="grid grid-cols-2 gap-8">
+          <div>
+            <p className="invisible" aria-hidden="true">
+              &nbsp;
+            </p>
+            <p>Orang Tua / Wali</p>
+            <div className="mx-auto mt-16 w-44 border-b border-slate-900 sm:w-56 print:w-52" />
+          </div>
+
+          <div>
+            <p>
+              {issuePlace}, {formattedDate}
+            </p>
+            <p>Wali Kelas</p>
+            <div className="mx-auto mt-16 w-44 border-b border-slate-900 sm:w-56 print:w-52" />
+            {homeroomStaffName ? (
+              <p className="mt-1.5 font-bold text-slate-900">
+                {homeroomStaffName}
+              </p>
+            ) : null}
+            {homeroomStaffNip ? (
+              <p className="text-[11px] text-slate-700">
+                NIP. {homeroomStaffNip}
+              </p>
+            ) : null}
+          </div>
         </div>
-        <div>
+
+        <div className="mx-auto mt-8 max-w-xs">
           <p>Mengetahui,</p>
-          <p className="font-medium">Kepala Sekolah</p>
-          <p className="mt-14 font-bold underline">
-            {principalName ?? "............................"}
-          </p>
-          {principalNip ? (
-            <p className="text-[11px] text-slate-600">NIP {principalNip}</p>
+          <p>Kepala {schoolName}</p>
+          <div className="mx-auto mt-16 w-48 border-b border-slate-900 sm:w-60 print:w-56" />
+          {principalName ? (
+            <p className="mt-1.5 font-bold text-slate-900">{principalName}</p>
           ) : null}
-        </div>
-        <div>
-          <p>
-            {issuePlace}, {formattedDate}
-          </p>
-          <p className="font-medium">Wali Kelas {className}</p>
-          <p className="mt-14 font-bold underline">
-            {homeroomStaffName ?? "............................"}
-          </p>
-          {homeroomStaffNip ? (
-            <p className="text-[11px] text-slate-600">NIP {homeroomStaffNip}</p>
+          {principalNip ? (
+            <p className="text-[11px] text-slate-700">NIP. {principalNip}</p>
           ) : null}
         </div>
       </footer>

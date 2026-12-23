@@ -1,5 +1,5 @@
 export const MAX_PHOTOS_PER_STUDENT_SUBJECT = 6;
-export const MAX_REPORT_PHOTOS_PER_STUDENT_SUBJECT = 3;
+export const MAX_REPORT_PHOTOS_PER_STUDENT_SUBJECT = 1;
 export const MAX_PHOTO_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 export const ALLOWED_PHOTO_MIMES: ReadonlySet<string> = new Set([

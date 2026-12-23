@@ -15,11 +15,10 @@ describe("subject-photo-helpers", () => {
     expect(canAddStudentPhoto(7)).toBe(false);
   });
 
-  it("enforces max 3 showInReport photos while allowing toggling existing on", () => {
+  it("enforces max 1 showInReport photo while allowing toggling existing on", () => {
     expect(canEnableShowInReport(0, false)).toBe(true);
-    expect(canEnableShowInReport(2, false)).toBe(true);
-    expect(canEnableShowInReport(3, false)).toBe(false);
-    expect(canEnableShowInReport(3, true)).toBe(true);
+    expect(canEnableShowInReport(1, false)).toBe(false);
+    expect(canEnableShowInReport(1, true)).toBe(true);
   });
 
   it("resolves supported MIME types and rejects others", () => {

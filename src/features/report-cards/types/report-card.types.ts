@@ -131,6 +131,8 @@ export interface PrintableReportCardData {
     nickname: string | null;
     birthPlace: string | null;
     birthDate: string | null;
+    heightCm: number | null;
+    weightKg: number | null;
   };
   classGroup: {
     id: string;
@@ -153,6 +155,7 @@ export interface PrintableReportCardData {
     email: string | null;
     website: string | null;
     accreditation: string | null;
+    logoUrl: string | null;
     principalName: string | null;
     principalNip: string | null;
   };
