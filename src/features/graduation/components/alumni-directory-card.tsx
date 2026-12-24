@@ -98,9 +98,9 @@ export function AlumniDirectoryCard({
                   onClick={() => {
                     onEditAlumni(alum);
                   }}
-                  className="h-8 shrink-0 gap-1.5 self-start px-2.5 text-xs sm:self-center"
+                  className="shrink-0 self-start sm:self-center"
                 >
-                  <Pencil className="size-3.5" />
+                  <Pencil />
                   <span>Update Tracer</span>
                 </Button>
               )}

@@ -42,7 +42,7 @@ export function StudentGuardiansCard({
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <Users className="size-4 text-muted-foreground" />
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">
+          <h2 className="text-sm font-semibold tracking-[-0.01em] text-foreground">
             Orang Tua / Wali
           </h2>
           <Badge variant="secondary" className="tabular-nums">
@@ -89,7 +89,6 @@ export function StudentGuardiansCard({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-8 rounded-lg text-xs"
                     render={
                       <a
                         href={buildWhatsAppShareLink(
@@ -101,7 +100,7 @@ export function StudentGuardiansCard({
                       />
                     }
                   >
-                    <MessageCircle className="size-3.5 text-emerald-600" />
+                    <MessageCircle className="text-emerald-600" />
                     <span>Chat WA</span>
                   </Button>
                 )}

@@ -116,12 +116,13 @@ export function AnnouncementDialog({
     >
       <FormProvider {...methods}>
         <form onSubmit={(e) => void methods.handleSubmit(handleSubmit)(e)} className="space-y-4 pt-3">
-          <div className="flex flex-col gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2 rounded-3xl border border-primary/20 bg-primary/5 p-3 sm:flex-row sm:items-center">
             <Input
+              inputSize="sm"
               value={aiTopic}
               onChange={(e) => { setAiTopic(e.target.value); }}
               placeholder="Poin singkat: mis. Jumat outing class bawa botol minum..."
-              className="h-9 bg-background text-xs"
+              className="bg-background"
             />
             <Button
               type="button"
@@ -129,9 +130,9 @@ export function AnnouncementDialog({
               variant="outline"
               disabled={isDrafting}
               onClick={handleDraftAi}
-              className="h-9 shrink-0 gap-1.5 text-xs"
+              className="shrink-0"
             >
-              <Sparkles className="size-3.5 text-primary" />
+              <Sparkles className="text-primary" />
               <span>{isDrafting ? "Menyusun..." : "Buat Draf AI"}</span>
             </Button>
           </div>

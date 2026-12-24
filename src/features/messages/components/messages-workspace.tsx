@@ -44,12 +44,12 @@ export function MessagesWorkspace({
       className="space-y-4"
     >
       <TabsList>
-        <TabsTrigger value="announcements" className="gap-1.5">
-          <Megaphone className="size-4" />
+        <TabsTrigger value="announcements">
+          <Megaphone />
           <span>Pengumuman ({data.announcements.length})</span>
         </TabsTrigger>
-        <TabsTrigger value="threads" className="gap-1.5">
-          <MessageSquare className="size-4" />
+        <TabsTrigger value="threads">
+          <MessageSquare />
           <span>Pesan Guru–Wali ({data.threads.length})</span>
         </TabsTrigger>
       </TabsList>

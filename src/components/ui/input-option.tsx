@@ -36,9 +36,9 @@ export interface InputOptionProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<InputOptionProps["size"]>, string> = {
-  sm: "h-8 px-3.5 text-xs",
+  sm: "h-9 px-3.5 text-[13px]",
   md: "h-10 px-4 text-sm",
-  lg: "h-12 px-5 text-base",
+  lg: "h-11 px-5 text-sm",
 };
 
 interface InputOptionDropdownProps {
@@ -106,7 +106,7 @@ function InputOptionDropdown({
                 if (!opt.disabled) onSelect(opt.value);
               }}
               className={cn(
-                "flex w-full items-center gap-2.5 rounded-none px-4 py-2.5 text-left text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-primary/20 focus-visible:ring-inset",
+                "flex w-full items-center gap-2.5 rounded-none px-4 py-2.5 text-left text-[13px] transition-colors outline-none focus-visible:ring-3 focus-visible:ring-primary/20 focus-visible:ring-inset",
                 !showSearch && "first:rounded-t-[23px]",
                 "last:rounded-b-[23px]",
                 opt.disabled
@@ -153,7 +153,7 @@ function InputOptionDropdown({
                 onSearchChange(e.target.value);
               }}
               placeholder={searchPlaceholder}
-              className="h-9 w-full rounded-full border border-border bg-muted/40 pr-8 pl-8.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:bg-card focus:ring-3 focus:ring-primary/20 sm:h-8 sm:text-xs"
+              className="h-8 w-full rounded-full border border-border bg-muted/40 pr-8 pl-8.5 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus:border-primary focus:bg-card focus:ring-3 focus:ring-primary/20"
             />
             {search.length > 0 && (
               <button
@@ -275,7 +275,8 @@ export function InputOption({
             )}
             <ChevronDown
               className={cn(
-                "size-4 text-muted-foreground transition-transform duration-150",
+                "text-muted-foreground transition-transform duration-150",
+                size === "sm" ? "size-3.5" : "size-4",
                 open && "rotate-180 text-primary"
               )}
             />

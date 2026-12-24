@@ -21,7 +21,7 @@ export function ReportCardsToolbar({
   onOpenPeriodDialog,
 }: ReportCardsToolbarProps): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-[28px] border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-2.5">
         {periods.length > 0 ? (
           <div className="w-full sm:w-72">
@@ -49,9 +49,8 @@ export function ReportCardsToolbar({
           size="sm"
           variant="outline"
           onClick={onOpenPeriodDialog}
-          className="h-9 sm:h-8"
         >
-          <Plus className="size-3.5" />
+          <Plus />
           <span>Buka Periode Rapor</span>
         </Button>
       ) : null}

@@ -65,24 +65,22 @@ export function StudentDetailHeader({
           type="button"
           size="sm"
           variant="outline"
-          className="h-8 gap-1.5 rounded-lg text-xs"
           disabled={isSaving}
           onClick={onCancelEdit}
         >
-          <X className="size-3.5" />
+          <X />
           <span>Batal</span>
         </Button>
         <Button
           type="button"
           size="sm"
-          className="h-8 gap-1.5 rounded-lg text-xs"
           disabled={isSaving}
           onClick={onSave}
         >
           {isSaving ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <Loader2 className="animate-spin" />
           ) : (
-            <Check className="size-3.5" />
+            <Check />
           )}
           <span>{isSaving ? "Menyimpan..." : "Simpan Perubahan"}</span>
         </Button>
@@ -94,10 +92,9 @@ export function StudentDetailHeader({
         type="button"
         size="sm"
         variant="outline"
-        className="h-8 gap-1.5 rounded-lg text-xs"
         onClick={onStartEdit}
       >
-        <Pencil className="size-3.5" />
+        <Pencil />
         <span>Edit Biodata</span>
       </Button>
     );
@@ -109,10 +106,10 @@ export function StudentDetailHeader({
         <Button
           variant="ghost"
           size="sm"
-          className="-ml-2 h-8 gap-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground"
+          className="-ml-2 text-muted-foreground hover:text-foreground"
           render={<Link href="/app/students" />}
         >
-          <ArrowLeft className="size-3.5" />
+          <ArrowLeft />
           <span>Kembali ke Daftar Siswa</span>
         </Button>
         {rightActions}
@@ -134,9 +131,10 @@ export function StudentDetailHeader({
               <div>
                 <Input
                   {...register("fullName")}
+                  inputSize="sm"
                   placeholder="Nama lengkap sesuai akta"
                   aria-invalid={Boolean(errors.fullName)}
-                  className="h-9 max-w-md text-sm font-semibold"
+                  className="max-w-md font-semibold"
                 />
                 {errors.fullName?.message && (
                   <p className="mt-1 text-xs text-destructive">

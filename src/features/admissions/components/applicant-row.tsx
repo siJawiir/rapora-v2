@@ -97,9 +97,8 @@ export function ApplicantRow({
           onClick={() => {
             onInspect(applicant.id);
           }}
-          className="h-8 gap-1.5 px-2.5 text-xs"
         >
-          <Eye className="size-3.5" />
+          <Eye />
           <span>Periksa</span>
         </Button>
       </div>

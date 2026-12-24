@@ -1,5 +1,6 @@
 import { PortalPageHeader } from "@/components/portal/portal-page-header";
 import { Badge } from "@/components/ui/badge";
+import { getEducationLevelLabel } from "@/config/education-levels";
 import { AdmissionsWorkspace } from "@/features/admissions/components/admissions-workspace";
 import { getAdmissionsWorkspaceData } from "@/features/admissions/repositories/admissions-workspace.repository";
 import { requirePagePermission } from "@/server/authz/guards";
@@ -36,7 +37,7 @@ export default async function AdmissionsPage({
       <PortalPageHeader
         title="SPMB (Penerimaan Murid Baru)"
         description="Kelola periode pendaftaran, verifikasi berkas split-view berbantuan AI, seleksi otomatis, dan konversi siswa baru."
-        badge={<Badge variant="info">{data.school.level}</Badge>}
+        badge={<Badge variant="info">{getEducationLevelLabel(data.school.level)}</Badge>}
       />
 
       <AdmissionsWorkspace

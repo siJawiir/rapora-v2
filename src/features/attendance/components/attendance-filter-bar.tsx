@@ -37,7 +37,6 @@ export function AttendanceFilterBar({
             options={classOptions}
             clearable={false}
             size="sm"
-            className="h-9"
             placeholder="Pilih rombel..."
           />
         </div>
@@ -51,9 +50,8 @@ export function AttendanceFilterBar({
       <div className="flex flex-wrap items-center gap-1.5">
         <Button
           type="button"
-          size="icon"
+          size="icon-header"
           variant="outline"
-          className="size-9"
           aria-label="Tanggal sebelumnya"
           onClick={() => {
             onDateChange(shiftDateKey(dateKey, -1));
@@ -66,7 +64,6 @@ export function AttendanceFilterBar({
             value={dateKey}
             clearable={false}
             size="sm"
-            buttonClassName="h-9"
             onChange={(nextDate) => {
               if (nextDate) onDateChange(nextDate);
             }}
@@ -74,9 +71,8 @@ export function AttendanceFilterBar({
         </div>
         <Button
           type="button"
-          size="icon"
+          size="icon-header"
           variant="outline"
-          className="size-9"
           aria-label="Tanggal berikutnya"
           onClick={() => {
             onDateChange(shiftDateKey(dateKey, 1));
@@ -89,7 +85,6 @@ export function AttendanceFilterBar({
             type="button"
             size="sm"
             variant="ghost"
-            className="h-9"
             onClick={() => {
               onDateChange(todayKey);
             }}

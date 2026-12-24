@@ -70,6 +70,8 @@ export async function getPublicSchoolSpmbData(
       city: true,
       address: true,
       phone: true,
+      latitude: true,
+      longitude: true,
     },
   });
   if (!school) return null;
@@ -90,7 +92,11 @@ export async function getPublicSchoolSpmbData(
   });
 
   return {
-    school,
+    school: {
+      ...school,
+      latitude: school.latitude !== null ? Number(school.latitude) : null,
+      longitude: school.longitude !== null ? Number(school.longitude) : null,
+    },
     openPeriods: openPeriods.map((p) => ({
       id: p.id,
       name: p.name,

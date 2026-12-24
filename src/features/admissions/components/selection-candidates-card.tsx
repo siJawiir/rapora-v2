@@ -87,9 +87,9 @@ export function SelectionCandidatesCard({
                     onClick={() => {
                       onConvert(item);
                     }}
-                    className="h-8 shrink-0 gap-1.5 self-start text-xs sm:self-center"
+                    className="shrink-0 self-start sm:self-center"
                   >
-                    <UserCheck className="size-3.5" />
+                    <UserCheck />
                     <span>Konversi ke Siswa</span>
                   </Button>
                 )}

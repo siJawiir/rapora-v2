@@ -20,6 +20,31 @@ export const EDUCATION_LEVEL_VALUES = [
 
 export type EducationLevelValue = (typeof EDUCATION_LEVEL_VALUES)[number];
 
+const EDUCATION_LEVEL_LABELS: Record<EducationLevelValue, string> = {
+  PAUD_TPA: "PAUD / TPA",
+  PAUD_KB: "PAUD / KB",
+  PAUD_TK: "PAUD / TK",
+  RA: "RA",
+  SD: "SD",
+  MI: "MI",
+  SMP: "SMP",
+  MTS: "MTs",
+  SMA: "SMA",
+  MA: "MA",
+  SMK: "SMK",
+  MAK: "MAK",
+  PAKET_A: "Paket A",
+  PAKET_B: "Paket B",
+  PAKET_C: "Paket C",
+};
+
+export function getEducationLevelLabel(level: string): string {
+  return (
+    (EDUCATION_LEVEL_LABELS as Partial<Record<string, string>>)[level] ??
+    level.replaceAll("_", " ")
+  );
+}
+
 export const EDUCATION_LEVEL_OPTIONS: {
   id: EducationLevelValue;
   label: string;

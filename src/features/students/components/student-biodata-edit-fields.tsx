@@ -35,7 +35,7 @@ export function StudentBiodataEditFields({
         <div className="grid grid-cols-[112px_1fr] items-center gap-3 py-2.5">
           <dt className="text-xs font-medium text-muted-foreground">Panggilan</dt>
           <dd className="min-w-0">
-            <Input {...register("nickname")} placeholder="Nama panggilan" className="h-8 text-sm" />
+            <Input {...register("nickname")} inputSize="sm" placeholder="Nama panggilan" />
           </dd>
         </div>
 
@@ -46,7 +46,7 @@ export function StudentBiodataEditFields({
               name="gender"
               control={control}
               render={({ field }) => (
-                <InputOption size="sm" searchable={false} value={field.value} onValueChange={field.onChange} options={GENDER_OPTIONS} className="text-sm" />
+                <InputOption size="sm" searchable={false} value={field.value} onValueChange={field.onChange} options={GENDER_OPTIONS} />
               )}
             />
           </dd>
@@ -55,7 +55,7 @@ export function StudentBiodataEditFields({
         <div className="grid grid-cols-[112px_1fr] items-start gap-3 py-2.5">
           <dt className="pt-1.5 text-xs font-medium text-muted-foreground">Tempat, Lahir</dt>
           <dd className="min-w-0 space-y-2">
-            <Input {...register("birthPlace")} placeholder="Kota / Kabupaten" className="h-8 text-sm" />
+            <Input {...register("birthPlace")} inputSize="sm" placeholder="Kota / Kabupaten" />
             <Controller
               name="birthDate"
               control={control}
@@ -76,7 +76,7 @@ export function StudentBiodataEditFields({
               name="religion"
               control={control}
               render={({ field }) => (
-                <InputOption size="sm" searchable={false} value={field.value} onValueChange={field.onChange} options={RELIGION_OPTIONS} className="text-sm" />
+                <InputOption size="sm" searchable={false} value={field.value} onValueChange={field.onChange} options={RELIGION_OPTIONS} />
               )}
             />
           </dd>
@@ -85,14 +85,14 @@ export function StudentBiodataEditFields({
         <div className="grid grid-cols-[112px_1fr] items-center gap-3 py-2.5">
           <dt className="text-xs font-medium text-muted-foreground">No. HP Siswa</dt>
           <dd className="min-w-0">
-            <Input {...register("phone")} placeholder="0812..." className="h-8 text-sm tabular-nums" />
+            <Input {...register("phone")} inputSize="sm" placeholder="0812..." className="tabular-nums" />
           </dd>
         </div>
 
         <div className="grid grid-cols-[112px_1fr] items-center gap-3 py-2.5">
           <dt className="text-xs font-medium text-muted-foreground">Sekolah Asal</dt>
           <dd className="min-w-0">
-            <Input {...register("previousSchool")} placeholder="Opsional (TK/SD asal)" className="h-8 text-sm" />
+            <Input {...register("previousSchool")} inputSize="sm" placeholder="Opsional (TK/SD asal)" />
           </dd>
         </div>
 

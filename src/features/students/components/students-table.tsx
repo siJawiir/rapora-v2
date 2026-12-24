@@ -111,13 +111,13 @@ export function StudentsTable({
             size="sm"
             render={<Link href="/app/settings/users" />}
           >
-            <UserPlus className="size-4" />
+            <UserPlus />
             <span>Undang Siswa / Wali</span>
           </Button>
         )}
         {canManage && (
           <Button size="sm" onClick={openNew}>
-            <Plus className="size-4" />
+            <Plus />
             <span>Tambah Siswa</span>
           </Button>
         )}

@@ -29,7 +29,7 @@ export function PortalNavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-center gap-2.5 rounded-full px-3.5 py-2 text-sm transition-all",
+        "group flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[13px] transition-all",
         collapsed && "justify-center px-0 py-2.5",
         active
           ? "bg-primary/12 font-semibold text-primary shadow-2xs dark:bg-primary/20"

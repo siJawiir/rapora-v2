@@ -31,9 +31,9 @@ export interface DatePickerProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<DatePickerProps["size"]>, string> = {
-  sm: "h-8 px-3.5 text-xs",
+  sm: "h-9 px-3.5 text-[13px]",
   md: "h-10 px-4 text-sm",
-  lg: "h-12 px-5 text-base",
+  lg: "h-11 px-5 text-sm",
 };
 
 function parseDateValue(value: string | Date | null | undefined): Date | undefined {
@@ -132,7 +132,8 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(
           >
             <CalendarIcon
               className={cn(
-                "mr-2 size-4 shrink-0 text-muted-foreground transition-colors",
+                "mr-2 shrink-0 text-muted-foreground transition-colors",
+                size === "sm" ? "size-3.5" : "size-4",
                 selectedDate && "text-primary"
               )}
             />

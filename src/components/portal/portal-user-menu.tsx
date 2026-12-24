@@ -67,7 +67,7 @@ export function PortalUserMenu(): React.JSX.Element {
                 {getInitials(userName) || "U"}
               </AvatarFallback>
             </Avatar>
-            <span className="hidden max-w-28 truncate text-xs font-semibold text-foreground sm:inline">
+            <span className="hidden max-w-28 truncate text-[13px] font-semibold text-foreground sm:inline">
               {userName}
             </span>
             <ChevronDown className="size-3.5 text-muted-foreground" />

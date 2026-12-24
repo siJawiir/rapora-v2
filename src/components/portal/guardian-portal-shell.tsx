@@ -42,10 +42,10 @@ export function GuardianPortalShell({
               {getInitials(schoolName) || "R2"}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm leading-tight font-bold text-foreground">
+              <p className="truncate text-[13px] leading-tight font-bold text-foreground">
                 {schoolName}
               </p>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="truncate text-[11px] text-muted-foreground">
                 {portalMode === "student" ? "Portal Siswa" : "Portal Orang Tua"}
               </p>
             </div>

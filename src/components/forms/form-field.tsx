@@ -34,7 +34,7 @@ export function FormField({
       {captionText ? (
         <p
           className={cn(
-            "text-[11px]",
+            "text-xs",
             error ? "font-medium text-destructive" : "text-muted-foreground"
           )}
         >

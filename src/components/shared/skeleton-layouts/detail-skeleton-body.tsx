@@ -36,7 +36,7 @@ export function DetailSkeletonBody(): React.JSX.Element {
                   <Skeleton className="h-4 w-44 rounded-md" />
                   <Skeleton className="h-3 w-32 rounded-md" />
                 </div>
-                <Skeleton className="h-8 w-24 rounded-lg" />
+                <Skeleton className="h-8 w-24 rounded-full" />
               </div>
             ))}
           </CardContent>

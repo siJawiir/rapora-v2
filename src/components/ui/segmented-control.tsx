@@ -58,6 +58,7 @@ export function SegmentedControl<T extends string>({
       className={cn(
         "gap-0.5 rounded-full p-1",
         fullWidth ? "grid w-full" : "inline-flex items-center",
+        size === "sm" ? "h-9" : "h-10",
         CONTAINER_VARIANTS[variant],
         className
       )}
@@ -75,14 +76,21 @@ export function SegmentedControl<T extends string>({
               onValueChange(option.value);
             }}
             className={cn(
-              "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-3 focus-visible:ring-primary/20",
-              size === "sm" ? "h-7 px-3 text-xs" : "h-8 px-3.5 text-xs sm:text-sm",
+              "inline-flex h-full cursor-pointer items-center justify-center gap-1.5 rounded-full font-semibold whitespace-nowrap transition-all outline-none focus-visible:ring-3 focus-visible:ring-primary/20",
+              size === "sm" ? "px-3 text-[13px]" : "px-3.5 text-sm",
               isActive
                 ? ACTIVE_VARIANTS[variant]
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {Icon ? <Icon className="size-3.5 shrink-0" /> : null}
+            {Icon ? (
+              <Icon
+                className={cn(
+                  "shrink-0",
+                  size === "sm" ? "size-3.5" : "size-4"
+                )}
+              />
+            ) : null}
             <span className="truncate">{option.label}</span>
             {option.count !== undefined ? (
               <span

@@ -63,8 +63,8 @@ export function ReportLedgerTable({
         <p className="text-xs text-muted-foreground">
           Rekap nilai seluruh mapel rombel <strong>{className}</strong> ({cards.length} siswa)
         </p>
-        <Button type="button" size="sm" variant="outline" onClick={handleExportCsv} className="h-9 sm:h-8">
-          <Download className="size-3.5" />
+        <Button type="button" size="sm" variant="outline" onClick={handleExportCsv}>
+          <Download />
           <span>Unduh Excel (CSV)</span>
         </Button>
       </div>

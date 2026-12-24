@@ -106,12 +106,12 @@ export function AttendanceWorkspace({
         className="space-y-4"
       >
         <TabsList>
-          <TabsTrigger value="daily" className="gap-1.5">
-            <CalendarCheck2 className="size-4" />
+          <TabsTrigger value="daily">
+            <CalendarCheck2 />
             <span>Input Harian ({data.dailyRows.length})</span>
           </TabsTrigger>
-          <TabsTrigger value="leaves" className="gap-1.5">
-            <FileClock className="size-4" />
+          <TabsTrigger value="leaves">
+            <FileClock />
             <span>Izin &amp; Sakit</span>
             {data.pendingLeavesCount > 0 && (
               <Badge
@@ -122,8 +122,8 @@ export function AttendanceWorkspace({
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="recap" className="gap-1.5">
-            <BarChart2 className="size-4" />
+          <TabsTrigger value="recap">
+            <BarChart2 />
             <span>Rekap Kehadiran</span>
           </TabsTrigger>
         </TabsList>

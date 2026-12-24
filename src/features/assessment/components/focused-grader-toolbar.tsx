@@ -73,6 +73,7 @@ export function FocusedGraderToolbar({
             className="w-full sm:w-52"
           />
           <FilterChipGroup
+            size="md"
             options={filterTabs}
             value={filterMode}
             onValueChange={onFilterModeChange}

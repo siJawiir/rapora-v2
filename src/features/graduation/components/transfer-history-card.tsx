@@ -84,10 +84,10 @@ export function TransferHistoryCard({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-8 shrink-0 gap-1.5 self-start px-2.5 text-xs sm:self-center"
+                    className="shrink-0 self-start sm:self-center"
                     render={<Link href={`/app/graduation/transfers/${tr.id}/print`} />}
                   >
-                    <Printer className="size-3.5" />
+                    <Printer />
                     <span>Surat Pindah</span>
                   </Button>
                 )}

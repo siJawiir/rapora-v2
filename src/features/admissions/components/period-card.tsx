@@ -67,9 +67,8 @@ export function PeriodCard({
                 onClick={() => {
                   onRequestStatus(period.id, period.name, "OPEN");
                 }}
-                className="h-8 gap-1.5 text-xs"
               >
-                <Play className="size-3.5" />
+                <Play />
                 <span>Buka Pendaftaran</span>
               </Button>
             )}
@@ -82,9 +81,8 @@ export function PeriodCard({
                 onClick={() => {
                   onRequestStatus(period.id, period.name, "CLOSED");
                 }}
-                className="h-8 gap-1.5 text-xs"
               >
-                <Lock className="size-3.5" />
+                <Lock />
                 <span>Tutup</span>
               </Button>
             )}
@@ -96,9 +94,8 @@ export function PeriodCard({
                 onClick={() => {
                   onRequestStatus(period.id, period.name, "ANNOUNCED");
                 }}
-                className="h-8 gap-1.5 text-xs"
               >
-                <Megaphone className="size-3.5" />
+                <Megaphone />
                 <span>Umumkan Hasil</span>
               </Button>
             )}

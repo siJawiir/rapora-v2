@@ -85,9 +85,9 @@ export interface InputNumberProps
 }
 
 const INPUT_SIZE_CLASSES: Record<"sm" | "md" | "lg", string> = {
-  sm: "h-8 text-xs",
+  sm: "h-9 text-[13px]",
   md: "h-10 text-sm",
-  lg: "h-12 text-base",
+  lg: "h-11 text-sm",
 };
 
 export const InputNumber = React.forwardRef<HTMLInputElement, InputNumberProps>(
@@ -219,15 +219,15 @@ export interface InputNumberStepperProps {
 }
 
 const STEPPER_HEIGHTS: Record<"sm" | "md" | "lg", string> = {
-  sm: "h-8",
+  sm: "h-9",
   md: "h-10",
-  lg: "h-12",
+  lg: "h-11",
 };
 
 const STEPPER_BTN_SIZES: Record<"sm" | "md" | "lg", string> = {
-  sm: "w-8",
+  sm: "w-9",
   md: "w-10",
-  lg: "w-12",
+  lg: "w-11",
 };
 
 export function InputNumberStepper({
@@ -333,7 +333,10 @@ export function InputNumberStepper({
             setIsFocused(false);
           }}
           onKeyDown={handleKeyDown}
-          className="w-full min-w-0 bg-transparent text-center text-sm font-semibold text-foreground tabular-nums outline-none disabled:cursor-not-allowed"
+          className={cn(
+            "w-full min-w-0 bg-transparent text-center font-semibold text-foreground tabular-nums outline-none disabled:cursor-not-allowed",
+            size === "sm" ? "text-[13px]" : "text-sm"
+          )}
         />
         {unit && (
           <span className="shrink-0 text-xs font-medium text-muted-foreground select-none">

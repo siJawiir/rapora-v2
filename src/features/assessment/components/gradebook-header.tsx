@@ -75,7 +75,7 @@ export function GradebookHeader({
           <ArrowLeft className="size-3.5" />
           <span>Semua Mapel</span>
         </button>
-        <h2 className="line-clamp-2 text-base font-semibold text-foreground">
+        <h2 className="line-clamp-2 text-base font-semibold tracking-[-0.015em] text-foreground">
           {assignment.subjectName}
         </h2>
         <p className="text-xs text-muted-foreground tabular-nums">

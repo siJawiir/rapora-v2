@@ -92,16 +92,16 @@ export function AssessmentsWorkspace({
       className="space-y-4"
     >
       <TabsList>
-        <TabsTrigger value="gradebook" className="gap-1.5">
-          <ClipboardList className="size-4" />
+        <TabsTrigger value="gradebook">
+          <ClipboardList />
           <span>Mapel</span>
         </TabsTrigger>
-        <TabsTrigger value="cocurricular" className="gap-1.5">
-          <Sparkles className="size-4" />
+        <TabsTrigger value="cocurricular">
+          <Sparkles />
           <span>Kokurikuler</span>
         </TabsTrigger>
-        <TabsTrigger value="extracurricular" className="gap-1.5">
-          <Award className="size-4" />
+        <TabsTrigger value="extracurricular">
+          <Award />
           <span>Ekstrakurikuler</span>
         </TabsTrigger>
       </TabsList>

@@ -43,10 +43,10 @@ export function ClassDetailHeader({
         <Button
           variant="ghost"
           size="sm"
-          className="-ml-2 h-8 gap-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground"
+          className="-ml-2 text-muted-foreground hover:text-foreground"
           render={<Link href="/app/classes" />}
         >
-          <ArrowLeft className="size-3.5" />
+          <ArrowLeft />
           <span>Kembali ke Daftar Rombel</span>
         </Button>
 
@@ -55,12 +55,11 @@ export function ClassDetailHeader({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 gap-1.5 rounded-lg text-xs"
             onClick={() => {
               setEditOpen(true);
             }}
           >
-            <Pencil className="size-3.5" />
+            <Pencil />
             <span>Edit Info Rombel</span>
           </Button>
         )}

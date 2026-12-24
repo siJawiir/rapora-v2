@@ -62,7 +62,7 @@ export function ResponsiveSheet({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1 space-y-0.5">
                 {headerTop}
-                <SheetTitle className="truncate text-base font-bold leading-snug text-foreground">
+                <SheetTitle className="truncate text-base leading-snug font-semibold tracking-[-0.015em] text-foreground">
                   {title}
                 </SheetTitle>
               </div>
@@ -73,7 +73,7 @@ export function ResponsiveSheet({
               </DialogClose>
             </div>
             {description ? (
-              <SheetDescription className="text-xs text-muted-foreground">
+              <SheetDescription className="text-[13px] leading-relaxed text-muted-foreground">
                 {description}
               </SheetDescription>
             ) : null}

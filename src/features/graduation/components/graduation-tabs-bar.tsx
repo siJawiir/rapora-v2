@@ -8,7 +8,6 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { InputOption, type OptionItem } from "@/components/ui/input-option";
-import { Scrollable } from "@/components/ui/scrollable";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface GraduationTabsBarProps {
@@ -28,26 +27,26 @@ export function GraduationTabsBar({
 }: GraduationTabsBarProps): React.JSX.Element {
   return (
     <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-      <Scrollable orientation="horizontal" className="w-full sm:w-auto">
-        <TabsList className="w-max min-w-full sm:w-auto">
-          <TabsTrigger value="promotion" className="gap-1.5 text-xs sm:text-sm">
-            <TrendingUp className="size-3.5 sm:size-4" />
+      <div className="min-w-0">
+        <TabsList className="w-max sm:w-auto">
+          <TabsTrigger value="promotion">
+            <TrendingUp />
             <span>Kenaikan</span>
           </TabsTrigger>
-          <TabsTrigger value="rollover" className="gap-1.5 text-xs sm:text-sm">
-            <CalendarClock className="size-3.5 sm:size-4" />
+          <TabsTrigger value="rollover">
+            <CalendarClock />
             <span>Rollover</span>
           </TabsTrigger>
-          <TabsTrigger value="graduation" className="gap-1.5 text-xs sm:text-sm">
-            <GraduationCap className="size-3.5 sm:size-4" />
+          <TabsTrigger value="graduation">
+            <GraduationCap />
             <span>Kelulusan ({batchesCount})</span>
           </TabsTrigger>
-          <TabsTrigger value="transfers" className="gap-1.5 text-xs sm:text-sm">
-            <ArrowRightLeft className="size-3.5 sm:size-4" />
+          <TabsTrigger value="transfers">
+            <ArrowRightLeft />
             <span>Mutasi ({transfersCount})</span>
           </TabsTrigger>
         </TabsList>
-      </Scrollable>
+      </div>
 
       <div className="w-full shrink-0 sm:w-56">
         <InputOption

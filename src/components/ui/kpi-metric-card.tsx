@@ -61,7 +61,7 @@ export function KpiMetricCard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-semibold text-muted-foreground">
+        <span className="truncate text-xs font-medium text-muted-foreground">
           {label}
         </span>
         {Icon ? (

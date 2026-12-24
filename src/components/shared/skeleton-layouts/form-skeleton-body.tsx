@@ -15,12 +15,12 @@ export function FormSkeletonBody(): React.JSX.Element {
           {FORM_FIELDS.map((field) => (
             <div key={field} className="space-y-2">
               <Skeleton className="h-3.5 w-28 rounded-md" />
-              <Skeleton className="h-9 w-full rounded-lg" />
+              <Skeleton className="h-10 w-full rounded-full" />
             </div>
           ))}
         </div>
         <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Skeleton className="h-9 w-28 rounded-lg" />
+          <Skeleton className="h-9 w-28 rounded-full" />
         </div>
       </CardContent>
     </Card>

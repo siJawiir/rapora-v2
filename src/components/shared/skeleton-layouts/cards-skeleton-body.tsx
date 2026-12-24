@@ -15,7 +15,7 @@ export function CardsSkeletonBody(): React.JSX.Element {
           <CardContent className="space-y-3">
             <Skeleton className="h-4 w-4/5 rounded-md" />
             <Skeleton className="h-4 w-1/2 rounded-md" />
-            <Skeleton className="h-9 w-full rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-full" />
           </CardContent>
         </Card>
       ))}

@@ -20,24 +20,22 @@ export function StudentBiodataEditFooter({
         type="button"
         size="sm"
         variant="outline"
-        className="h-8 gap-1.5 rounded-lg text-xs"
         disabled={isSaving}
         onClick={onCancel}
       >
-        <X className="size-3.5" />
+        <X />
         <span>Batal</span>
       </Button>
       <Button
         type="button"
         size="sm"
-        className="h-8 gap-1.5 rounded-lg text-xs"
         disabled={isSaving}
         onClick={onSave}
       >
         {isSaving ? (
-          <Loader2 className="size-3.5 animate-spin" />
+          <Loader2 className="animate-spin" />
         ) : (
-          <Check className="size-3.5" />
+          <Check />
         )}
         <span>{isSaving ? "Menyimpan..." : "Simpan"}</span>
       </Button>

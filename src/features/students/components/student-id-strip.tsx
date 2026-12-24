@@ -65,9 +65,10 @@ export function StudentIdStrip({
         <dd>
           <Input
             {...register("nis")}
+            inputSize="sm"
             placeholder="Nomor Induk Sekolah"
             aria-invalid={Boolean(errors.nis)}
-            className="h-8 text-sm tabular-nums"
+            className="tabular-nums"
           />
           {errors.nis?.message && (
             <p className="mt-1 text-xs text-destructive">{errors.nis.message}</p>
@@ -79,9 +80,10 @@ export function StudentIdStrip({
         <dd>
           <Input
             {...register("nisn")}
+            inputSize="sm"
             placeholder="10 digit NISN"
             aria-invalid={Boolean(errors.nisn)}
-            className="h-8 text-sm tabular-nums"
+            className="tabular-nums"
           />
           {errors.nisn?.message && (
             <p className="mt-1 text-xs text-destructive">
@@ -97,9 +99,10 @@ export function StudentIdStrip({
         <dd>
           <Input
             {...register("nik")}
+            inputSize="sm"
             placeholder="Kosongkan jika tetap"
             aria-invalid={Boolean(errors.nik)}
-            className="h-8 text-sm tabular-nums"
+            className="tabular-nums"
           />
           {errors.nik?.message && (
             <p className="mt-1 text-xs text-destructive">{errors.nik.message}</p>
@@ -121,7 +124,6 @@ export function StudentIdStrip({
                 value={field.value}
                 onValueChange={field.onChange}
                 options={ENTRY_TYPE_OPTIONS}
-                className="text-sm"
               />
             )}
           />

@@ -58,9 +58,9 @@ export function ReportCardRow({
             size="sm"
             variant="outline"
             onClick={() => { onEdit(card); }}
-            className="h-9 flex-1 sm:h-8 sm:flex-none"
+            className="flex-1 sm:flex-none"
           >
-            <FileEdit className="size-3.5" />
+            <FileEdit />
             <span>Catatan &amp; Nilai</span>
           </Button>
         ) : null}
@@ -68,9 +68,9 @@ export function ReportCardRow({
           size="sm"
           variant="outline"
           render={<Link href={`/app/report-cards/${periodId}/print/${card.id}`} />}
-          className="h-9 flex-1 sm:h-8 sm:flex-none"
+          className="flex-1 sm:flex-none"
         >
-          <Printer className="size-3.5" />
+          <Printer />
           <span>Lihat &amp; Cetak</span>
         </Button>
       </div>

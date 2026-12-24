@@ -66,6 +66,7 @@ export function PaginationBar({
               searchable={false}
               value={String(pageSize)}
               options={sizeOptions}
+              className="h-8 text-xs"
               onValueChange={(val) => {
                 const parsed = Number.parseInt(val, 10);
                 if (!Number.isNaN(parsed)) {
@@ -159,7 +160,7 @@ export function ListSearchInput({
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <div className="relative flex-1 sm:w-64 sm:flex-none">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
           value={value}
@@ -167,7 +168,7 @@ export function ListSearchInput({
             onChange(e.target.value);
           }}
           placeholder={placeholder}
-          className="h-9 w-full rounded-full border border-border bg-card pr-9 pl-10 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-3 focus:ring-primary/20"
+          className="h-9 w-full rounded-full border border-border bg-card pr-9 pl-9 text-[13px] text-foreground transition-colors outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-3 focus:ring-primary/20"
         />
         {value.length > 0 && (
           <button

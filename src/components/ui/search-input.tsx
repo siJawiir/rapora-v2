@@ -45,7 +45,7 @@ export function SearchInput({
           }}
           placeholder={placeholder}
           className={cn(
-            size === "sm" ? "pr-8 pl-8.5" : "pr-9 pl-10",
+            size === "sm" ? "pr-8 pl-9" : "pr-9 pl-10",
             inputClassName
           )}
         />
@@ -67,7 +67,7 @@ export function SearchInput({
         <span
           className={cn(
             "inline-flex shrink-0 items-center rounded-full border border-border bg-muted/40 px-3 font-semibold text-muted-foreground tabular-nums",
-            size === "sm" ? "h-8 text-xs" : "h-10 text-xs"
+            size === "sm" ? "h-9 text-xs" : "h-10 text-xs"
           )}
         >
           Total: {totalCount}

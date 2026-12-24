@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import imageCompression from "browser-image-compression";
 import { useEffect, useState, useTransition } from "react";
 import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
@@ -38,6 +39,8 @@ export interface UsePublicSpmbWizardReturn {
   receipt: SubmittedRegistrationReceipt | null;
   handleUploadFile: (docType: string, file: File) => Promise<void>;
   handleDetectLocation: () => void;
+  handleSetCoordinates: (lat: number, lng: number, addressSuggestion?: string) => void;
+  handleClearCoordinates: () => void;
   handleNextStep: () => Promise<void>;
   handleSubmitFinal: (values: PublicSpmbWizardFormValues) => void;
 }
@@ -71,17 +74,25 @@ function loadStoredDraft(
   return { values, docs, step };
 }
 
-async function uploadSpmbFileToApi(periodId: string, docType: string, file: File): Promise<UploadedDocFile | null> {
+async function uploadSpmbFileToApi(periodId: string, docType: string, rawFile: File): Promise<UploadedDocFile | null> {
+  let fileToUpload: File = rawFile;
+  if (rawFile.type.startsWith("image/")) {
+    try {
+      fileToUpload = await imageCompression(rawFile, { maxSizeMB: 1.5, maxWidthOrHeight: 1800, useWebWorker: true });
+    } catch {
+      fileToUpload = rawFile;
+    }
+  }
   const fd = new FormData();
   fd.append("periodId", periodId);
-  fd.append("file", file);
+  fd.append("file", fileToUpload);
   const res = await fetch("/api/spmb/upload", { method: "POST", body: fd });
   const payload = (await res.json()) as { id?: string; filename?: string; size?: number; error?: string };
   if (!res.ok || !payload.id) {
     toast.error(payload.error ?? "Gagal mengunggah berkas.");
     return null;
   }
-  return { type: docType, fileId: payload.id, filename: payload.filename ?? file.name, size: payload.size ?? file.size };
+  return { type: docType, fileId: payload.id, filename: payload.filename ?? rawFile.name, size: payload.size ?? fileToUpload.size };
 }
 
 function buildSubmitPayload(
@@ -138,6 +149,20 @@ export function usePublicSpmbWizard(args: {
     }
   }, [watchedValues, uploadedDocs, step, methods.formState.isDirty, receipt, saveDraft, draftKey]);
 
+  function handleSetCoordinates(lat: number, lng: number, addressSuggestion?: string): void {
+    methods.setValue("latitude", lat.toFixed(6), { shouldDirty: true });
+    methods.setValue("longitude", lng.toFixed(6), { shouldDirty: true });
+    const currentAddress = methods.getValues("address").trim();
+    if (!currentAddress && addressSuggestion) {
+      methods.setValue("address", addressSuggestion, { shouldDirty: true });
+    }
+  }
+
+  function handleClearCoordinates(): void {
+    methods.setValue("latitude", "", { shouldDirty: true });
+    methods.setValue("longitude", "", { shouldDirty: true });
+  }
+
   async function handleUploadFile(docType: string, file: File): Promise<void> {
     setUploadingDocType(docType);
     try {
@@ -161,16 +186,15 @@ export function usePublicSpmbWizard(args: {
     setLocatingGps(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        methods.setValue("latitude", pos.coords.latitude.toFixed(6), { shouldDirty: true });
-        methods.setValue("longitude", pos.coords.longitude.toFixed(6), { shouldDirty: true });
+        handleSetCoordinates(pos.coords.latitude, pos.coords.longitude);
         setLocatingGps(false);
-        toast.success("Koordinat rumah berhasil diambil.");
+        toast.success("Titik lokasi rumah berhasil diambil dari GPS.");
       },
       () => {
         setLocatingGps(false);
         toast.error("Izin lokasi ditolak atau tidak tersedia.");
       },
-      { timeout: 10000 }
+      { timeout: 10000, enableHighAccuracy: true }
     );
   }
 
@@ -212,6 +236,6 @@ export function usePublicSpmbWizard(args: {
 
   return {
     methods, step, setStep, uploadedDocs, uploadingDocType, locatingGps, isSubmitting, receipt,
-    handleUploadFile, handleDetectLocation, handleNextStep, handleSubmitFinal,
+    handleUploadFile, handleDetectLocation, handleSetCoordinates, handleClearCoordinates, handleNextStep, handleSubmitFinal,
   };
 }

@@ -154,6 +154,8 @@ export interface PublicSpmbSchoolData {
     city: string | null;
     address: string;
     phone: string | null;
+    latitude: number | null;
+    longitude: number | null;
   };
   openPeriods: PublicSpmbPeriodOption[];
 }

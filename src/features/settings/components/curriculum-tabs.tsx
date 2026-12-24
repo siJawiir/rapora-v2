@@ -12,7 +12,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { EducationLevelValue } from "@/config/education-levels";
+import {
+  getEducationLevelLabel,
+  type EducationLevelValue,
+} from "@/config/education-levels";
 import { applyCurriculumPresetAction } from "@/features/settings/actions/curriculum.actions";
 import type { GradeSubjectRowItem } from "@/features/settings/components/grade-subject-dialog";
 import { GradeSubjectsTab } from "@/features/settings/components/grade-subjects-tab";
@@ -74,8 +77,8 @@ export function CurriculumTabs({
       <Card className="border-primary/30 bg-primary/5">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 py-4">
           <div>
-            <CardTitle className="text-base">
-              Master Kurikulum Jenjang {schoolLevel}
+            <CardTitle>
+              Master Kurikulum Jenjang {getEducationLevelLabel(schoolLevel)}
             </CardTitle>
             <CardDescription>
               Atur mapel dan Bank TP/KD standar pada tingkat kelas agar seluruh
@@ -88,7 +91,7 @@ export function CurriculumTabs({
             disabled={isPending}
             onClick={handleApplyPreset}
           >
-            <Sparkles className="size-4 text-primary" />
+            <Sparkles className="text-primary" />
             <span>Terapkan Preset yang Belum Ada</span>
           </Button>
         </CardHeader>
@@ -96,20 +99,20 @@ export function CurriculumTabs({
 
       <Tabs defaultValue="grade-subjects" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="grade-subjects" className="gap-1.5">
-            <Layers className="size-4" />
+          <TabsTrigger value="grade-subjects">
+            <Layers />
             <span>Struktur Tingkat ({gradeSubjects.length})</span>
           </TabsTrigger>
-          <TabsTrigger value="objectives" className="gap-1.5">
-            <Target className="size-4" />
+          <TabsTrigger value="objectives">
+            <Target />
             <span>Bank TP / KD ({objectives.length})</span>
           </TabsTrigger>
-          <TabsTrigger value="subjects" className="gap-1.5">
-            <BookOpen className="size-4" />
+          <TabsTrigger value="subjects">
+            <BookOpen />
             <span>Master Mapel ({subjects.length})</span>
           </TabsTrigger>
-          <TabsTrigger value="policies" className="gap-1.5">
-            <SlidersHorizontal className="size-4" />
+          <TabsTrigger value="policies">
+            <SlidersHorizontal />
             <span>Kebijakan Nilai ({gradingPolicies.length})</span>
           </TabsTrigger>
         </TabsList>

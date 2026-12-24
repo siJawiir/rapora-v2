@@ -98,9 +98,8 @@ export function PromotionStudentRow({
           onClick={() => {
             onEdit(row);
           }}
-          className="h-8 gap-1.5 px-2.5 text-xs"
         >
-          <Pencil className="size-3.5" />
+          <Pencil />
           <span>Ubah</span>
         </Button>
       </div>

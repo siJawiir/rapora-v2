@@ -13,7 +13,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { InputOption, type OptionItem } from "@/components/ui/input-option";
-import { Scrollable } from "@/components/ui/scrollable";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface AdmissionsTabsBarProps {
@@ -48,24 +47,24 @@ export function AdmissionsTabsBar({
 
   return (
     <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-      <Scrollable orientation="horizontal" className="w-full lg:w-auto">
-        <TabsList className="w-max min-w-full lg:w-auto">
-          <TabsTrigger value="applicants" className="gap-1.5 text-xs sm:text-sm">
-            <ClipboardCheck className="size-3.5 sm:size-4" />
+      <div className="min-w-0">
+        <TabsList className="w-max lg:w-auto">
+          <TabsTrigger value="applicants">
+            <ClipboardCheck />
             <span>Antrean Pendaftar ({applicantsCount})</span>
           </TabsTrigger>
-          <TabsTrigger value="periods" className="gap-1.5 text-xs sm:text-sm">
-            <CalendarRange className="size-3.5 sm:size-4" />
+          <TabsTrigger value="periods">
+            <CalendarRange />
             <span>Periode &amp; Jalur ({periodsCount})</span>
           </TabsTrigger>
-          <TabsTrigger value="selection" className="gap-1.5 text-xs sm:text-sm">
-            <Award className="size-3.5 sm:size-4" />
+          <TabsTrigger value="selection">
+            <Award />
             <span>Seleksi &amp; Konversi</span>
           </TabsTrigger>
         </TabsList>
-      </Scrollable>
+      </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         {periodOptions.length > 0 && (
           <div className="min-w-48 flex-1 sm:w-56 sm:flex-none">
             <InputOption
@@ -85,18 +84,16 @@ export function AdmissionsTabsBar({
           size="sm"
           variant="outline"
           onClick={handleCopyPublicLink}
-          className="h-8 gap-1.5 text-xs"
         >
-          {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+          {copied ? <Check className="text-emerald-600" /> : <Copy />}
           <span>Salin Link Publik</span>
         </Button>
         <Button
           size="sm"
           variant="outline"
-          className="h-8 gap-1.5 text-xs"
           render={<Link href={`/spmb/${schoolSlug}`} target="_blank" />}
         >
-          <ExternalLink className="size-3.5" />
+          <ExternalLink />
           <span className="hidden sm:inline">Portal SPMB</span>
         </Button>
       </div>

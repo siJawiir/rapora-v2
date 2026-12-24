@@ -81,10 +81,9 @@ export function AddGuardianDialog({
         type="button"
         variant="outline"
         size="sm"
-        className="h-8 gap-1.5 rounded-lg text-xs"
         onClick={() => { setOpen(true); }}
       >
-        <Plus className="size-3.5" />
+        <Plus />
         <span>Tambah Wali</span>
       </Button>
 

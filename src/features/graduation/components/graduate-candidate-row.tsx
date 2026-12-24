@@ -73,19 +73,17 @@ export function GraduateCandidateRow({
             onClick={() => {
               onEdit(graduate);
             }}
-            className="h-8 gap-1.5 px-2.5 text-xs"
           >
-            <Pencil className="size-3.5" />
+            <Pencil />
             <span>Edit</span>
           </Button>
         )}
         <Button
           size="sm"
           variant="outline"
-          className="h-8 gap-1.5 px-2.5 text-xs"
           render={<Link href={`/app/graduation/${batchId}/print/${graduate.id}`} />}
         >
-          <Printer className="size-3.5" />
+          <Printer />
           <span>Cetak {docLabel}</span>
         </Button>
       </div>

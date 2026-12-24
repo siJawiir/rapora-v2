@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { FormDatePicker } from "@/components/forms/form-date-picker";
 import { FormInput } from "@/components/forms/form-input";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   lookupPublicApplicationStatusAction,
   resubmitPublicDocumentAction,
@@ -92,7 +93,7 @@ export function PublicStatusTracker({
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+    <Card padding="none" className="space-y-4 p-4 sm:p-5">
       <div>
         <h2 className="flex items-center gap-2 text-sm font-bold text-foreground sm:text-base">
           <Search className="size-4 text-primary" />
@@ -112,20 +113,20 @@ export function PublicStatusTracker({
             required
           />
           <FormDatePicker<PublicLookupFormValues> name="birthDate" label="Tanggal Lahir Anak" required />
-          <Button type="submit" disabled={isPending} className="w-full gap-1.5">
+          <Button type="submit" disabled={isPending} className="h-11 w-full gap-1.5 sm:h-10">
             <Search className="size-4" />
             <span>{isPending ? "Mencari..." : "Lihat Status Pendaftaran"}</span>
           </Button>
         </form>
       </FormProvider>
 
-      {result && (
+      {result ? (
         <PublicStatusResultCard
           result={result}
           reuploadingId={reuploadingId}
           onReupload={handleReupload}
         />
-      )}
-    </div>
+      ) : null}
+    </Card>
   );
 }

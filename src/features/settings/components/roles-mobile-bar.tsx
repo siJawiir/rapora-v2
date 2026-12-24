@@ -41,10 +41,10 @@ export function RolesMobileBar({
       <Button
         type="button"
         size="sm"
-        className="h-8 shrink-0 gap-1 rounded-lg text-xs"
+        className="shrink-0"
         onClick={onOpenCreate}
       >
-        <Plus className="size-3.5" />
+        <Plus />
         <span>Buat</span>
       </Button>
     </div>

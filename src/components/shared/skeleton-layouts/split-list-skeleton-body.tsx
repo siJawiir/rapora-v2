@@ -10,7 +10,7 @@ export function SplitListSkeletonBody(): React.JSX.Element {
         <Card key={panel} className="overflow-hidden">
           <CardHeader className="space-y-3 border-b border-border pb-4">
             <Skeleton className="h-5 w-40 rounded-md" />
-            <Skeleton className="h-9 w-full rounded-lg sm:w-64" />
+            <Skeleton className="h-9 w-full rounded-full sm:w-64" />
           </CardHeader>
           <CardContent className="space-y-2.5 pt-4">
             {LIST_SLOTS.map((slot) => (

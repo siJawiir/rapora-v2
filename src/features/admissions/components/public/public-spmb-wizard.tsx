@@ -15,6 +15,7 @@ import type {
   PublicSpmbPeriodOption,
   PublicSpmbSchoolData,
 } from "@/features/admissions/types/admission.types";
+import type { LatLngPoint } from "@/lib/google-maps-url";
 
 interface PublicSpmbWizardProps {
   school: PublicSpmbSchoolData["school"];
@@ -36,15 +37,22 @@ export function PublicSpmbWizard({
     receipt,
     handleUploadFile,
     handleDetectLocation,
+    handleSetCoordinates,
+    handleClearCoordinates,
     handleNextStep,
     handleSubmitFinal,
   } = usePublicSpmbWizard({ schoolSlug: school.slug, period });
 
+  const schoolLocation: (LatLngPoint & { name: string }) | null =
+    school.latitude !== null && school.longitude !== null
+      ? { lat: school.latitude, lng: school.longitude, name: school.name }
+      : null;
+
   return (
-    <div className="min-h-screen bg-muted/20 pb-24 sm:pb-10">
+    <div className="min-h-screen bg-muted/20 pb-28 sm:pb-10">
       <PublicSpmbHeader school={school} backHref={`/spmb/${school.slug}`} />
 
-      <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+      <main className="mx-auto max-w-3xl space-y-4 px-4 py-4 sm:py-6">
         {receipt ? (
           <PublicWizardSuccess schoolSlug={school.slug} receipt={receipt} />
         ) : (
@@ -58,34 +66,38 @@ export function PublicSpmbWizard({
               }}
               className="space-y-4"
             >
-              <PublicWizardStepper currentStep={step} />
+              <PublicWizardStepper currentStep={step} onStepClick={setStep} />
 
-              {step === 1 && (
+              {step === 1 ? (
                 <PublicWizardStepBio schoolLevel={school.level} period={period} />
-              )}
-              {step === 2 && (
+              ) : null}
+              {step === 2 ? (
                 <PublicWizardStepGuardian
+                  schoolLocation={schoolLocation}
                   locatingGps={locatingGps}
                   onDetectLocation={handleDetectLocation}
+                  onSetCoordinates={handleSetCoordinates}
+                  onClearCoordinates={handleClearCoordinates}
                 />
-              )}
-              {step === 3 && (
+              ) : null}
+              {step === 3 ? (
                 <PublicWizardStepDocs
                   rules={period.requiredDocuments}
                   uploadedDocs={uploadedDocs}
                   uploadingDocType={uploadingDocType}
                   onUploadFile={handleUploadFile}
                 />
-              )}
-              {step === 4 && (
+              ) : null}
+              {step === 4 ? (
                 <PublicWizardStepReview
                   period={period}
+                  schoolLocation={schoolLocation}
                   uploadedDocs={uploadedDocs}
                   onJumpStep={setStep}
                 />
-              )}
+              ) : null}
 
-              <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:rounded-2xl sm:border sm:bg-card sm:p-4">
+              <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border/80 bg-card/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md sm:static sm:rounded-[24px] sm:border sm:p-4">
                 <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
                   <Button
                     type="button"
@@ -95,7 +107,7 @@ export function PublicSpmbWizard({
                       const prev = Math.max(1, step - 1) as 1 | 2 | 3;
                       setStep(prev);
                     }}
-                    className="gap-1.5"
+                    className="h-11 gap-1.5 px-4 sm:h-10"
                   >
                     <ArrowLeft className="size-4" />
                     <span>Kembali</span>
@@ -105,7 +117,7 @@ export function PublicSpmbWizard({
                     <Button
                       type="button"
                       onClick={() => void handleNextStep()}
-                      className="flex-1 gap-1.5 sm:flex-none"
+                      className="h-11 flex-1 gap-1.5 sm:h-10 sm:flex-none sm:px-6"
                     >
                       <span>Lanjut</span>
                       <ArrowRight className="size-4" />
@@ -114,7 +126,7 @@ export function PublicSpmbWizard({
                     <Button
                       type="submit"
                       disabled={isSubmitting}
-                      className="flex-1 gap-1.5 sm:flex-none"
+                      className="h-11 flex-1 gap-1.5 sm:h-10 sm:flex-none sm:px-6"
                     >
                       <Send className="size-4" />
                       <span>{isSubmitting ? "Mengirim..." : "Kirim Pendaftaran"}</span>

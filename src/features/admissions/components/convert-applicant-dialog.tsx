@@ -125,9 +125,8 @@ export function ConvertApplicantDialog({
                   void navigator.clipboard.writeText(text);
                   toast.success("Kredensial akun disalin.");
                 }}
-                className="h-8 gap-1.5 text-xs"
               >
-                <Copy className="size-3.5" />
+                <Copy />
                 <span>Salin Info Login</span>
               </Button>
             </div>

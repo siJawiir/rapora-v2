@@ -32,9 +32,9 @@ export function FormGroup({
       )}
     >
       <div className="border-b border-border/80 pb-2">
-        <legend className="text-xs font-bold text-foreground">{label}</legend>
+        <legend className="text-[13px] font-semibold text-foreground">{label}</legend>
         {description ? (
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {description}
           </p>
         ) : null}

@@ -39,7 +39,7 @@ export function SectionCard({
         <div className="flex items-start justify-between gap-2.5">
           <div className="min-w-0">
             {title ? (
-              <h3 className="flex items-center gap-2 text-xs font-bold tracking-wide text-foreground uppercase">
+              <h3 className="flex items-center gap-2 text-sm font-semibold tracking-[-0.01em] text-foreground">
                 {Icon ? (
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                     <Icon className="size-3.5" />

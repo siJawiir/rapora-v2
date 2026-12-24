@@ -1,11 +1,12 @@
 "use client";
 
-import { Lock, Plus, Search, Shield, X } from "lucide-react";
+import { Lock, Plus, Shield } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Scrollable } from "@/components/ui/scrollable";
+import { SearchInput } from "@/components/ui/search-input";
 import type { EffectiveSchoolRole } from "@/features/settings/repositories/roles.repository";
 import { cn } from "@/lib/utils";
 
@@ -49,38 +50,19 @@ export function RolesListPanel({
           <Button
             type="button"
             size="sm"
-            className="h-8 gap-1.5 rounded-lg text-xs"
             onClick={onOpenCreate}
           >
-            <Plus className="size-3.5" />
+            <Plus />
             <span>Buat Role</span>
           </Button>
         </div>
 
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-            placeholder="Cari nama peran..."
-            className="h-9 w-full rounded-lg border border-border bg-background pr-8 pl-9 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-3 focus:ring-primary/20"
-          />
-          {search.length > 0 && (
-            <button
-              type="button"
-              aria-label="Hapus pencarian"
-              onClick={() => {
-                setSearch("");
-              }}
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <X className="size-3.5" />
-            </button>
-          )}
-        </div>
+        <SearchInput
+          size="sm"
+          value={search}
+          onChange={setSearch}
+          placeholder="Cari nama peran..."
+        />
       </CardHeader>
 
       <CardContent className="flex min-h-0 flex-1 flex-col p-0">

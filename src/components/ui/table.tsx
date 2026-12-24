@@ -10,7 +10,7 @@ function Table({
   return (
     <table
       data-slot="table"
-      className={cn("w-full caption-bottom border-collapse text-sm", className)}
+      className={cn("w-full caption-bottom border-collapse text-[13px]", className)}
       {...props}
     />
   );
@@ -97,7 +97,7 @@ function TableCell({
   return (
     <td
       data-slot="table-cell"
-      className={cn("px-4 py-3 align-middle text-sm text-foreground", className)}
+      className={cn("px-4 py-3 align-middle text-[13px] text-foreground", className)}
       {...props}
     />
   );

@@ -1,14 +1,16 @@
 "use client";
 
+import {
+  FilterChipGroup,
+  type FilterChipOption,
+} from "@/components/ui/filter-chip-group";
 import { InputOption, type OptionItem } from "@/components/ui/input-option";
 import { ListSearchInput } from "@/components/ui/pagination-bar";
-import { Scrollable } from "@/components/ui/scrollable";
 import type {
   ApplicantFilterCounts,
   ApplicantStatusFilter,
 } from "@/features/admissions/hooks/use-applicants-workspace";
 import type { AdmissionTrackItem } from "@/features/admissions/types/admission.types";
-import { cn } from "@/lib/utils";
 
 interface ApplicantsFilterBarProps {
   statusFilter: ApplicantStatusFilter;
@@ -33,13 +35,13 @@ export function ApplicantsFilterBar({
   onSearchChange,
   totalItems,
 }: ApplicantsFilterBarProps): React.JSX.Element {
-  const statusTabs: { id: ApplicantStatusFilter; label: string; count: number }[] = [
-    { id: "ALL", label: "Semua", count: counts.all },
-    { id: "NEEDS_VERIFY", label: "Antrean", count: counts.needsVerify },
-    { id: "REVISION_NEEDED", label: "Revisi", count: counts.revisionNeeded },
-    { id: "VERIFIED", label: "Terverifikasi", count: counts.verified },
-    { id: "ACCEPTED", label: "Diterima", count: counts.accepted },
-    { id: "ENROLLED", label: "Jadi Siswa", count: counts.enrolled },
+  const statusTabs: FilterChipOption<ApplicantStatusFilter>[] = [
+    { value: "ALL", label: "Semua", count: counts.all },
+    { value: "NEEDS_VERIFY", label: "Antrean", count: counts.needsVerify },
+    { value: "REVISION_NEEDED", label: "Revisi", count: counts.revisionNeeded },
+    { value: "VERIFIED", label: "Terverifikasi", count: counts.verified },
+    { value: "ACCEPTED", label: "Diterima", count: counts.accepted },
+    { value: "ENROLLED", label: "Jadi Siswa", count: counts.enrolled },
   ];
 
   const trackOptions: OptionItem[] = [
@@ -53,28 +55,12 @@ export function ApplicantsFilterBar({
 
   return (
     <div className="flex flex-col gap-3 border-b border-border/70 p-3.5">
-      <Scrollable orientation="horizontal" className="w-full">
-        <div className="flex items-center gap-1.5">
-          {statusTabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                onStatusFilterChange(tab.id);
-              }}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                statusFilter === tab.id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-              )}
-            >
-              <span>{tab.label}</span>
-              <span className="text-[10px] opacity-80 tabular-nums">{tab.count}</span>
-            </button>
-          ))}
-        </div>
-      </Scrollable>
+      <FilterChipGroup
+        options={statusTabs}
+        value={statusFilter}
+        onValueChange={onStatusFilterChange}
+        ariaLabel="Filter status pendaftar"
+      />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="w-full sm:w-56">

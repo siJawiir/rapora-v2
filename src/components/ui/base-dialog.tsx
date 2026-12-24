@@ -81,11 +81,11 @@ export function BaseDialog({
               )}
             >
               <div className="min-w-0 flex-1">
-                <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
+                <DialogTitle className="flex items-center gap-2 text-base leading-snug font-semibold tracking-[-0.015em] text-foreground">
                   {title}
                 </DialogTitle>
                 {description ? (
-                  <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
+                  <DialogDescription className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
                     {description}
                   </DialogDescription>
                 ) : null}
