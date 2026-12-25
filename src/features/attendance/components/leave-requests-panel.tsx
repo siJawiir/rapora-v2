@@ -4,13 +4,16 @@ import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  FilterChipGroup,
+  type FilterChipOption,
+} from "@/components/ui/filter-chip-group";
 import { CreateLeaveDialog } from "@/features/attendance/components/create-leave-dialog";
 import { LeaveRequestRow } from "@/features/attendance/components/leave-request-row";
 import type {
   DailyAttendanceRowItem,
   LeaveRequestItem,
 } from "@/features/attendance/repositories/attendance.repository";
-import { cn } from "@/lib/utils";
 
 interface LeaveRequestsPanelProps {
   classGroupId: string;
@@ -23,13 +26,6 @@ interface LeaveRequestsPanelProps {
 
 type StatusFilter = "ALL" | "PENDING" | "APPROVED" | "REJECTED";
 
-const FILTER_OPTIONS: { key: StatusFilter; label: string }[] = [
-  { key: "PENDING", label: "Menunggu" },
-  { key: "APPROVED", label: "Disetujui" },
-  { key: "REJECTED", label: "Ditolak" },
-  { key: "ALL", label: "Semua" },
-];
-
 export function LeaveRequestsPanel({
   classGroupId,
   defaultDateKey,
@@ -41,6 +37,19 @@ export function LeaveRequestsPanel({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [dialogOpen, setDialogOpen] = useState(false);
 
+  const filterOptions = useMemo<FilterChipOption<StatusFilter>[]>(() => {
+    const counts = { PENDING: 0, APPROVED: 0, REJECTED: 0 };
+    for (const lv of leaveRequests) {
+      counts[lv.status] += 1;
+    }
+    return [
+      { value: "ALL", label: "Semua", count: leaveRequests.length },
+      { value: "PENDING", label: "Menunggu", count: counts.PENDING },
+      { value: "APPROVED", label: "Disetujui", count: counts.APPROVED },
+      { value: "REJECTED", label: "Ditolak", count: counts.REJECTED },
+    ];
+  }, [leaveRequests]);
+
   const filtered = useMemo(() => {
     if (statusFilter === "ALL") return leaveRequests;
     return leaveRequests.filter((lv) => lv.status === statusFilter);
@@ -48,37 +57,29 @@ export function LeaveRequestsPanel({
 
   return (
     <>
-      <Card className="overflow-hidden">
-        <CardHeader className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
-            {FILTER_OPTIONS.map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(opt.key);
-                }}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                  statusFilter === opt.key
-                    ? "bg-background text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+      <Card
+        padding="none"
+        className="overflow-hidden rounded-[24px] sm:rounded-[28px]"
+      >
+        <CardHeader className="flex flex-col gap-2.5 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+          <FilterChipGroup
+            size="sm"
+            options={filterOptions}
+            value={statusFilter}
+            onValueChange={setStatusFilter}
+            ariaLabel="Filter status izin"
+          />
 
           {canWrite && students.length > 0 && (
             <Button
               type="button"
               size="sm"
+              className="w-full sm:w-auto"
               onClick={() => {
                 setDialogOpen(true);
               }}
             >
-              <Plus className="size-4" />
+              <Plus />
               <span>Catat Izin / Sakit</span>
             </Button>
           )}

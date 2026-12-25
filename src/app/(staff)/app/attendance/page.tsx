@@ -47,7 +47,7 @@ export default async function AttendancePage({
 
   if (!periodCtx.activeAcademicYear) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-5">
         <PortalPageHeader
           title="Absensi Harian & Izin Online"
           description="Atur tahun ajaran terlebih dahulu sebelum mencatat kehadiran siswa."
@@ -95,7 +95,7 @@ export default async function AttendancePage({
 
   if (data.classGroups.length === 0) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-5">
         <PortalPageHeader
           title="Absensi Harian & Izin Online"
           description={`Tahun Ajaran ${periodCtx.activeAcademicYear.name}`}
@@ -119,7 +119,7 @@ export default async function AttendancePage({
   const canApproveLeave = canApproveClassLeave(ctx, activeClassId);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5">
       <PortalPageHeader
         title="Absensi Harian & Izin Online"
         description={`Catat kehadiran siswa per rombel dengan mode 1-tap default Hadir (${periodCtx.activeAcademicYear.name}).`}

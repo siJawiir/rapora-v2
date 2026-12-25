@@ -26,9 +26,9 @@ export function AttendanceFilterBar({
   onDateChange,
 }: AttendanceFilterBarProps): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-3 rounded-[28px] border border-border bg-card p-3.5 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="w-full sm:w-72">
+    <div className="flex flex-col gap-2.5 rounded-[24px] border border-border bg-card p-3 shadow-2xs sm:rounded-[28px] sm:p-3.5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
+        <div className="w-full sm:w-64">
           <InputOption
             value={activeClass.id}
             onValueChange={(nextId) => {
@@ -41,17 +41,23 @@ export function AttendanceFilterBar({
           />
         </div>
         {activeClass.homeroomStaffName && (
-          <Badge variant="outline">
-            Wali: {activeClass.homeroomStaffName}
-          </Badge>
+          <>
+            <p className="px-1 text-[11px] text-muted-foreground sm:hidden">
+              Wali Kelas: {activeClass.homeroomStaffName}
+            </p>
+            <Badge variant="outline" className="hidden sm:inline-flex">
+              Wali: {activeClass.homeroomStaffName}
+            </Badge>
+          </>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex w-full items-center gap-1.5 lg:w-auto">
         <Button
           type="button"
           size="icon-header"
           variant="outline"
+          className="shrink-0"
           aria-label="Tanggal sebelumnya"
           onClick={() => {
             onDateChange(shiftDateKey(dateKey, -1));
@@ -59,7 +65,7 @@ export function AttendanceFilterBar({
         >
           <ChevronLeft className="size-4" />
         </Button>
-        <div className="w-44">
+        <div className="min-w-0 flex-1 lg:w-48 lg:flex-none">
           <DatePicker
             value={dateKey}
             clearable={false}
@@ -73,6 +79,7 @@ export function AttendanceFilterBar({
           type="button"
           size="icon-header"
           variant="outline"
+          className="shrink-0"
           aria-label="Tanggal berikutnya"
           onClick={() => {
             onDateChange(shiftDateKey(dateKey, 1));
@@ -84,7 +91,8 @@ export function AttendanceFilterBar({
           <Button
             type="button"
             size="sm"
-            variant="ghost"
+            variant="outline"
+            className="shrink-0 px-2.5 sm:px-3.5"
             onClick={() => {
               onDateChange(todayKey);
             }}

@@ -57,7 +57,7 @@ export function PeriodSwitcher({
   }
 
   return (
-    <div className={cn("w-52 sm:w-64", className)}>
+    <div className={cn("min-w-0 max-w-[180px] flex-1 sm:w-64 sm:max-w-none sm:flex-none", className)}>
       <InputOption
         value={selected}
         onValueChange={handleChange}

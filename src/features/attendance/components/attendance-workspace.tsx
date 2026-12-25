@@ -43,10 +43,8 @@ export function AttendanceWorkspace({
     () =>
       data.classGroups.map((cg) => ({
         value: cg.id,
-        label: `${cg.name} (${cg.gradeLevelName})`,
-        description: cg.isHomeroom
-          ? "Perwalian Saya"
-          : cg.homeroomStaffName ?? "Belum ada wali kelas",
+        label: cg.name,
+        description: `${cg.gradeLevelName} · ${cg.isHomeroom ? "Perwalian Saya" : (cg.homeroomStaffName ?? "Belum ada wali kelas")}`,
       })),
     [data.classGroups]
   );
@@ -103,28 +101,28 @@ export function AttendanceWorkspace({
         onValueChange={(nextTab) => {
           pushQuery({ tab: String(nextTab) });
         }}
-        className="space-y-4"
+        className="space-y-3 sm:space-y-4"
       >
-        <TabsList>
-          <TabsTrigger value="daily">
+        <TabsList className="grid w-full grid-cols-3 sm:inline-flex sm:w-fit">
+          <TabsTrigger value="daily" className="px-2 sm:px-3.5">
             <CalendarCheck2 />
-            <span>Input Harian ({data.dailyRows.length})</span>
+            <span className="sm:hidden">Harian</span>
+            <span className="hidden sm:inline">Input Harian ({data.dailyRows.length})</span>
           </TabsTrigger>
-          <TabsTrigger value="leaves">
+          <TabsTrigger value="leaves" className="px-2 sm:px-3.5">
             <FileClock />
-            <span>Izin &amp; Sakit</span>
+            <span className="sm:hidden">Izin</span>
+            <span className="hidden sm:inline">Izin &amp; Sakit</span>
             {data.pendingLeavesCount > 0 && (
-              <Badge
-                variant="warning"
-                className="ml-0.5 px-1.5 py-0 text-[10px]"
-              >
+              <Badge variant="warning" className="ml-0.5 px-1.5 py-0 text-[10px]">
                 {data.pendingLeavesCount}
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="recap">
+          <TabsTrigger value="recap" className="px-2 sm:px-3.5">
             <BarChart2 />
-            <span>Rekap Kehadiran</span>
+            <span className="sm:hidden">Rekap</span>
+            <span className="hidden sm:inline">Rekap Kehadiran</span>
           </TabsTrigger>
         </TabsList>
 

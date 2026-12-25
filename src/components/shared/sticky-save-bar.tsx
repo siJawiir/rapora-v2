@@ -31,7 +31,7 @@ export function StickySaveBar({
       left={
         <div className="flex min-w-0 items-center gap-2">
           <span className="size-2 shrink-0 animate-pulse rounded-full bg-amber-500" />
-          <span className="truncate text-xs font-semibold text-foreground sm:text-sm">
+          <span className="truncate text-xs font-semibold text-foreground sm:text-[13px]">
             {summaryText}
           </span>
         </div>
@@ -45,6 +45,7 @@ export function StickySaveBar({
               variant="ghost"
               disabled={isSaving}
               onClick={onReset}
+              className="px-2.5 sm:px-3.5"
             >
               Reset
             </Button>
@@ -55,7 +56,7 @@ export function StickySaveBar({
             disabled={isSaving}
             onClick={onSave}
           >
-            <Save className="size-3.5" />
+            <Save />
             <span>{isSaving ? "Menyimpan..." : saveLabel}</span>
           </Button>
         </>

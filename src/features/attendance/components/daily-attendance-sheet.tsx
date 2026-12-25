@@ -41,17 +41,17 @@ export function DailyAttendanceSheet({
     );
   }, [rows, search]);
 
+  const showFloatingBar = canWrite && state.isDirty && rows.length > 0;
   const stickyLabel = state.restoredFromDraft
-    ? "Draf lokal dipulihkan · Belum disimpan"
-    : "Absensi hari ini belum disimpan";
+    ? "Draf dipulihkan"
+    : "Belum disimpan";
 
   return (
-    <div className="space-y-3">
-      <Card padding="none" className="overflow-hidden">
+    <div className={showFloatingBar ? "space-y-3 pb-16 lg:pb-0" : "space-y-3"}>
+      <Card padding="none" className="overflow-hidden rounded-[24px] sm:rounded-[28px]">
         <DailyAttendanceHeader
           search={search}
           onSearchChange={setSearch}
-          totalFiltered={filteredRows.length}
           totalStudents={rows.length}
           isDirty={state.isDirty}
           hasSavedAnyDaily={hasSavedAnyDaily}
@@ -88,10 +88,10 @@ export function DailyAttendanceSheet({
       </Card>
 
       <StickySaveBar
-        dirtyCount={canWrite && state.isDirty && rows.length > 0 ? 1 : 0}
+        dirtyCount={showFloatingBar ? 1 : 0}
         label={stickyLabel}
         isSaving={state.isSaving}
-        saveLabel="Simpan Absensi"
+        saveLabel="Simpan"
         onSave={state.handleSave}
         onReset={state.handleDiscardDraft}
       />

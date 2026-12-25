@@ -55,7 +55,7 @@ export function LeaveRequestRow({
   }
 
   return (
-    <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3.5">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-medium text-foreground">
@@ -78,7 +78,7 @@ export function LeaveRequestRow({
       </div>
 
       {item.status === "PENDING" && canApprove && (
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
           <Button
             type="button"
             size="sm"
@@ -88,7 +88,7 @@ export function LeaveRequestRow({
               handleDecision("REJECTED");
             }}
           >
-            <X className="size-3.5 text-destructive" />
+            <X className="text-destructive" />
             <span>Tolak</span>
           </Button>
           <Button
@@ -99,7 +99,7 @@ export function LeaveRequestRow({
               handleDecision("APPROVED");
             }}
           >
-            <Check className="size-3.5" />
+            <Check />
             <span>Setujui</span>
           </Button>
         </div>

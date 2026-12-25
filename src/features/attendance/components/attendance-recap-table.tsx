@@ -6,6 +6,7 @@ import {
   DataTable,
   type DataTableColumnDef,
 } from "@/components/ui/data-table";
+import { AttendanceRecapMobileCards } from "@/features/attendance/components/attendance-recap-mobile-cards";
 import type { StudentAttendanceRecapRow } from "@/features/attendance/utils/attendance-helpers";
 
 interface AttendanceRecapTableProps {
@@ -161,15 +162,19 @@ export function AttendanceRecapTable({
   );
 
   return (
-    <DataTable
-      columns={columns}
-      data={flatRows}
-      getRowId={(r) => r.studentId}
-      defaultPageSize={30}
-      pageSizeOptions={[15, 30, 50]}
-      showActionColumn={false}
-      emptyTitle="Belum ada data rekap"
-      emptyDescription="Belum ada data rekap absensi pada periode yang dipilih."
-    />
+    <>
+      <AttendanceRecapMobileCards rows={rows} />
+      <DataTable
+        columns={columns}
+        data={flatRows}
+        getRowId={(r) => r.studentId}
+        defaultPageSize={30}
+        pageSizeOptions={[15, 30, 50]}
+        showActionColumn={false}
+        emptyTitle="Belum ada data rekap"
+        emptyDescription="Belum ada data rekap absensi pada periode yang dipilih."
+        className="hidden md:block"
+      />
+    </>
   );
 }

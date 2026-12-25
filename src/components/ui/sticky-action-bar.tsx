@@ -31,13 +31,20 @@ export function StickyActionBar({
       <div
         className={cn(
           floating &&
-            "mx-auto max-w-4xl rounded-full border border-border/80 bg-card/90 px-4 py-2 shadow-xl backdrop-blur-md"
+            "mx-auto max-w-4xl rounded-full border border-border/80 bg-card/92 px-3 py-1.5 shadow-xl backdrop-blur-md sm:px-4 sm:py-2"
         )}
       >
         {summary ? <div className="mb-2">{summary}</div> : null}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">{left ?? <span />}</div>
-          <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2",
+            !floating && "flex-wrap"
+          )}
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            {left ?? <span />}
+          </div>
+          <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
             {right}
           </div>
         </div>
