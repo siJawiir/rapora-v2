@@ -101,6 +101,8 @@ export interface ReportCardItem {
   sickDays: number | null;
   permitDays: number | null;
   absentDays: number | null;
+  heightCm?: number | null;
+  weightKg?: number | null;
   verificationCode: string | null;
   approvedByName: string | null;
   publishedAt: string | null;

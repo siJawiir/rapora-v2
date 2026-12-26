@@ -683,6 +683,16 @@
     break-inside: avoid;
     page-break-inside: avoid;
   }
+  .report-print-closing-page {
+    break-before: page;
+    page-break-before: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 273mm;
+  }
   thead {
     display: table-header-group;
   }

@@ -15,15 +15,19 @@ export function PaudReportSheet({
     <article className="mx-auto w-full max-w-[210mm] overflow-hidden rounded-3xl border border-sky-200 bg-white text-slate-900 shadow-lg print:max-w-none print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
       <PaudLiquidHeader data={data} />
 
-      <div className="space-y-5 px-7 pt-2 pb-2 print:px-2">
+      <div className="px-7 pt-2 pb-4 print:px-2 print:pb-0">
         <PaudSubjectCards subjects={data.reportCard.subjects} />
-        <PaudReportExtras data={data} />
       </div>
 
-      <PaudLiquidFooter
-        version={data.reportCard.version}
-        verificationCode={data.reportCard.verificationCode}
-      />
+      <section className="report-print-closing-page">
+        <div className="px-7 pt-2 print:px-2 print:pt-1">
+          <PaudReportExtras data={data} />
+        </div>
+        <PaudLiquidFooter
+          version={data.reportCard.version}
+          verificationCode={data.reportCard.verificationCode}
+        />
+      </section>
     </article>
   );
 }

@@ -64,7 +64,13 @@ export const updateReportCardDetailsAction = createAnyPermissionAction([
   .action(async ({ parsedInput, ctx }) => {
     const rc = await prisma.reportCard.findFirst({
       where: { id: parsedInput.reportCardId, schoolId: ctx.schoolId },
-      select: { id: true, classGroupId: true, status: true },
+      select: {
+        id: true,
+        studentId: true,
+        classGroupId: true,
+        status: true,
+        reportPeriod: { select: { termId: true } },
+      },
     });
     if (!rc) throw new ActionError("Data rapor tidak ditemukan.");
     if (rc.status === "PUBLISHED") {
@@ -95,6 +101,41 @@ export const updateReportCardDetailsAction = createAnyPermissionAction([
           socialDescription: emptyToNull(parsedInput.socialDescription),
         },
       });
+
+      if (
+        parsedInput.heightCm !== undefined ||
+        parsedInput.weightKg !== undefined
+      ) {
+        const latestHealth = await tx.healthRecord.findFirst({
+          where: {
+            schoolId: ctx.schoolId,
+            studentId: rc.studentId,
+            termId: rc.reportPeriod.termId,
+          },
+          orderBy: [{ measuredAt: "desc" }, { updatedAt: "desc" }],
+          select: { id: true },
+        });
+        const nextHeight = parsedInput.heightCm ?? null;
+        const nextWeight = parsedInput.weightKg ?? null;
+
+        if (latestHealth) {
+          await tx.healthRecord.update({
+            where: { id: latestHealth.id },
+            data: { heightCm: nextHeight, weightKg: nextWeight },
+          });
+        } else if (nextHeight !== null || nextWeight !== null) {
+          await tx.healthRecord.create({
+            data: {
+              schoolId: ctx.schoolId,
+              studentId: rc.studentId,
+              termId: rc.reportPeriod.termId,
+              measuredAt: new Date(),
+              heightCm: nextHeight,
+              weightKg: nextWeight,
+            },
+          });
+        }
+      }
 
       for (const sub of parsedInput.subjectDescriptions) {
         await tx.reportCardSubject.updateMany({

@@ -28,6 +28,8 @@ const editorFormSchema = z.object({
   sickDays: z.number().int().min(0).max(365),
   permitDays: z.number().int().min(0).max(365),
   absentDays: z.number().int().min(0).max(365),
+  heightCm: z.number().min(30, "Minimal 30 cm.").max(250, "Maksimal 250 cm.").nullable(),
+  weightKg: z.number().min(3, "Minimal 3 kg.").max(200, "Maksimal 200 kg.").nullable(),
   subjectDescriptions: z.array(
     z.object({ id: z.uuid(), description: z.string().trim().max(1000) })
   ),
@@ -39,6 +41,8 @@ function buildDefaultValues(card: ReportCardItem): ReportCardEditorFormValues {
     sickDays: card.sickDays ?? 0,
     permitDays: card.permitDays ?? 0,
     absentDays: card.absentDays ?? 0,
+    heightCm: card.heightCm ?? null,
+    weightKg: card.weightKg ?? null,
     subjectDescriptions: card.subjects.map((s) => ({
       id: s.id,
       description: s.description ?? "",
@@ -59,7 +63,12 @@ export function ReportCardEditorDialog({
     defaultValues: (() => {
       const stored = useFormDraftStore.getState().reportCardDrafts[card.id]?.data;
       if (stored && typeof stored === "object" && !Array.isArray(stored)) {
-        const parsed = editorFormSchema.safeParse(stored);
+        const merged = {
+          heightCm: card.heightCm ?? null,
+          weightKg: card.weightKg ?? null,
+          ...stored,
+        };
+        const parsed = editorFormSchema.safeParse(merged);
         if (parsed.success) return parsed.data;
       }
       return buildDefaultValues(card);
@@ -101,6 +110,8 @@ export function ReportCardEditorDialog({
       sickDays: Math.max(0, values.sickDays),
       permitDays: Math.max(0, values.permitDays),
       absentDays: Math.max(0, values.absentDays),
+      heightCm: values.heightCm,
+      weightKg: values.weightKg,
       subjectDescriptions: values.subjectDescriptions,
     });
   }

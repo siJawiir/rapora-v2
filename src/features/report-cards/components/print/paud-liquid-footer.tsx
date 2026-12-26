@@ -10,7 +10,7 @@ export function PaudLiquidFooter({
   verificationCode,
 }: PaudLiquidFooterProps): React.JSX.Element {
   return (
-    <div className="relative mt-4 overflow-hidden pt-6">
+    <div className="relative mt-4 overflow-hidden pt-6 print:mt-auto print:pt-0">
       <svg
         aria-hidden="true"
         viewBox="0 0 800 90"

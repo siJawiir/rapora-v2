@@ -34,7 +34,7 @@ export default async function PrintReportCardPage({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 print:space-y-0">
       <ReportPrintControls
         backHref={`/app/report-cards?periodId=${periodId}&classId=${data.classGroup.id}`}
         verificationCode={data.reportCard.verificationCode}

@@ -27,8 +27,8 @@ export function ReportPrintSignatures({
   const formattedDate = formatIndonesianDate(issueDate);
 
   return (
-    <div className="space-y-4">
-      <footer className="report-print-avoid-break pt-6 text-center text-xs text-slate-900">
+    <div className={verificationCode ? "space-y-4 print:mt-auto" : "space-y-4"}>
+      <footer className="report-print-avoid-break pt-6 text-center text-xs text-slate-900 print:pt-8">
         <div className="grid grid-cols-2 gap-8">
           <div>
             <p className="invisible" aria-hidden="true">

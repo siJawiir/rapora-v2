@@ -15,7 +15,7 @@ export function PaudReportExtras({
     "Ananda menunjukkan semangat belajar, rasa ingin tahu, dan keceriaan yang baik bersama teman-teman.";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 print:space-y-5">
       {rc.cocurricularDescription ? (
         <section className="report-print-avoid-break space-y-2 rounded-2xl border-2 border-teal-200 bg-gradient-to-br from-teal-50/90 to-emerald-50/40 p-4">
           <h2 className="text-xs font-extrabold tracking-wide text-teal-900 uppercase">
@@ -27,7 +27,7 @@ export function PaudReportExtras({
         </section>
       ) : null}
 
-      <section className="report-print-avoid-break grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <section className="report-print-avoid-break grid grid-cols-1 gap-3 sm:grid-cols-2 print:grid-cols-2">
         <div className="space-y-2 rounded-2xl border-2 border-violet-200 bg-gradient-to-br from-violet-50/80 to-fuchsia-50/40 p-4">
           <h2 className="text-xs font-extrabold tracking-wide text-violet-900 uppercase">
             {rc.cocurricularDescription ? "C." : "B."} Kegiatan Ekstrakurikuler

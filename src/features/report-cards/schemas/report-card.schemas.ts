@@ -39,6 +39,8 @@ export const updateReportCardDetailsSchema = z.object({
   sickDays: z.number().int().min(0).max(365),
   permitDays: z.number().int().min(0).max(365),
   absentDays: z.number().int().min(0).max(365),
+  heightCm: z.number().min(30, "Tinggi badan minimal 30 cm.").max(250, "Tinggi badan maksimal 250 cm.").nullable().optional(),
+  weightKg: z.number().min(3, "Berat badan minimal 3 kg.").max(200, "Berat badan maksimal 200 kg.").nullable().optional(),
   spiritualPredicate: z.string().trim().max(40).optional().or(z.literal("")),
   spiritualDescription: z.string().trim().max(600).optional().or(z.literal("")),
   socialPredicate: z.string().trim().max(40).optional().or(z.literal("")),

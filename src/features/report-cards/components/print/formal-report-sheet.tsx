@@ -28,7 +28,9 @@ export function FormalReportSheet({
           />
         </section>
 
-        <FormalReportExtras data={data} />
+        <section className="report-print-closing-page print:pt-2">
+          <FormalReportExtras data={data} />
+        </section>
       </div>
     </article>
   );

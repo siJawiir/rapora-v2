@@ -12,6 +12,8 @@ export interface ReportCardEditorFormValues {
   sickDays: number;
   permitDays: number;
   absentDays: number;
+  heightCm: number | null;
+  weightKg: number | null;
   subjectDescriptions: { id: string; description: string }[];
 }
 
@@ -86,6 +88,37 @@ export function ReportHomeroomNoteFields({
           fallbackValue={0}
           placeholder="0"
           className="px-2 text-center font-semibold"
+        />
+      </FormGroup>
+
+      <FormGroup
+        label="Pertumbuhan Anak (Opsional)"
+        description="Ditampilkan pada identitas rapor semester ini."
+        columns={2}
+      >
+        <FormInputNumber<ReportCardEditorFormValues>
+          name="heightCm"
+          label="Tinggi Badan"
+          min={30}
+          max={250}
+          allowDecimal
+          thousandSeparator={false}
+          size="sm"
+          fallbackValue={null}
+          rightAddon="cm"
+          placeholder="112"
+        />
+        <FormInputNumber<ReportCardEditorFormValues>
+          name="weightKg"
+          label="Berat Badan"
+          min={3}
+          max={200}
+          allowDecimal
+          thousandSeparator={false}
+          size="sm"
+          fallbackValue={null}
+          rightAddon="kg"
+          placeholder="19.5"
         />
       </FormGroup>
     </div>
