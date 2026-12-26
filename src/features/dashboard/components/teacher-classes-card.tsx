@@ -15,21 +15,21 @@ export function TeacherClassesCard({
   const visibleAssignments = assignments.slice(0, 6);
 
   return (
-    <Card padding="none">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border px-5 py-4">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <BookOpenCheck className="size-4 text-primary" />
+    <Card padding="none" className="min-w-0 rounded-[24px] sm:rounded-[28px]">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
+        <CardTitle className="flex items-center gap-2">
+          <BookOpenCheck className="size-4 shrink-0 text-primary" />
           <span>Kelas &amp; Mapel Saya</span>
         </CardTitle>
         <Link
           href="/app/teaching"
-          className="text-xs font-semibold text-primary hover:underline"
+          className="shrink-0 text-xs font-semibold text-primary hover:underline"
         >
           Lihat Semua
         </Link>
       </CardHeader>
 
-      <CardContent className="space-y-4 p-5">
+      <CardContent className="space-y-3.5 p-3.5 sm:space-y-4 sm:p-5">
         {homerooms.length > 0 ? (
           <div className="space-y-2">
             <p className="text-xs font-semibold text-muted-foreground">
@@ -39,13 +39,13 @@ export function TeacherClassesCard({
               {homerooms.map((hr) => (
                 <div
                   key={hr.id}
-                  className="flex flex-col justify-between gap-3 rounded-3xl border border-primary/25 bg-primary/5 p-4"
+                  className="flex min-w-0 flex-col justify-between gap-3 rounded-3xl border border-primary/25 bg-primary/5 p-3.5 sm:p-4"
                 >
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">
                       Wali Kelas {hr.name}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground">
                       {hr.gradeLevelName} · {hr.studentCount} siswa
                     </p>
                   </div>
@@ -55,7 +55,7 @@ export function TeacherClassesCard({
                       className="flex-1"
                       render={<Link href={`/app/attendance?classId=${hr.id}`} />}
                     >
-                      <CalendarCheck2 className="size-3.5" />
+                      <CalendarCheck2 />
                       <span>Absensi</span>
                     </Button>
                     <Button
@@ -64,7 +64,7 @@ export function TeacherClassesCard({
                       className="flex-1"
                       render={<Link href={`/app/report-cards?classId=${hr.id}`} />}
                     >
-                      <FileCheck2 className="size-3.5" />
+                      <FileCheck2 />
                       <span>Rapor</span>
                     </Button>
                   </div>
@@ -89,10 +89,10 @@ export function TeacherClassesCard({
                 <Link
                   key={item.id}
                   href={`/app/assessments?assignmentId=${item.id}`}
-                  className="flex items-center justify-between gap-2 rounded-3xl border border-border bg-card px-4 py-3 transition-colors hover:border-primary/40 hover:bg-muted/30"
+                  className="flex min-w-0 items-center justify-between gap-2.5 rounded-3xl border border-border bg-card px-3.5 py-2.5 transition-colors hover:border-primary/40 hover:bg-muted/30 sm:px-4 sm:py-3"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold text-foreground sm:text-sm">
                       {item.subjectName}
                     </p>
                     <p className="truncate text-xs text-muted-foreground tabular-nums">

@@ -178,7 +178,7 @@ export default async function StaffDashboardPage({
             totalSteps={data.totalSteps}
           />
         ) : null}
-        <div className={canManageSetup ? "space-y-5 lg:col-span-2" : "space-y-5 lg:col-span-3"}>
+        <div className={canManageSetup ? "min-w-0 space-y-5 lg:col-span-2" : "min-w-0 space-y-5 lg:col-span-3"}>
           <ActionTasksCard tasks={data.tasks} recentAnnouncements={data.recentAnnouncements} />
           <QuickLinksCard permissions={ctx.permissions} />
           {canReadAudit ? <RecentAuditsCard audits={data.recentAudits} /> : null}

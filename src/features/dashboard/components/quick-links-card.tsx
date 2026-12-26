@@ -111,9 +111,9 @@ export function QuickLinksCard({
       ).slice(0, 6);
 
   return (
-    <div className="overflow-hidden rounded-[28px] border border-border bg-card shadow-2xs">
-      <div className="border-b border-border px-4 py-3.5 sm:px-5">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
+    <div className="min-w-0 overflow-hidden rounded-[24px] border border-border bg-card shadow-2xs sm:rounded-[28px]">
+      <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
+        <h2 className="text-sm font-semibold tracking-[-0.01em] text-foreground">
           Akses Cepat
         </h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -128,13 +128,13 @@ export function QuickLinksCard({
             <Link
               key={item.href}
               href={item.href}
-              className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-5"
+              className="flex min-w-0 items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-muted/40 sm:px-5 sm:py-3"
             >
-              <span className="flex items-center gap-2.5 text-sm font-medium text-foreground">
-                <Icon className="size-4 text-muted-foreground" />
-                <span>{item.label}</span>
+              <span className="flex min-w-0 items-center gap-2.5 text-[13px] font-medium text-foreground sm:text-sm">
+                <Icon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="truncate">{item.label}</span>
               </span>
-              <ArrowRight className="size-4 text-muted-foreground" />
+              <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
             </Link>
           );
         })}

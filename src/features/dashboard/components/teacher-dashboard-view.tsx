@@ -32,11 +32,11 @@ export function TeacherDashboardView({
   const firstName = teacherName.trim().split(/\s+/).at(0) ?? teacherName;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {denied ? (
         <div
           role="alert"
-          className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-300"
+          className="rounded-3xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-300"
         >
           Anda tidak memiliki izin untuk membuka halaman yang diminta.
         </div>
@@ -47,8 +47,8 @@ export function TeacherDashboardView({
         description={`${schoolName} · ${activePeriodText}`}
       />
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
+      <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+        <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-2">
           <ActionTasksCard
             tasks={tasks}
             recentAnnouncements={recentAnnouncements}
@@ -56,7 +56,7 @@ export function TeacherDashboardView({
           <TeacherClassesCard overview={overview} />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <QuickLinksCard permissions={permissions} />
         </div>
       </div>

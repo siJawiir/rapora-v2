@@ -65,11 +65,11 @@ export default async function StaffLayout({
 
   return (
     <SchoolProvider value={schoolInfo}>
-      <div className="brand-theme-scope flex min-h-dvh w-full bg-background print:block print:min-h-0 print:bg-white">
+      <div className="brand-theme-scope flex min-h-dvh w-full overflow-x-clip bg-background print:block print:min-h-0 print:overflow-visible print:bg-white">
         <PortalSidebar />
         <div className="flex min-w-0 flex-1 flex-col print:block">
           <PortalHeader />
-          <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 sm:p-6 lg:pb-8 print:m-0 print:max-w-none print:p-0">
+          <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 p-4 pb-24 sm:p-6 lg:pb-8 print:m-0 print:max-w-none print:p-0">
             {children}
           </main>
         </div>

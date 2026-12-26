@@ -17,15 +17,15 @@ export function ActionTasksCard({
   recentAnnouncements,
 }: ActionTasksCardProps): React.JSX.Element {
   return (
-    <Card padding="none">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border px-5 py-4">
-        <CardTitle className="text-base">Tugas Hari Ini</CardTitle>
-        <Badge variant={tasks.length > 0 ? "warning" : "success"}>
+    <Card padding="none" className="min-w-0 rounded-[24px] sm:rounded-[28px]">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
+        <CardTitle>Tugas Hari Ini</CardTitle>
+        <Badge variant={tasks.length > 0 ? "warning" : "success"} className="shrink-0">
           {tasks.length > 0 ? `${tasks.length} Perlu Tindak Lanjut` : "Semua Beres"}
         </Badge>
       </CardHeader>
 
-      <CardContent className="space-y-4 p-5">
+      <CardContent className="space-y-3.5 p-3.5 sm:space-y-4 sm:p-5">
         {tasks.length === 0 ? (
           <div className="flex items-center gap-2 rounded-full border border-border/70 bg-muted/25 px-4 py-2.5 text-xs text-muted-foreground">
             <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
@@ -37,10 +37,10 @@ export function ActionTasksCard({
               <Link
                 key={task.key}
                 href={task.href}
-                className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-muted/40"
+                className="flex min-w-0 items-center justify-between gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-muted/40 sm:px-4 sm:py-3"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold text-foreground sm:text-sm">
                     {task.label}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
