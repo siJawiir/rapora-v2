@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { ListSearchInput } from "@/components/ui/pagination-bar";
+import { SearchInput } from "@/components/ui/search-input";
 import type { TeachingStudentRowItem } from "@/features/teaching/types/teaching.types";
 
 interface TeachingStudentsTabProps {
@@ -34,14 +34,18 @@ export function TeachingStudentsTab({
   }, [students, search]);
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="border-b border-border p-4">
-        <ListSearchInput
+    <Card padding="none" className="overflow-hidden rounded-[24px] sm:rounded-[28px]">
+      <CardHeader className="flex items-center justify-between gap-2 border-b border-border p-3 sm:p-4">
+        <SearchInput
+          size="sm"
           value={search}
           onChange={setSearch}
-          placeholder="Cari nama, NIS, atau NISN siswa..."
-          totalCount={filtered.length}
+          placeholder="Cari nama, NIS, atau NISN..."
+          className="w-full sm:max-w-xs"
         />
+        <span className="hidden h-9 shrink-0 items-center rounded-full border border-border bg-muted/40 px-3 text-xs font-semibold text-muted-foreground tabular-nums sm:inline-flex">
+          Total: {filtered.length}
+        </span>
       </CardHeader>
 
       <CardContent className="divide-y divide-border/70 p-0">
@@ -55,42 +59,42 @@ export function TeachingStudentsTab({
           filtered.map((st, idx) => (
             <div
               key={st.enrollmentId}
-              className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="w-6 shrink-0 text-xs font-medium text-muted-foreground tabular-nums">
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+                <span className="w-5 shrink-0 text-[11px] font-semibold text-muted-foreground tabular-nums sm:w-6 sm:text-xs">
                   {String(st.rollNumber ?? idx + 1).padStart(2, "0")}
                 </span>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary sm:size-8 sm:text-xs">
                   {getInitials(st.fullName)}
                 </span>
                 <div className="min-w-0">
                   <Link
                     href={`/app/students/${st.studentId}`}
-                    className="block truncate text-sm font-medium text-foreground hover:text-primary hover:underline"
+                    className="block truncate text-[13px] font-semibold text-foreground hover:text-primary hover:underline sm:text-sm"
                   >
                     {st.fullName}
                   </Link>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {st.gender === "L" ? "Laki-laki" : "Perempuan"} · NIS{" "}
-                    {st.nis ?? "-"} · NISN {st.nisn ?? "-"}
+                  <p className="truncate text-[11px] text-muted-foreground tabular-nums sm:text-xs">
+                    {st.gender} · NIS {st.nis ?? "-"}
+                    <span className="hidden sm:inline"> · NISN {st.nisn ?? "-"}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 pl-9 text-xs sm:pl-0">
-                <Badge variant="success" className="tabular-nums">
+              <div className="grid grid-cols-4 gap-1 text-xs sm:flex sm:items-center sm:gap-1.5">
+                <Badge variant="success" className="w-full justify-center tabular-nums sm:w-auto">
                   H {st.attendance.present}
                 </Badge>
-                <Badge variant="warning" className="tabular-nums">
+                <Badge variant="warning" className="w-full justify-center tabular-nums sm:w-auto">
                   S {st.attendance.sick}
                 </Badge>
-                <Badge variant="default" className="tabular-nums">
+                <Badge variant="default" className="w-full justify-center tabular-nums sm:w-auto">
                   I {st.attendance.permit}
                 </Badge>
                 <Badge
                   variant={st.attendance.absent > 0 ? "danger" : "outline"}
-                  className="tabular-nums"
+                  className="w-full justify-center tabular-nums sm:w-auto"
                 >
                   A {st.attendance.absent}
                 </Badge>

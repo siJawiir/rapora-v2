@@ -52,7 +52,7 @@ export default async function TeachingAssignmentDetailPage({
     canCompileClassReport(ctx, detail.classGroup.id);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5 sm:space-y-5">
       <TeachingDetailHeader detail={detail} />
       <TeachingDetailTabs
         detail={detail}

@@ -17,19 +17,50 @@ function getCurriculumLabel(
   return "Kurikulum Nasional";
 }
 
+function formatPhaseLabel(phase: string): string {
+  return phase === "FONDASI" ? "Fondasi" : phase;
+}
+
+function buildTeacherSummary(detail: TeachingAssignmentDetailData): string {
+  const homeroom = detail.classGroup.homeroomStaffName;
+  if (homeroom && homeroom === detail.staffName) {
+    return `Pengampu & Wali: ${detail.staffName}`;
+  }
+  if (homeroom) {
+    return `Pengampu: ${detail.staffName} · Wali: ${homeroom}`;
+  }
+  return `Pengampu: ${detail.staffName}`;
+}
+
 export function TeachingDetailHeader({
   detail,
 }: TeachingDetailHeaderProps): React.JSX.Element {
+  const stats = [
+    { label: "Siswa", value: detail.students.length },
+    { label: "TP/KD", value: detail.objectives.length },
+    { label: "Asesmen", value: detail.assessments.length },
+    {
+      label: "Hadir",
+      value:
+        detail.overallAttendanceRate === null
+          ? "—"
+          : `${detail.overallAttendanceRate}%`,
+    },
+  ];
+
   return (
-    <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href="/app/teaching"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2 px-2.5 text-muted-foreground hover:text-foreground"
+          render={<Link href="/app/teaching" />}
         >
-          <ArrowLeft className="size-4" />
-          <span>Kembali ke Kelas Saya</span>
-        </Link>
+          <ArrowLeft />
+          <span className="sm:hidden">Kembali</span>
+          <span className="hidden sm:inline">Kembali ke Kelas Saya</span>
+        </Button>
 
         <Button
           size="sm"
@@ -38,67 +69,54 @@ export function TeachingDetailHeader({
             <Link href={`/app/attendance?classId=${detail.classGroup.id}`} />
           }
         >
-          <CalendarCheck2 className="size-3.5" />
-          <span>Absensi Kelas {detail.classGroup.name}</span>
+          <CalendarCheck2 />
+          <span className="sm:hidden">Absensi</span>
+          <span className="hidden sm:inline">
+            Absensi Kelas {detail.classGroup.name}
+          </span>
         </Button>
       </div>
 
-      <Card>
-        <CardContent className="space-y-4 p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">
-              {detail.subject.name} · {detail.classGroup.name}
+      <Card padding="none" className="rounded-[24px] sm:rounded-[28px]">
+        <CardContent className="space-y-3 p-3.5 sm:p-5">
+          <div className="space-y-2">
+            <h1 className="text-base leading-snug font-bold tracking-[-0.015em] text-foreground sm:text-lg">
+              {detail.subject.name}
             </h1>
-            <Badge variant="outline">{detail.subject.code}</Badge>
-            <Badge variant="default">
-              {detail.classGroup.gradeLevelName} · Fase{" "}
-              {detail.classGroup.phase}
-            </Badge>
-            <Badge variant="outline" className="sm:ml-auto">
-              {getCurriculumLabel(detail.curriculumType)} ·{" "}
-              {detail.academicYearName}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant="default">{detail.classGroup.name}</Badge>
+              <Badge variant="outline">{detail.subject.code}</Badge>
+              <Badge variant="secondary">
+                Fase {formatPhaseLabel(detail.classGroup.phase)}
+              </Badge>
+              <Badge variant="outline" className="hidden sm:ml-auto sm:inline-flex">
+                {getCurriculumLabel(detail.curriculumType)} ·{" "}
+                {detail.academicYearName}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {buildTeacherSummary(detail)}
+              <span className="sm:hidden"> · {detail.academicYearName}</span>
+            </p>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Pengampu:{" "}
-            <strong className="font-medium text-foreground">
-              {detail.staffName}
-            </strong>
-            {detail.classGroup.homeroomStaffName
-              ? ` · Wali Kelas: ${detail.classGroup.homeroomStaffName}`
-              : ""}
-          </p>
 
-          <div className="grid grid-cols-2 gap-3 border-t border-border pt-4 sm:grid-cols-4">
-            <div>
-              <p className="text-xs text-muted-foreground">Siswa Aktif</p>
-              <p className="mt-0.5 text-lg font-semibold text-foreground tabular-nums">
-                {detail.students.length}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Bank TP / KD</p>
-              <p className="mt-0.5 text-lg font-semibold text-foreground tabular-nums">
-                {detail.objectives.length}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Asesmen Semester</p>
-              <p className="mt-0.5 text-lg font-semibold text-foreground tabular-nums">
-                {detail.assessments.length}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Rata Kehadiran</p>
-              <p className="mt-0.5 text-lg font-semibold text-foreground tabular-nums">
-                {detail.overallAttendanceRate === null
-                  ? "—"
-                  : `${detail.overallAttendanceRate}%`}
-              </p>
-            </div>
+          <div className="grid grid-cols-4 gap-1.5 border-t border-border pt-3 sm:gap-2.5">
+            {stats.map((item) => (
+              <div
+                key={item.label}
+                className="rounded-2xl bg-muted/45 px-2 py-1.5 text-center sm:flex sm:items-center sm:justify-between sm:px-3.5 sm:py-2 sm:text-left"
+              >
+                <p className="text-[11px] font-medium text-muted-foreground sm:text-xs">
+                  {item.label}
+                </p>
+                <p className="text-sm font-bold text-foreground tabular-nums sm:text-base">
+                  {item.value}
+                </p>
+              </div>
+            ))}
           </div>
         </CardContent>
       </Card>
-    </>
+    </div>
   );
 }

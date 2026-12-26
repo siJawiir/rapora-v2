@@ -27,7 +27,7 @@ export function TeachingObjectiveRow({
   onArchive,
 }: TeachingObjectiveRowProps): React.JSX.Element {
   return (
-    <div className="flex items-start justify-between gap-3 px-4 py-3.5">
+    <div className="flex items-start justify-between gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge variant="default">{obj.code}</Badge>
@@ -39,7 +39,9 @@ export function TeachingObjectiveRow({
             </span>
           ) : null}
         </div>
-        <p className="text-sm text-foreground">{obj.description}</p>
+        <p className="text-[13px] leading-relaxed text-foreground sm:text-sm">
+          {obj.description}
+        </p>
         {obj.shortDescription ? (
           <p className="text-xs text-muted-foreground">
             Ringkasan rapor: {obj.shortDescription}

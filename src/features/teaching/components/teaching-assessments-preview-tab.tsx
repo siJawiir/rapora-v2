@@ -38,14 +38,14 @@ export function TeachingAssessmentsPreviewTab({
   }
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border p-4">
-        <span className="text-sm font-medium text-foreground">
-          {assessments.length} Asesmen pada Semester {termName}
+    <Card padding="none" className="overflow-hidden rounded-[24px] sm:rounded-[28px]">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border p-3 sm:p-4">
+        <span className="truncate text-[13px] font-semibold text-foreground sm:text-sm">
+          {assessments.length} Asesmen · {termName}
         </span>
-        <Button size="sm" render={<Link href={gradebookHref} />}>
-          <span>Buka Gradebook</span>
-          <ArrowRight className="size-3.5" />
+        <Button size="sm" className="shrink-0" render={<Link href={gradebookHref} />}>
+          <span>Gradebook</span>
+          <ArrowRight />
         </Button>
       </CardHeader>
 
@@ -53,11 +53,11 @@ export function TeachingAssessmentsPreviewTab({
         {assessments.map((item) => (
           <div
             key={item.id}
-            className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-2 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3.5"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <p className="text-sm font-medium text-foreground">
+                <p className="text-[13px] font-semibold text-foreground sm:text-sm">
                   {item.title}
                 </p>
                 <Badge

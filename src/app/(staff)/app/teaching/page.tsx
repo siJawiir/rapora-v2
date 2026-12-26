@@ -23,7 +23,7 @@ export default async function TeachingPage(): Promise<React.JSX.Element> {
 
   if (!periodCtx.activeAcademicYear) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-5">
         <PortalPageHeader
           title="Kelas Saya & Penugasan"
           description="Atur tahun ajaran terlebih dahulu untuk menampilkan jadwal mengajar Anda."
@@ -54,7 +54,7 @@ export default async function TeachingPage(): Promise<React.JSX.Element> {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5">
       <PortalPageHeader
         title="Kelas Saya & Penugasan"
         description={`Tahun Ajaran ${periodCtx.activeAcademicYear.name} · ${

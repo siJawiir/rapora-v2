@@ -1,7 +1,14 @@
 "use client";
 
-import { ListSearchInput } from "@/components/ui/pagination-bar";
-import { cn } from "@/lib/utils";
+import {
+  FilterChipGroup,
+  type FilterChipOption,
+} from "@/components/ui/filter-chip-group";
+import { SearchInput } from "@/components/ui/search-input";
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from "@/components/ui/segmented-control";
 
 export interface GradeOptionItem {
   id: string;
@@ -36,83 +43,52 @@ export function TeachingHubToolbar({
   onScopeChange,
   totalSchoolAssignments,
 }: TeachingHubToolbarProps): React.JSX.Element {
+  const gradeChips: FilterChipOption<string>[] = [
+    { value: "ALL", label: "Semua Tingkat" },
+    ...gradeOptions.map((g) => ({ value: g.id, label: g.name })),
+  ];
+
+  const scopeOptions: SegmentedOption<"MINE" | "ALL">[] = [
+    { value: "MINE", label: "Saya" },
+    { value: "ALL", label: "Sekolah", count: totalSchoolAssignments },
+  ];
+
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3.5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-2">
-        <ListSearchInput
-          value={search}
-          onChange={onSearchChange}
-          placeholder="Cari mapel, rombel, atau guru..."
-          totalCount={totalFiltered}
-        />
+    <div className="flex flex-col gap-2.5 rounded-[24px] border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between sm:rounded-[28px]">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 items-center gap-2 sm:flex-1">
+          <SearchInput
+            size="sm"
+            value={search}
+            onChange={onSearchChange}
+            placeholder="Cari mapel, rombel, atau guru..."
+            className="min-w-0 flex-1 sm:max-w-xs"
+          />
+          <span className="hidden h-9 shrink-0 items-center rounded-full border border-border bg-muted/40 px-3 text-xs font-semibold text-muted-foreground tabular-nums md:inline-flex">
+            Total: {totalFiltered}
+          </span>
+        </div>
+
         {gradeOptions.length > 1 && (
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                onGradeFilterChange("ALL");
-              }}
-              className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                gradeFilter === "ALL"
-                  ? "bg-background text-foreground shadow-2xs"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Semua Tingkat
-            </button>
-            {gradeOptions.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => {
-                  onGradeFilterChange(g.id);
-                }}
-                className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                  gradeFilter === g.id
-                    ? "bg-background text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {g.name}
-              </button>
-            ))}
-          </div>
+          <FilterChipGroup
+            size="sm"
+            options={gradeChips}
+            value={gradeFilter}
+            onValueChange={onGradeFilterChange}
+            ariaLabel="Filter tingkat kelas"
+          />
         )}
       </div>
 
       {canViewAll && hasStaffProfile && (
-        <div className="flex items-center gap-1 self-start rounded-lg border border-border bg-muted/40 p-0.5 sm:self-auto">
-          <button
-            type="button"
-            onClick={() => {
-              onScopeChange("MINE");
-            }}
-            className={cn(
-              "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-              scope === "MINE"
-                ? "bg-background text-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Penugasan Saya
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onScopeChange("ALL");
-            }}
-            className={cn(
-              "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-              scope === "ALL"
-                ? "bg-background text-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Semua Sekolah ({totalSchoolAssignments})
-          </button>
-        </div>
+        <SegmentedControl
+          size="sm"
+          options={scopeOptions}
+          value={scope}
+          onValueChange={onScopeChange}
+          ariaLabel="Cakupan penugasan"
+          className="self-start sm:self-auto"
+        />
       )}
     </div>
   );

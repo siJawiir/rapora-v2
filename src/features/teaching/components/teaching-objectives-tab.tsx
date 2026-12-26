@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/portal/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { ListSearchInput } from "@/components/ui/pagination-bar";
+import { SearchInput } from "@/components/ui/search-input";
 import { deleteTeachingObjectiveAction } from "@/features/teaching/actions/teaching.actions";
 import { TeachingObjectiveDialog } from "@/features/teaching/components/teaching-objective-dialog";
 import { TeachingObjectiveRow } from "@/features/teaching/components/teaching-objective-row";
@@ -67,7 +67,7 @@ export function TeachingObjectivesTab({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-border bg-muted/30 px-3.5 py-2.5 text-xs">
         <div className="flex items-start gap-2 text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0 text-primary" />
           <p>
@@ -87,17 +87,23 @@ export function TeachingObjectivesTab({
         ) : null}
       </div>
 
-      <Card className="overflow-hidden">
-        <CardHeader className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-          <ListSearchInput
+      <Card padding="none" className="overflow-hidden rounded-[24px] sm:rounded-[28px]">
+        <CardHeader className="flex flex-col gap-2.5 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+          <SearchInput
+            size="sm"
             value={search}
             onChange={setSearch}
             placeholder="Cari kode atau uraian TP / KD..."
-            totalCount={filtered.length}
+            className="w-full sm:max-w-xs"
           />
           {canManageObjectives ? (
-            <Button type="button" size="sm" onClick={() => { setAddOpen(true); }}>
-              <Plus className="size-4" />
+            <Button
+              type="button"
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={() => { setAddOpen(true); }}
+            >
+              <Plus />
               <span>Tambah TP / KD</span>
             </Button>
           ) : null}

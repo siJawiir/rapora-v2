@@ -13,11 +13,16 @@ export function TeachingAssignmentCard({
   item,
   showTeacherName,
 }: TeachingAssignmentCardProps): React.JSX.Element {
+  const phaseLabel = item.phase === "FONDASI" ? "Fondasi" : item.phase;
+
   return (
     <Link href={`/app/teaching/${item.id}`} className="group block">
-      <Card className="h-full transition-all group-hover:border-primary/50 group-hover:shadow-sm">
-        <CardContent className="flex h-full flex-col justify-between gap-4 p-4">
-          <div className="space-y-2">
+      <Card
+        padding="none"
+        className="h-full rounded-[24px] transition-all group-hover:border-primary/50 group-hover:shadow-sm sm:rounded-[28px]"
+      >
+        <CardContent className="flex h-full flex-col justify-between gap-3.5 p-4">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline">{item.classGroupName}</Badge>
               <Badge variant="default" className="text-[11px]">
@@ -29,16 +34,16 @@ export function TeachingAssignmentCard({
                 </Badge>
               )}
             </div>
-            <h3 className="line-clamp-1 text-base font-semibold text-foreground group-hover:text-primary">
+            <h3 className="line-clamp-2 text-sm leading-snug font-semibold text-foreground group-hover:text-primary">
               {item.subjectName}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {item.gradeLevelName} · Fase {item.phase}
+              {item.gradeLevelName} · Fase {phaseLabel}
               {showTeacherName ? ` · ${item.staffName}` : ""}
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 rounded-lg border border-border/70 bg-muted/25 px-2.5 py-2 text-xs">
+          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-border/70 bg-muted/30 px-3 py-2 text-xs">
             <span className="flex items-center gap-1 text-muted-foreground tabular-nums">
               <Users className="size-3.5 shrink-0" />
               <span>{item.studentCount}</span>
